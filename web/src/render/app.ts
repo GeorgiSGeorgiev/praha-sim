@@ -66,7 +66,8 @@ import { createInteraction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
-import { Stops, type StopsFile } from './props/stops';
+import { CityProps } from './props/city-props';
+import type { StopsFile } from './props/stops';
 import { updateCuts } from './tiles/open-cuts';
 import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-props';
 import { GarageRamps, type GarageRamp } from './tiles/garage-ramps';
@@ -111,7 +112,13 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   }
 
   const scene = new THREE.Scene();
-  const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent, effectsFor(tier.name, url.fx));
+  const env = new Environment(
+    scene,
+    tier.shadowMapSize,
+    tier.shadowExtent,
+    effectsFor(tier.name, url.fx),
+    tier.name,
+  );
   const bloom = new Bloom(renderer);
   const palette = { bytes: paletteBytes(GROUND_NATURAL), version: 0 };
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
@@ -362,7 +369,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // wall gates and doors (optional globals of 14_pack)
   let props: StreetProps | null = null;
   const optional = <T>(
-    name: 'wallGates' | 'entrances' | 'portals' | 'garages' | 'stops',
+    name: 'wallGates' | 'entrances' | 'portals' | 'garages' | 'stops' | 'furniture' | 'staircases',
   ): Promise<T | null> =>
     index.globals[name] ? catalog.global<T>(name).catch(() => null) : Promise.resolve(null);
   let portalMask: PortalMask | null = null; // no grass inside the tunnel mouths (tiles/portal-mask.ts)
@@ -375,12 +382,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     garages = new GarageRamps(f.ramps);
     scene.add(garages.mesh);
   });
-  let stops: Stops | null = null; // posts, shelters, the stairs into the metro
-  void optional<StopsFile>('stops').then((f) => {
-    if (!f || disposed) return;
-    stops = new Stops(f);
-    scene.add(...stops.meshes);
-  });
+  const cityProps = new CityProps(scene, optional); // stops, benches, bins, lamps, staircases
   void Promise.all([optional<GatesFile>('wallGates'), optional<EntrancesFile>('entrances')]).then(
     ([g, e]) => {
       if (disposed || (!g && !e)) return;
@@ -397,7 +399,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const puddleLayer = new PuddleLayer(scene, tiles);
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
-  const street = new StreetLayer(scene, tiles, dataUrl(g.cityEvents));
+  const street = new StreetLayer(scene, tiles, dataUrl(g.cityEvents), (x, z, y) => cityProps.footing(x, z, y)); // prettier-ignore
   const fairsLayer = new FairsLayer(scene, streetAt, () => env.invalidateShadows(), dataUrl(g.fairs));
   const people = new People();
   const birdsLayer = new BirdsLayer(scene, streetAt, (x, z) => fairsLayer.taken(x, z, 2.6), people);
@@ -583,7 +585,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
     updateCuts(rig.camera.position);
-    stops?.update(rig.camera.position);
+    cityProps.update(rig.camera.position);
     tiles.tick(now);
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
@@ -779,7 +781,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       landmarks?.dispose();
       props?.dispose();
       garages?.dispose();
-      stops?.dispose();
+      cityProps.dispose();
       markers.pin.dispose();
       markers.panel.dispose();
       cancelAnimationFrame(raf);

@@ -12,6 +12,7 @@ import type { PedSpots } from './spots';
 import type { Cyclists } from './cyclists';
 import type { FairCrowds } from './fair-crowds';
 import type { SchoolGroups } from './school-groups';
+import type { Seats } from './seats';
 import type { Solids } from './solids';
 import type { StreetLife } from './street-life';
 import { ARCH } from './archetypes';
@@ -40,6 +41,8 @@ export abstract class PedState {
   gaps: ZebraGaps | null = null;
   /** Walls, parapets and the things of the markets (solids.ts; null until loaded). */
   solids: Solids | null = null;
+  /** Places on the benches (seats.ts; null until furniture.json is loaded). */
+  seats: Seats | null = null;
   protected owner = 0;
   protected hour = 8;
   protected hourTick = -1000;
@@ -119,6 +122,7 @@ export abstract class PedState {
     this.tally(i, P.link[i]!, -1);
     this.waiting!.free(i);
     this.halts?.free(i);
+    this.seats?.leave(i);
     this.school?.left(i);
     w.agents.despawn(P.slot[i]!, fade);
     P.remove(i);

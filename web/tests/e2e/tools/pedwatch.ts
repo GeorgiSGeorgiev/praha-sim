@@ -31,6 +31,11 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise
 const index = (await (await fetch(`${base}data/index.json`)).json()) as { globals: Record<string, string> };
 const url = (k: string) => (index.globals[k] ? `${base}data/${index.globals[k]}` : undefined);
 
+/** The statues on bridges (landmarks.json): x, z, the way they face; their plinths are 1.9 by 1.5 m. */
+type Part = { type: string; statues?: number[][] };
+const marks = (await (await fetch(url('landmarks')!)).json()) as { landmarks: { parts: Part[] }[] };
+const statues = marks.landmarks.flatMap((l) => l.parts.flatMap((p) => (p.type === 'parapet' ? (p.statues ?? []) : []))); // prettier-ignore
+
 /* The tool reads private state of the systems on purpose. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const all = (places || DEFAULT).split(';').map((p) => p.split(',').map(Number) as [number, number]);
@@ -42,7 +47,7 @@ for (let pi = part; pi < all.length; pi += parts) {
     v: PROTOCOL_VERSION,
     seed: 1,
     budget: { vehicles: 2500, peds: 2000, parked: 2000 },
-    data: { network: url('network'), transit: url('transit'), macro: url('macro'), peds: url('peds'), fairs: url('fairs'), solids: url('solids') }, // prettier-ignore
+    data: { network: url('network'), transit: url('transit'), macro: url('macro'), peds: url('peds'), fairs: url('fairs'), solids: url('solids'), furniture: url('furniture') }, // prettier-ignore
     time: Date.parse(when),
     speed: 1,
   });
@@ -69,6 +74,11 @@ for (let pi = part; pi < all.length; pi += parts) {
   const turnAt = new Map<number, string[]>();
   const lastLink = new Map<number, number>();
   const once = new Set<string>();
+  /** Where two of them touch most: 5 m squares, seconds. */
+  const tight = new Map<string, number>();
+  /** Per person: where they were (did they get through a wall in between?). */
+  const was = new Map<number, [number, number]>();
+  const near = statues.filter((q) => Math.abs(q[0]! - cx) < h && Math.abs(q[1]! - cz) < h);
   const first = (k: string) => !once.has(k) && !!once.add(k);
   let ms = 0;
   for (let k = 0; k < TICKS; k++) {
@@ -142,11 +152,29 @@ for (let pi = part; pi < all.length; pi += parts) {
       }
       const y = pos[s * 4 + 1]!;
       const S = pd.solids;
-      if (S && k % 5 === 0 && P.arch[i] !== ARCH.cyclist && !A.level[s]) {
+      const sits = (pd.seats?.of[i] ?? 0) > 0;
+      if (sits && k % 10 === 0) add('sitsS');
+      if (S && k % 5 === 0 && P.arch[i] !== ARCH.cyclist && !A.level[s] && !sits) {
         const deep = S.depth(x, z, y || NaN);
         if (deep > 0.05) {
           add('inSolidS', 0.5);
           if (first(`s${id}`)) note('inSolid', `${row()} deep${deep.toFixed(2)}`);
+        }
+        // walking against a wall, a parapet, a plinth without getting on
+        if (P.heldT[i] > 1) {
+          add('pushesS', 0.5);
+          if (first(`p${id}`)) note('pushes', row());
+        }
+        const o = was.get(id);
+        if (o && Math.hypot(o[0] - x, o[1] - z) < 3 && S.between(o[0], o[1], x, z, y || NaN)) note('through', row()); // prettier-ignore
+        was.set(id, [x, z]);
+        for (const [a, b, nx, nz] of near as [number, number, number, number][]) {
+          const [u, v] = [(x - a) * nx + (z - b) * nz, (x - a) * nz - (z - b) * nx];
+          // (a tenth of a metre from the stone: more than a shoulder at its corner)
+          if (Math.hypot(Math.max(Math.abs(u) - 0.75, 0), Math.max(Math.abs(v) - 0.95, 0)) < 0.1) {
+            add('inStatueS', 0.5);
+            if (first(`q${id}`)) note('inStatue', row());
+          }
         }
       }
       if (k % 5 === 0 && P.arch[i] !== ARCH.cyclist) {
@@ -159,6 +187,8 @@ for (let pi = part; pi < all.length; pi += parts) {
                 const walks = !P.still[i] && !P.pose[i] ? 1 : 0;
                 const other = !P.still[j] && !P.pose[j] ? 1 : 0;
                 add(walks + other ? 'touchWalkingS' : 'touchStandingS', 0.5);
+                const at = `${Math.round(x / 5) * 5},${Math.round(z / 5) * 5} cls${cls}`;
+                tight.set(at, (tight.get(at) ?? 0) + 0.5);
                 if (first(`t${Math.round(x / 3)},${Math.round(z / 3)}`))
                   note(
                     walks + other ? 'touch' : 'touchStand',
@@ -192,5 +222,5 @@ for (let pi = part; pi < all.length; pi += parts) {
   }
   for (const k of Object.keys(n)) n[k] = +n[k]!.toFixed(1);
   const st = pd.stats();
-  console.log(JSON.stringify({ at: [cx, cz], pedMs: +(ms / (TICKS - WARM)).toFixed(2), peds: st.peds, stuck: st.stuck, blockers: st.blockers, zebra: WALK.crossing, n, ex })); // prettier-ignore
+  console.log(JSON.stringify({ at: [cx, cz], pedMs: +(ms / (TICKS - WARM)).toFixed(2), peds: st.peds, stuck: st.stuck, blockers: st.blockers, zebra: WALK.crossing, n, tight: [...tight].sort((a, b) => b[1] - a[1]).slice(0, 8).map((q) => q.join(' ')), ex })); // prettier-ignore
 }

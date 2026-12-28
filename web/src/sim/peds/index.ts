@@ -32,6 +32,9 @@ import { ARRIVE_M, BLOCK_TICKS } from './state';
 import { FairCrowds } from './fair-crowds';
 import { Avoid } from './avoid';
 import { carrot } from './walking';
+import { Staircases, type StairsFile } from '../../core/staircases';
+import { seatGroups, type SeatsFile } from './seat-places';
+import { Seats } from './seats';
 import { Solids, type SolidsFile } from './solids';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
@@ -40,7 +43,7 @@ import { ZebraGaps } from './zebra-gaps';
 import { isTransit } from '../obstacles';
 import { inCarriageway } from '../traffic/carriageway';
 
-/** A group waiting to cross is at most this deep (m): people ask about the crossing from there on. */
+/** A group waiting to cross is this deep (m), a crowd deeper: people ask about the crossing from its back on. */
 const GROUP_M = 5.5;
 /** A body this near ahead stops a walker (m). */
 const BODY_AHEAD_M = 1;
@@ -89,6 +92,16 @@ export class PedSystem extends PedPlacing implements SimSystem {
         this.solids.setTime(w.time);
       } catch (err) {
         console.warn('walls not loaded', err);
+      }
+    if ((w.data.furniture || w.data.staircases) && this.data && this.links)
+      try {
+        const f = w.data.furniture ? await fetchJson<SeatsFile>(w.data.furniture) : null;
+        const q = w.data.staircases ? new Staircases(await fetchJson<StairsFile>(w.data.staircases)) : null;
+        this.seats = new Seats(seatGroups(f, q), this.data, this.links, w.budget.peds, (x, z) =>
+          q ? q.heightAt(x, z) : NaN,
+        );
+      } catch (err) {
+        console.warn('seats not loaded', err);
       }
     if (w.data.streetLife)
       try {
@@ -200,6 +213,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       if (!this.bikes && w.cycling && this.data) this.bikes = new Cyclists(this.data, this.links, w.cycling);
       if (!this.fairs && this.fairsFile && this.data) this.fairs = FairCrowds.of(this.data, this.fairsFile);
       this.solids?.setTime(w.time);
+      this.seats?.setTime(pp.month, pp.hours);
       this.fairs?.setTime(w.time, Math.min(1, w.weather.tourists));
       this.bikes?.setTime(pp.month, pp.hours, w.weather.cyclists);
       if (!this.life && w.streetLife && this.data)
@@ -272,7 +286,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       // rain or cold: nobody stays on a bench (a few at a time get up)
       const sits = P.pose[i] === POSE.sit && w.weather.seating < 0.5 && !P.role[i];
       P.timer[i] = P.timer[i]! - (sits ? dt * WET_BENCH : dt);
-      if (P.timer[i]! > 0) return;
+      if (P.timer[i]! > 0 || this.seats?.rise(P, i)) return;
       P.pose[i] = POSE.walk;
       P.hears[i] = 0;
       this.nextGoal(w, i);
@@ -316,17 +330,18 @@ export class PedSystem extends PedPlacing implements SimSystem {
     const W = this.waiting!;
     if (!W.has(i, l)) W.free(i); // turned round, or on another way
     const first = this.toZebra[l] ? W.base(l, P.sign[i]!, w.signals) : 0;
+    const deep = this.toZebra[l] ? Math.max(GROUP_M, W.crowd(l) + 1) : GROUP_M;
     let back = first + 0.5;
     // (from one zebra to the next they wait on the corner between them, not on the road: ZebraGaps.corner)
     const over = this.toZebra[l] === 1 && this.gaps!.corner(l) >= 0;
-    if (this.toZebra[l] && !over && s >= L.length[l]! - Math.max(back + GROUP_M, APPROACH_M)) {
+    if (this.toZebra[l] && !over && s >= L.length[l]! - Math.max(back + deep, APPROACH_M)) {
       // (chosen a little ahead: people head for the zebra, place())
       if (P.next[i]! < 0 && out) P.next[i] = this.closed!.exit(L.to[l]!);
       if (P.next[i]! < 0) P.next[i] = this.choose(w, i, l);
       const n = P.next[i]!;
       const zebra = n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing;
       // asked from the back of the group on; one who must wait walks to a place of their own in it
-      const ask = Math.min(first + GROUP_M, L.length[l]!);
+      const ask = Math.min(first + deep, L.length[l]!);
       if (zebra && s >= L.length[l]! - ask) {
         // (who has decided to cross goes: with cars and trams near, a new decision each tick had them pace)
         const lights = this.xsig !== null && this.xsig.ctrl[n >> 1]! >= 0;
@@ -344,7 +359,15 @@ export class PedSystem extends PedPlacing implements SimSystem {
           // (only one on the road itself steps back; before the kerb they stand where they are: cars and
           // trams come and go, and with each they paced a step up and a step back, user 2026-12-24)
           const kerb = Math.fround(Math.max(L.length[l]! - first, 0));
-          s = s0 > kerb ? Math.max(kerb, s0 - STEP_BACK_V * dt) : s0 >= stop ? s0 : Math.min(s, stop);
+          // (a place behind the start of a short piece of pavement: back to that start, place() goes on from there)
+          const behind = back > L.length[l]! && s0 > 0;
+          s = behind
+            ? Math.max(0, s0 - STEP_BACK_V * dt)
+            : s0 > kerb
+              ? Math.max(kerb, s0 - STEP_BACK_V * dt)
+              : s0 >= stop
+                ? s0
+                : Math.min(s, stop);
           P.still[i] = s === s0 ? 1 : 0;
           P.s[i] = s;
           return;
@@ -518,6 +541,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
       P.timer[i] = 1e7;
       return;
     }
+    if (kind === SPOT.bench && this.seats) {
+      const long = stayAt(P.arch[i]!, kind, w.rng.next())[1];
+      if (!this.seats.take(w, P, i, spot, long)) this.nextGoal(w, i);
+      return;
+    }
     const [pose, stay] = stayAt(P.arch[i]!, kind, w.rng.next());
     // in the rain, snow or cold fewer stop, and nobody sits down
     const dryness = Math.min(1, w.weather.seating);
@@ -570,6 +598,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
       evacuees: this.gather.evacuees,
       onlookers: this.gather.onlookers,
       classes: this.school?.count ?? 0,
+      sitting: this.seats?.sitting ?? 0,
+      ...this.seats?.counters,
       listened: this.life?.listened ?? 0,
       leftEvents: this.gather.left,
       floodCrews: this.gather.crews,

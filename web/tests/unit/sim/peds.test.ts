@@ -127,6 +127,33 @@ describe('pedestrian system', () => {
     expect((sys.query() as { blockers: number }).blockers).toBe(blockers + 1);
   });
 
+  it('a jump of the camera fills a long street at once, not a person a tick (Charles Bridge, 2026-12-28)', () => {
+    const w = createWorld(7, { vehicles: 0, peds: 400 }, {}, 1000);
+    const sys = new PedSystem();
+    void sys.init(w, 2);
+    sys.setData(data(), 400);
+    const spots = (sys as unknown as { spots: { dens: Float32Array } }).spots;
+    const e = 22;
+    spots.dens[e] = 0.6;
+    const v = sys.data!.net.vertStart[e]!;
+    const [x, z] = [sys.data!.net.vx[v]!, sys.data!.net.vz[v]!];
+    w.time = Date.UTC(2026, 6, 2, 11, 0);
+    w.speed = 1;
+    w.window.set({ poly: [x - 300, z - 300, x + 300, z - 300, x + 300, z + 300, x - 300, z + 300], camX: x, camZ: z, camY: 200, draw: 600 }); // prettier-ignore
+    w.jumped = true;
+    for (let t = 0; t < 20; t++) {
+      w.tick++;
+      w.dt = 0.1;
+      sys.tick(w, 0.1);
+      w.jumped = false;
+      w.agents.endTick(FLAG_SOURCE);
+    }
+    const P = sys.P!;
+    let on = 0;
+    for (let i = 0; i < P.n; i++) if (P.alive[i] && P.link[i]! >> 1 === e) on++;
+    expect(on).toBeGreaterThan(0.5 * 0.6 * sys.data!.net.length[e]!);
+  });
+
   it('is deterministic', () => {
     const a = run(300).sys.P!;
     const b = run(300).sys.P!;

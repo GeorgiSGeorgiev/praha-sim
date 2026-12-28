@@ -67,4 +67,15 @@ describe('what stands in the way is solid', () => {
     S.push(0, 1.5, 0, 1.5, 0.3, NaN);
     expect(S.z).toBeLessThan(-1.25);
   });
+
+  it('a traffic light put up later is in the way too, and gone when the lights are placed anew', () => {
+    const S = new Solids({ version: 1, lines: [[10, 1, 0, 0, 0, 100, 0, 0]] });
+    S.setPosts([20], [5], [NaN], 0.06);
+    expect(S.push(19, 5, 19.9, 5, 0.25, NaN)).toBe(true);
+    expect(S.x).toBeLessThan(19.75);
+    expect(S.push(5, 1, 5, 0.1, 0.25, NaN)).toBe(true);
+    S.setPosts([], [], [], 0.06);
+    expect(S.push(19, 5, 19.9, 5, 0.25, NaN)).toBe(false);
+    expect(S.push(5, 1, 5, 0.1, 0.25, NaN)).toBe(true);
+  });
 });

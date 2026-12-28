@@ -70,6 +70,8 @@ export class StreetLayer {
     private readonly scene: THREE.Scene,
     private readonly tiles: TileManager,
     url: string | undefined,
+    /** What one stands on at (x, z) where the ground is at y (a staircase's tread). */
+    private readonly footing: (x: number, z: number, y: number) => number = (_x, _z, y) => y,
   ) {
     if (url)
       void fetchJson<StreetEventsFile>(url)
@@ -165,7 +167,8 @@ export class StreetLayer {
       bang: (what, x, y, z, loud) => this.bangs.push({ what, x, y, z, loud }),
       eye: new THREE.Vector3(),
       at: new THREE.Vector3(),
-      ground: (x, z, y) => (y === undefined || Number.isNaN(y) ? this.tiles.streetAt(x, z) : y + ROAD_LIFT),
+      ground: (x, z, y) =>
+        this.footing(x, z, y === undefined || Number.isNaN(y) ? this.tiles.streetAt(x, z) : y + ROAD_LIFT),
       raise(what: Raise, x, y, z, h, seed, high) {
         if (what === RAISE.sign) props.sign(x, y, z, h, seed % RALLY_SIGNS, high);
         else if (what === RAISE.flag) props.flag(x, y, z, h, seed, high);

@@ -117,7 +117,7 @@ export interface TileWater {
 export interface TileTrees {
   xz: Uint16Array;
   height: Uint8Array; // half metres
-  flags: Uint8Array; // bit0 conifer, bit1 estimated
+  flags: Uint8Array; // bit0 conifer, bit1 estimated, bit2 fruit, bit3 pruned up over a lane
 }
 
 export interface Tile {

@@ -57,6 +57,12 @@ export const ARMS: Record<string, Draw> = {
       b.beam(at(a, 0.27, 0.06), at(c, 0.27, 0.06), 0.022);
     }
   },
+  /** A jacket just taken off, held by the collar. */
+  coat(b) {
+    b.set(1, fixed(0x8f2a22), 0, 6);
+    b.prism([[X - 0.04, Y - 0.07], [X + 0.62, Y - 0.2], [X + 0.66, Y + 0.18], [X - 0.04, Y + 0.05]], Z - 0.06, Z + 0.06); // prettier-ignore
+    b.beam([X + 0.1, Y + 0.08, Z + 0.07], [X + 0.52, Y + 0.16, Z + 0.1], 0.1);
+  },
   /** A holdall that hangs from the hand. */
   holdall(b) {
     b.set(1, fixed(0x4a4a3a), 0, 4);

@@ -119,7 +119,11 @@ export class FilmSet {
     this.mood = MOODS[s.key] ?? MOODS.door!;
     this.dress = (s.acts ?? []).map((p, i) => filmDress(p.look, i));
     this.footing = new Footing(d);
-    this.players = new Players(s, this.dress);
+    this.players = new Players(
+      s,
+      this.dress,
+      (s.acts ?? []).map((p, i) => (p.then ? filmDress(p.then[1], i) : null)),
+    );
     this.people = new Crew(d, s, this.mood);
   }
 
@@ -242,7 +246,8 @@ export class FilmSet {
         const { long, wide } = S.kit.halfOf(m.part ?? m.name);
         const sits = F.sits(S, m.part ?? m.name, q.x, q.z, q.h, long, wide, y0);
         const deck = q.y < -2 ? y0 : sits.y;
-        const [tilt, over] = q.y < -2 ? [0, 0] : [sits.up, sits.over];
+        // (the leaf of a door hangs upright, however the pavement slopes)
+        const [tilt, over] = q.y < -2 || m.name.endsWith('leaf') ? [0, 0] : [sits.up, sits.over];
         const hit = m.hit;
         // (a car another one runs into: dented and without its panes from then on, and it rocks on its springs)
         const e = hit !== undefined ? a - hit[0] : -1;

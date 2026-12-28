@@ -210,11 +210,18 @@ if (pose > 16.5 && pose < 17.5) {
       hint = vec3(-0.5, -1.0, 0.5);
     }
   } else if (pose < 2.5) {
-    down = 0.36;
-    B.footL = B.footR = vec3(0.37, ANKLE_Y, 0.0);
-    B.footL.x += 0.03;
-    hand = vec3(0.27, 0.99, sd * 0.13);
-    hint = vec3(-1.0, 0.1, 0.8 * sd);
+    // 1 standing … 2 sitting on a bench (aPose.z 5: on the ground, the knees up; 6: on a stair), and between
+    float u = pose - 1.0;
+    bool stair = aPose.z > 5.5;
+    bool low = aPose.z > 4.5 && !stair;
+    down = (low ? 0.69 : stair ? 0.5 : 0.36) * u;
+    B.footL = B.footR = vec3((low ? 0.42 : stair ? 0.5 : 0.37) * u, ANKLE_Y, 0.0);
+    B.footL.x += (low ? 0.12 : 0.03) * u;
+    B.lean = 0.22 * sin(3.14159 * u) + (low ? -0.06 : 0.0) * u;
+    hand = mix(hand, low || stair ? vec3(0.33, 1.12, sd * 0.16) : vec3(0.27, 0.99, sd * 0.13), u);
+    hint = mix(hint, vec3(-1.0, 0.1, 0.8 * sd), u);
+    // now and then the weight goes over, and the head turns to the street
+    sway = vec3(0.012 * sin(uTime * 0.31 + aPose.y * 2.0), 0.0, 0.014 * sin(uTime * 0.23 + aPose.y)) * u * smoothstep(0.5, 1.1, p.y);
   } else if (pose < 3.5) {
     hand = vec3(0.3, 1.5, sd * 0.075);
     hint = vec3(-0.2, -1.0, 0.7 * sd);

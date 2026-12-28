@@ -119,6 +119,47 @@ export function plainPersonShape(length: number, width: number, robes = false): 
   return b.build(length, 1.72, width);
 }
 
+/**
+ * The same person from so far that they are some 18 pixels high (people-batch.ts): the outline, the colours and the
+ * joints, three sides to a limb; of what they wear or carry only what one still makes out.
+ */
+export function tinyPersonShape(length: number, width: number, robes = false): THREE.BufferGeometry {
+  const b = new GeoBuilder();
+  for (const [s, leg, arm] of [
+    [-1, 1, 3],
+    [1, 2, 4],
+  ] as const) {
+    b.set(0.6, null, 0, leg);
+    b.loft([[0.84, 0.1, 0.09], [0.46, 0.075, 0.068], [0.05, 0.07, 0.06]], 3, s * 0.1); // prettier-ignore
+    b.set(0.92, null, 0, arm);
+    b.loft([[1.425, 0.055, 0.046], [1.1, 0.058, 0.05], [0.76, 0.042, 0.038]], 3, s * 0.225); // prettier-ignore
+  }
+  b.set(0.6, null, 0, 0);
+  b.loft([[0.77, 0.1, 0.165], [0.96, 0.102, 0.158]], 4); // prettier-ignore
+  b.set(1, null, 0, 0);
+  b.loft([[0.93, 0.112, 0.172], [1.3, 0.122, 0.2], [1.465, 0.05, 0.08]], 4); // prettier-ignore
+  b.set(SKIN_SHADE, SKIN, 0, 5);
+  b.loft([[1.44, 0.05, 0.05], [1.62, 0.1, 0.09]], 4); // prettier-ignore
+  b.set(HAIR_SHADE, HAIR, 0, 5);
+  b.loft([[1.6, 0.108, 0.1], [1.725, 0.05, 0.05]], 4); // prettier-ignore
+  b.lid([1.725, 0.05, 0.05], 4, true);
+  b.groupAt = clothGroup;
+  b.set(0.96, null, SKIRT | DRESS, 0);
+  b.loft([[1.04, 0.106, 0.152], [0.52, 0.2, 0.245]], 4); // prettier-ignore
+  b.set(1, null, COAT, 0);
+  b.loft([[1.4, 0.12, 0.2], [1.05, 0.13, 0.19], [0.36, 0.195, 0.25]], 4); // prettier-ignore
+  b.groupAt = null;
+  if (robes) gown(b, GOWN);
+  b.set(1, fixed(0x2f5d7c), ACC_BACKPACK, 0);
+  b.box(-0.26, -0.11, 0.98, 1.38, -0.15, 0.15);
+  b.set(1, fixed(0x1f9e8f), ACC_BOX, 0);
+  b.box(-0.52, -0.12, 0.96, 1.4, -0.22, 0.22);
+  b.set(1, fixed(0xe7dcc0), ACC_HAT, 5);
+  b.lathe(0, 0, 0.19, 0.19, [[1, 1.67], [0.5, 1.78]], 4); // prettier-ignore
+  b.optional = 0;
+  return b.build(length, 1.72, width);
+}
+
 /** The group of cloth over both legs: how far it belongs to the right one. From the hips up it is the body's. */
 export const clothGroup = (_x: number, y: number, z: number): number =>
   y > 0.86 ? 0 : 1 + Math.min(1, Math.max(0, 0.5 + z / 0.2));

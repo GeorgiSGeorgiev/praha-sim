@@ -28,7 +28,7 @@ export function useSim<T>(ask: AskSim, what: string): T | null {
 }
 
 const locale = (): string => (lang.value === 'cs' ? 'cs-CZ' : 'en-GB');
-const signed = (v: number): string =>
+export const signed = (v: number): string =>
   new Intl.NumberFormat(locale(), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,

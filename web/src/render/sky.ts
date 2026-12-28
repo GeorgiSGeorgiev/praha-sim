@@ -16,6 +16,7 @@ import {
 } from './light-config';
 import { dayOfYear, lightAt, lightState, linear } from './light-state';
 import { shared } from './materials';
+import { skyLook } from './sky-look';
 import { SunShadows } from './shadows';
 import { weatherLight } from './weather-light';
 import type { Air } from '../core/weather-climate';
@@ -38,7 +39,7 @@ export function effectsFor(tier: TierName, param: string | null): Effects {
 }
 
 export class Environment {
-  readonly sky = new GradientSky(SKY_RADIUS);
+  readonly sky: GradientSky;
   readonly sun = new THREE.DirectionalLight(0xffffff, 2.5);
   /** Light of the sky from above and what the ground throws back from below. */
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.6);
@@ -61,7 +62,9 @@ export class Environment {
     shadowMapSize: number,
     shadowExtent: number,
     readonly effects: Effects,
+    tier: TierName,
   ) {
+    this.sky = new GradientSky(SKY_RADIUS, tier);
     scene.fog = this.fog;
     scene.add(this.sky, this.sun, this.sun.target, this.hemi, this.fill, this.fill.target);
     if (shadowMapSize > 0) this.shadows = new SunShadows(scene, this.sun, shadowMapSize, shadowExtent);
@@ -78,6 +81,7 @@ export class Environment {
     const fx = this.effects;
     const d = this.sunDir.set(st.dir[0], st.dir[1], st.dir[2]).normalize();
     this.shadows?.setSunDir(d);
+    skyLook(this.sky, L, this.weather, st.altitudeDeg, epochMs, seconds, this.flash);
     this.exposure = L.exposure;
     this.bloom = fx.bloom ? L.bloom : 0;
     shared.uNight.value = L.lamps;

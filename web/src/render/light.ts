@@ -1,7 +1,7 @@
 // The colours of buildings, and the city's own light at night.
 //
 // Street light: a warm, uneven glow on paved ground and on the foot of the street walls, from dusk on
-// and only where the power is on. The lamps themselves are not placed (no lamp data is used).
+// and only where the power is on. It does not follow the single lamps of furniture.json (render/props/furniture.ts).
 export { VIVID } from './light-config';
 
 /** `buildingColour(linear rgb, strength)`: more saturation at the same brightness. Colours that are strong

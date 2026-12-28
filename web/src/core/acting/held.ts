@@ -39,6 +39,7 @@ export const HELD: Record<string, Held> = {
   holdall: { grip: [0.03, 0.75, 0.255], group: 7 },
   gun: turns([0.085, 0.83, 0.225]),
   rifle: turns([0.035, 0.81, 0.225], [0.17, 0.02, -0.02]),
+  coat: turns([0.05, 0.83, 0.225]),
   baton: turns([0, 0.82, 0.225]),
   binlid: turns([0.09, 0.81, 0.225]),
   binoculars: turns([0, 0, 0.085], [0, 0, -0.197]),

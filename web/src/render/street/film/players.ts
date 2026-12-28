@@ -40,6 +40,8 @@ export class Players {
   constructor(
     private readonly s: FilmScene,
     private readonly dress: readonly Dress[],
+    /** What they wear once they have changed (`then` of the scene). */
+    private readonly changed: readonly (Dress | null)[] = [],
   ) {
     for (const p of s.acts ?? [])
       for (const q of p.steps) if (this.marks.length < 60) this.marks.push([q[1], q[2]]);
@@ -84,7 +86,9 @@ export class Players {
     const b = this.baked!;
     const p = sample(b, i, a, this.seen, this.rig);
     const r = u < 0 ? this.rig : this.after(u, time, i);
-    S.kit.player(this.dress[i]!, p.x, p.y + y0, p.z, p.h, i + 11, hi, r, this.holds(i, a, u));
+    const change = this.s.acts![i]!.then;
+    const d = change && a >= change[0] ? this.changed[i] : null;
+    S.kit.player(d ?? this.dress[i]!, p.x, p.y + y0, p.z, p.h, i + 11, hi, r, this.holds(i, a, u));
     return p;
   }
 

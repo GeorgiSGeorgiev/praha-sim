@@ -1,4 +1,4 @@
-import { getPosition } from 'suncalc';
+import { getMoonPosition, getPosition } from 'suncalc';
 import { ORIGIN } from './coords';
 
 const DEG = Math.PI / 180;
@@ -13,7 +13,15 @@ export interface SunState {
 
 /** Real sun position for Prague. suncalc 2.x returns degrees, azimuth clockwise from north. */
 export function sunAt(date: Date, lat: number = ORIGIN.lat, lon: number = ORIGIN.lon): SunState {
-  const p = getPosition(date, lat, lon);
+  return stateOf(getPosition(date, lat, lon));
+}
+
+/** ... and the moon's. Its phase follows from where the sun is. */
+export function moonAt(date: Date, lat: number = ORIGIN.lat, lon: number = ORIGIN.lon): SunState {
+  return stateOf(getMoonPosition(date, lat, lon));
+}
+
+function stateOf(p: { altitude: number; azimuth: number }): SunState {
   const alt = p.altitude * DEG;
   const az = p.azimuth * DEG;
   const cosAlt = Math.cos(alt);

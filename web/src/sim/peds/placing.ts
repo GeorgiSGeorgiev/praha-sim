@@ -104,6 +104,10 @@ export class PedPlacing extends PedPopulate {
         if (!nudged || w.tick - nudged > BLOCK_TICKS) continue;
       }
       const dt = half ? w.dt * rate : w.dt;
+      if (this.seats?.of[i] && this.seats.place(w, P, i, dt, half === 1, this.solids)) {
+        if (w.window.farOutside(P.dispX[i]!, P.dispZ[i]!)) this.remove(w, i, false);
+        continue;
+      }
       const l = P.link[i]!;
       const e = l >> 1;
       let lat = this.lateral(w, i, l);

@@ -87,7 +87,7 @@ export function decodePeds(buf: ArrayBuffer): PedData {
   const meta = sec(s, 0)[0] as Int32Array;
   if (meta[0] !== 1) throw new Error(`peds.bin: version ${meta[0]}`);
   const [nodeXz, nodeFlags] = sec(s, 1) as [Int32Array, Uint8Array];
-  const [edgeFrom, edgeTo, type, side, width, flags, lengthCm, vertStart, density32, tourist255] = sec(
+  const [edgeFrom, edgeTo, type, side, width, flags, lengthCm, vertStart, densityLog, tourist255] = sec(
     s,
     2,
   ) as [
@@ -154,8 +154,8 @@ export function decodePeds(buf: ArrayBuffer): PedData {
     spotEdge,
     spotS,
   };
-  // trailing arrays of section 2 (footfall): density × 32, tourist share × 255
-  if (density32?.length === E) out.density = Float32Array.from(density32, (v) => v / 32);
+  // trailing arrays of section 2 (footfall): density (log2 steps), tourist share × 255
+  if (densityLog?.length === E) out.density = Float32Array.from(densityLog, (v) => 2 ** ((v - 1) / 28));
   if (tourist255?.length === E) out.tourist = Float32Array.from(tourist255, (v) => v / 255);
   return out;
 }

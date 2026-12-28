@@ -39,6 +39,21 @@ export const CASINO: Record<string, Draw> = {
     b.set(1, lamp(0xf0f3fa));
     for (const z of [-1.6, 0, 1.6]) b.box(0.4, 2.1, 3.02, 3.05, z - 0.35, z + 0.35);
   },
+  /** The way in under it: a steel frame, dark behind the leaf. */
+  darkdoor(b) {
+    b.set(1, INK.steel);
+    for (const s of [-1, 1]) b.box(0, 0.12, 0, 2.35, s * 0.66 - 0.06, s * 0.66 + 0.06);
+    b.box(0, 0.12, 2.3, 2.42, -0.72, 0.72);
+    b.set(1, fixed(0x090a0c));
+    b.box(0, 0.05, 0.02, 2.3, -0.6, 0.6);
+  },
+  /** Its leaf, hung at the origin along +x, the street on its +z side when it is shut. */
+  darkleaf(b) {
+    b.set(1, fixed(0x2a3038));
+    b.box(0, 1.2, 0.03, 2.28, -0.03, 0.03);
+    b.set(1, INK.steel);
+    b.box(1.02, 1.07, 0.85, 1.45, 0.05, 0.1);
+  },
   /** The tall cloth over the middle door: a figure, and the name of the city. */
   bodybanner(b) {
     b.set(1, INK.steel);

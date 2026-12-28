@@ -5,7 +5,8 @@ import type { PedSystem } from './peds';
 import type { TrafficSystem } from './traffic';
 import type { TransitSystem } from './transit';
 import { insideRows } from './traffic/place';
-import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../core/clock';
+import { agentRate, GAME_SECONDS_PER_REAL_SECOND, pragueParts } from '../core/clock';
+import type { Moment } from '../core/life';
 import {
   FLAG_JUMP,
   PROTOCOL_VERSION,
@@ -80,7 +81,7 @@ export class SimCore {
         const mood = find('mood') as MoodSystem | undefined;
         const who = j && (mood?.person(j) ?? null);
         const guest = j && (mood?.visitor(j) ?? null);
-        return [{ t: 'query', id: msg.id, result: j ? { ...j, who, guest } : null }];
+        return [{ t: 'query', id: msg.id, result: j ? { ...j, who, guest, now: momentOf(w) } : null }];
       }
       if (msg.what.startsWith('folk:')) {
         const [, id, guest, x, z] = msg.what.split(':').map(Number) as [
@@ -292,4 +293,17 @@ export class SimCore {
       systems,
     };
   }
+}
+
+/** What the card of a person tells of the hour and the weather (core/life.ts). */
+function momentOf(w: SimWorld): Moment {
+  const p = pragueParts(w.time);
+  const day = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
+  const { seating, umbrella, peds } = w.weather;
+  return {
+    hour: p.hours,
+    weekend: day === 0 || day === 6,
+    fine: seating >= 0.95,
+    wet: umbrella > 0.1 || peds < 0.8,
+  };
 }

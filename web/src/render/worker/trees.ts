@@ -46,7 +46,7 @@ export function buildTrees(tile: Tile, g: TerrainGrid): TreeInstances | null {
     // instance data for the season shader (render/tiles/tree-look.ts): tint, flags / 8, seeded value
     const q = Math.sin(x * 39.3468 + z * 11.135) * 24634.6345;
     colors[i * 3] = 0.85 + 0.3 * f;
-    colors[i * 3 + 1] = (T.flags[i]! & 7) / 8;
+    colors[i * 3 + 1] = (T.flags[i]! & 15) / 8;
     colors[i * 3 + 2] = q - Math.floor(q);
   }
   return { count: n, matrices, colors };

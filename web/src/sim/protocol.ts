@@ -68,6 +68,8 @@ export const JET_MONITOR = 1;
 export const JET_HOSE = 2;
 /** A parked car: no obstacle for anyone (it is at the kerb, off the lanes and crossings). */
 export const FLAG_PARKED = 128;
+/** A person who sits (POSE.sit) does so on the ground: a picnic. */
+export const FLAG_ON_GROUND = 128;
 /** Pedestrian pose in flag bits 5–6 (peds/archetypes.ts POSE: walk, stand, sit, photo). */
 export const POSE_SHIFT = 5;
 export const POSE_MASK = 0x60;
@@ -106,6 +108,10 @@ export interface SimDataUrls {
   fairs?: string;
   /** Walls and bridge parapets nobody walks through (pack/solids.py). */
   solids?: string;
+  /** Benches people sit on (pack/furniture.py). */
+  furniture?: string;
+  /** Real steps, some of them to sit on (core/staircases.ts). */
+  staircases?: string;
   /** House walls, garden walls and trees beside the kerbs, where no car parks (pack/kerbs.py). */
   kerbs?: string;
 }

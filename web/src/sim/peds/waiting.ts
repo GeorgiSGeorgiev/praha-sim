@@ -3,7 +3,8 @@
 // carriageway held the traffic). The waiting place of a walkway begins where it is clear of every
 // carriageway and tram track near its end: a sidewalk drawn along its road ends in the middle of the
 // crossing street. From there back, each person takes the free place nearest the kerb in a loose
-// grid of rows, so ten people make a group and not a line on the kerb.
+// grid of rows, so ten people make a group and not a line on the kerb. A crowd (a summer afternoon at the bridge
+// tower, 2026-12-28: whoever came after the 24th stood inside the others) stands in more rows behind.
 import type { PedData } from '../data/peds';
 import { inCarriageway } from '../traffic/carriageway';
 import { linkPoint, type Links } from '../traffic/links';
@@ -24,7 +25,11 @@ export const COLS = 4;
 const ROWS = 6;
 const SPACE_M = 0.85;
 const JITTER_M = 0.22;
-const NONE = 31;
+/** … and in a crowd, where there is room. */
+const ROWS_MOST = 22;
+/** Words of 32 places a link has. */
+const WORDS = 3;
+const NONE = 32 * WORDS - 1;
 /** The widest row, where the walkway is too short for more of them. */
 const COLS_MOST = 10;
 /** Rows a bicycle takes. */
@@ -37,13 +42,13 @@ export class Waiting {
   private readonly side: Float32Array;
   /** ... 2: people stand behind its start too, 1: not (0: not looked at). */
   private readonly deep: Uint8Array;
-  /** Per link: taken places (bits). */
+  /** Per link: taken places (WORDS words of bits). */
   private readonly taken: Uint32Array;
   /** Per person: place and the link it is on. */
   private readonly place: Uint8Array;
   private readonly at: Int32Array;
-  /** ... which bits that takes, and how many places one row of the group has. */
-  private readonly bits: Int32Array;
+  /** ... how many rows that takes, and how many places one row of the group has. */
+  private readonly rows: Uint8Array;
   private readonly cols: Uint8Array;
   private rev = -1;
   private readonly pt = new Float64Array(5);
@@ -55,11 +60,11 @@ export class Waiting {
   ) {
     this.back = new Float32Array(2 * L.n).fill(NaN);
     this.side = new Float32Array(2 * L.n);
-    this.taken = new Uint32Array(L.n);
+    this.taken = new Uint32Array(L.n * WORDS);
     this.deep = new Uint8Array(2 * L.n);
     this.place = new Uint8Array(cap).fill(NONE);
     this.at = new Int32Array(cap).fill(-1);
-    this.bits = new Int32Array(cap);
+    this.rows = new Uint8Array(cap).fill(1);
     this.cols = new Uint8Array(cap).fill(COLS);
   }
 
@@ -120,25 +125,45 @@ export class Waiting {
       ? Math.max(1, Math.min(COLS, Math.floor(this.d.width[e]! / SPACE_M) + 1))
       : Math.min(COLS_MOST, Math.ceil((COLS * ROWS) / rows));
     this.cols[i] = cols;
-    const used = this.taken[l]!;
     const behind = P.arch[i] === ARCH.cyclist ? BIKE_ROWS : 1;
     const c0 = Math.min(cols - 1, Math.floor((P.off[i]! * Math.min(1, COLS / cols) + 0.5) * cols));
-    for (let r = 0; r < rows; r++)
+    // (on a road all along nobody stands farther back than before)
+    const most = sig && !this.onRoad(l, sign, first, 1, cols, sig) ? ROWS_MOST : rows;
+    for (let r = 0; r < most; r++)
       for (let j = 0; j < 2 * cols; j++) {
         // (the nearest to where they walk first, to both sides)
         const c = c0 + (j & 1 ? -((j + 1) >> 1) : j >> 1);
         const p = r * cols + c;
         if (c < 0 || c >= cols || p >= NONE) continue;
-        let bits = 0;
-        for (let k = 0; k < behind && r + k < rows; k++) bits |= 1 << (p + k * cols);
-        if (used & bits) continue;
+        let full = false;
+        for (let k = 0; k < behind; k++) full ||= p + k * cols >= NONE || this.isTaken(l, p + k * cols);
+        if (full) continue;
         if ((cols > COLS || r >= fit) && sig && this.onRoad(l, sign, first, p, cols, sig)) continue;
-        this.taken[l] = used | bits;
-        this.bits[i] = bits;
+        for (let k = 0; k < behind; k++) this.mark(l, p + k * cols, true);
+        this.rows[i] = behind;
         this.place[i] = p;
         this.at[i] = l;
         return;
       }
+  }
+
+  private isTaken(l: number, p: number): boolean {
+    return (this.taken[l * WORDS + (p >> 5)]! & (1 << (p & 31))) !== 0;
+  }
+
+  private mark(l: number, p: number, on: boolean): void {
+    const k = l * WORDS + (p >> 5);
+    if (on) this.taken[k]! |= 1 << (p & 31);
+    else this.taken[k]! &= ~(1 << (p & 31));
+  }
+
+  /** How deep the group on link l stands now (m behind its first row), with COLS in a row. */
+  crowd(l: number): number {
+    for (let k = WORDS - 1; k >= 0; k--) {
+      const w = this.taken[l * WORDS + k]!;
+      if (w) return ((32 * k + 31 - Math.clz32(w)) / COLS + 1) * SPACE_M;
+    }
+    return 0;
   }
 
   /** Behind the start of short link l there is room to stand, off the road. */
@@ -169,7 +194,7 @@ export class Waiting {
   /** Person i waits no more (crosses, turns round, leaves). */
   free(i: number): void {
     if (this.place[i] === NONE) return;
-    this.taken[this.at[i]!]! &= ~this.bits[i]!;
+    for (let k = 0; k < this.rows[i]!; k++) this.mark(this.at[i]!, this.place[i]! + k * this.cols[i]!, false);
     this.place[i] = NONE;
     this.at[i] = -1;
   }

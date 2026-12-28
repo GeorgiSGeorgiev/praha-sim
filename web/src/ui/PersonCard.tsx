@@ -3,6 +3,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
+import { lifeOf, type Moment } from '../core/life';
 import type { Catalog } from '../data/catalog';
 import { ARCH } from '../sim/peds/archetypes';
 import type { Journey } from '../sim/peds/journey';
@@ -11,9 +12,10 @@ import { Estimate } from './Estimate';
 import { HomeMood, useSim, type AskSim } from './HomeMood';
 import { Icon } from './icons';
 import { fill } from './incidents/describe';
+import { LifeMood, LifeWork } from './PersonLife';
 import { usePlace } from './use-place';
 
-type Who = Journey & { who: Person | null; guest?: Visitor | null };
+type Who = Journey & { who: Person | null; guest?: Visitor | null; now?: Moment };
 
 /** A vehicle that made them step aside bothers them this long (s), and a wait at a crossing from here on. */
 const ASIDE_S = 120;
@@ -54,6 +56,10 @@ export function PersonCard({
   const bothers: string[] = [];
   if (j && j.asideAgo >= 0 && j.asideAgo < ASIDE_S) bothers.push(t('person.aside'));
   if (j && j.waited > WAIT_S) bothers.push(fill(t('person.waits'), { n: Math.round(j.waited) }));
+  const life =
+    j?.now && known
+      ? lifeOf({ id, arch: j.arch, age: known.age, household: p?.household, does: p?.does, goal: j.goal?.kind ?? -1, doing: j.doing, ...j.now }) // prettier-ignore
+      : null;
   return (
     <aside
       class="panel info person"
@@ -95,12 +101,15 @@ export function PersonCard({
               {fill(t('person.metres'), { m: Math.max(10, Math.round(j.metres / 10) * 10) })}
             </p>
           )}
+          {now && life?.errand && j.role === 0 && (
+            <p class="quote" data-testid="person-errand">
+              {t(`life.${life.errand}` as I18nKey)}
+            </p>
+          )}
+          {life && <LifeWork life={life} does={p?.does} />}
+          {life?.later && <p>{fill(t('life.later'), { what: t(`life.${life.later}` as I18nKey) })}</p>}
           {p && (
             <>
-              <p>
-                {t(`person.does.${p.does}` as I18nKey)} · {t(`person.household.${p.household}` as I18nKey)}{' '}
-                <Estimate why="person.why" />
-              </p>
               <p>
                 {fill(t('person.lives'), { street: home || '…', district: p.district })}{' '}
                 <button type="button" class="link" onClick={() => onHome(p)}>
@@ -109,11 +118,18 @@ export function PersonCard({
               </p>
             </>
           )}
-          <h3>{t('person.bothers')}</h3>
-          {bothers.map((b) => (
-            <p key={b}>{b}</p>
-          ))}
-          {p ? (
+          {life ? (
+            <LifeMood life={life} home={p ? p.home : null} ask={ask} bothered={bothers} />
+          ) : (
+            <>
+              <h3>{t('person.bothers')}</h3>
+              {bothers.map((b) => (
+                <p key={b}>{b}</p>
+              ))}
+              {!bothers.length && <p>{t('person.nothing')}</p>}
+            </>
+          )}
+          {p && (
             <HomeMood
               id={p.home}
               ask={ask}
@@ -122,10 +138,11 @@ export function PersonCard({
                 r.points < 0 && (r.factor !== 'jam' || p.does === 'works' || p.does === 'studies')
               }
             />
-          ) : (
-            !bothers.length && <p>{t('person.nothing')}</p>
           )}
-          <p class="small">{t(p ? 'person.note' : guest ? 'person.guestNote' : 'person.noProfile')}</p>
+          <p class="small">
+            {life && `${t('life.note')} `}
+            {t(p ? 'person.note' : guest ? 'person.guestNote' : 'person.noProfile')}
+          </p>
         </>
       )}
     </aside>

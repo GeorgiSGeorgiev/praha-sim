@@ -15,6 +15,8 @@ export interface Player extends FilmPath {
   items?: [number, number, string][];
   /** In a car from – to: not seen. */
   inside?: [number, number];
+  /** From this second on they wear that (film/dress.ts). */
+  then?: [number, string];
 }
 export interface Play {
   len?: number;

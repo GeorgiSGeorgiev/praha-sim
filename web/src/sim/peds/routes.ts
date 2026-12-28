@@ -90,8 +90,9 @@ export class PedRoutes {
     return out;
   }
 
-  /** Plans person i's way from the end of link l; with `all` it only adds the whole way to that list. */
-  private plan(P: Walkers, i: number, l: number, id: number, all?: number[]): boolean {
+  /** Plans person i's way from the end of link l; with `all` it only adds the whole way to that list. `back`: they may
+   * turn round there. */
+  private plan(P: Walkers, i: number, l: number, id: number, all?: number[], back = false): boolean {
     const { L, dens, g, via, seen } = this;
     const net = this.d.net;
     const goal = P.goalEdge[i]!;
@@ -125,7 +126,7 @@ export class PedRoutes {
       for (let q = L.outStart[node]!; q < L.outStart[node + 1]!; q++) {
         const m = L.outList[q]!;
         const e = m >> 1;
-        if (!dens[e] || (node === start && m === (l ^ 1))) continue;
+        if (!dens[e] || (node === start && m === (l ^ 1) && !back)) continue;
         const to = L.to[m]!;
         const c =
           g[node]! +
@@ -139,6 +140,9 @@ export class PedRoutes {
         this.push(to, f);
       }
     }
+    // (a street with a blind end: they turn round there, and do not take its end for where they wanted to go)
+    if (end < 0 && !this.size && !back && L.valid[l ^ 1] && dens[l >> 1])
+      return this.plan(P, i, l, id, all, true);
     let last = -1;
     if (end >= 0) {
       const m = 2 * goal + (end === ga ? 0 : 1);
@@ -151,7 +155,8 @@ export class PedRoutes {
       if (!all) {
         P.goalEdge[i] = via[near]! >> 1;
         P.goalSpot[i] = -1;
-        P.goalS[i] = L.length[via[near]!]! / 2;
+        // (each stops at another place: dozens stood on one point, 2026-12-28)
+        P.goalS[i] = L.length[via[near]!]! * hash01(id, via[near]!);
       }
     }
     let len = last >= 0 ? 1 : 0;

@@ -46,12 +46,12 @@ export function fairSolids(f: Fair): number[] {
 }
 
 export class Solids {
-  readonly n: number;
-  private readonly v: Float32Array;
+  n: number;
+  private v: Float32Array;
   /** 1: people on the ground meet it. */
-  private readonly ground: Uint8Array;
+  private ground: Uint8Array;
   /** 1 + the fair it belongs to; 0: always there. */
-  private readonly of: Uint16Array;
+  private of: Uint16Array;
   /** Per fair (1 on): its things stand there now. */
   private readonly up: Uint8Array;
   private readonly st: FairState = { stands: false, open: false, since: 0, left: 0 };
@@ -102,8 +102,30 @@ export class Solids {
     this.index();
   }
 
+  /** How many there are without the posts. */
+  private walls = -1;
+  /** Posts set up while the city runs (the traffic lights, sim/lights.ts): x, z and height (NaN: on the ground) of each. */
+  setPosts(x: ArrayLike<number>, z: ArrayLike<number>, y: ArrayLike<number>, r: number): void {
+    if (this.walls < 0) this.walls = this.n;
+    const n0 = this.walls;
+    this.n = n0 + x.length;
+    const v = new Float32Array(this.n * ROW);
+    v.set(this.v.subarray(0, n0 * ROW));
+    const of = new Uint16Array(this.n);
+    of.set(this.of.subarray(0, n0));
+    const ground = new Uint8Array(this.n);
+    ground.set(this.ground.subarray(0, n0));
+    for (let k = 0; k < x.length; k++) {
+      v.set([x[k]!, z[k]!, x[k]!, z[k]!, r, y[k]!], (n0 + k) * ROW);
+      ground[n0 + k] = Number.isNaN(y[k]!) ? 1 : 0;
+    }
+    [this.v, this.of, this.ground] = [v, of, ground];
+    this.index();
+  }
+
   private index(): void {
     const { v, n } = this;
+    this.x0 = this.z0 = Infinity;
     let [x1, z1] = [-Infinity, -Infinity];
     for (let i = 0; i < n; i++) {
       const o = i * ROW;

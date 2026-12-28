@@ -19,6 +19,8 @@ import type { SimSystem, SimWorld } from './world';
 const BODIES_PER_BUILD = 10000;
 /** Aspects are refreshed, and heads spawned or removed, every this many ticks. */
 const EVERY = 5;
+/** Half as thick as a post is what nobody walks through (m). */
+const POST_R = 0.06;
 
 export class LightsSystem implements SimSystem {
   readonly name = 'lights';
@@ -31,6 +33,8 @@ export class LightsSystem implements SimSystem {
   private swept: SweptPaths | null = null;
   private sweptFor: object | null = null;
   private rev = 0;
+  /** The posts are in the way of people (peds/solids.ts, which loads by itself). */
+  private solid = false;
   private n = 0;
   private x = new Float32Array(0);
   private z = new Float32Array(0);
@@ -121,7 +125,7 @@ export class LightsSystem implements SimSystem {
       // the road network was rebuilt (editor): heads are placed again on the new links
       for (let i = 0; i < this.n; i++) if (this.slot[i]! >= 0) w.agents.despawn(this.slot[i]!, false);
       this.n = 0;
-      this.built = false;
+      this.built = this.solid = false;
     }
     if (!this.built) {
       if (w.tick % EVERY !== 0 && !this.swept) return;
@@ -130,6 +134,10 @@ export class LightsSystem implements SimSystem {
       if (!this.built) return;
     }
     if (w.tick % EVERY !== 0) return;
+    if (!this.solid && this.peds.solids) {
+      this.peds.solids.setPosts(this.x, this.z, this.y, POST_R);
+      this.solid = true;
+    }
     const A = w.agents;
     for (let i = 0; i < this.n; i++) {
       const inside = w.window.zone(this.x[i]!, this.z[i]!) !== ZONE_OUTSIDE;

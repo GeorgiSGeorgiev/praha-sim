@@ -10,6 +10,8 @@ const USUAL_V = 1.3;
 export const WALK_RATE = USUAL_V * STRIDE;
 /** Starting and stopping takes about this long (1/s). */
 const EASE = 7;
+/** Sitting down, or getting up, takes this long (s). */
+const SIT_S = 0.9;
 /** Further than this in one frame they were put somewhere else (m/s). */
 const JUMP_V = 14;
 
@@ -21,6 +23,8 @@ export class Gait {
   readonly phase: Float32Array;
   readonly step: Float32Array;
   private readonly v: Float32Array;
+  /** How far they sit (0 standing … 1), eased. */
+  readonly sit: Float32Array;
 
   constructor(slots: number) {
     this.id = new Uint32Array(slots);
@@ -29,6 +33,20 @@ export class Gait {
     this.phase = new Float32Array(slots);
     this.step = new Float32Array(slots);
     this.v = new Float32Array(slots);
+    this.sit = new Float32Array(slots);
+  }
+
+  /** How far the person in slot s sits, `down` when they do: before `at` is told who it is. */
+  sits(s: number, id: number, down: boolean, dt: number): number {
+    const to = down ? 1 : 0;
+    if (this.id[s] !== id) this.sit[s] = to;
+    else {
+      const by = dt / SIT_S;
+      const d = to - this.sit[s]!;
+      this.sit[s] = Math.abs(d) <= by ? to : this.sit[s]! + Math.sign(d) * by;
+    }
+    const u = this.sit[s]!;
+    return u * u * (3 - 2 * u);
   }
 
   /** The person in slot s is drawn at (x, z) now; `rate`: steps at their usual pace (rad/s), `dt` since last (s). */

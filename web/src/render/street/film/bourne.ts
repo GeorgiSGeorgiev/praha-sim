@@ -66,12 +66,21 @@ export const BOURNE: Record<string, Draw> = {
     b.box(0, 0.26, 3.7, 4.1, -1.7, 1.7);
     b.box(0, 0.36, 4.1, 4.22, -1.8, 1.8);
     b.set(1, fixed(0x3a2418));
-    b.box(0, 0.08, 0.02, 3.7, -1.13, 1.13);
+    b.box(0, 0.08, 0.02, 3.7, -1.13, 0);
     b.set(1, fixed(0x4e3220));
-    for (const s of [-1, 1])
-      for (const [y0, y1] of [[0.25, 1.0], [1.15, 2.3], [2.45, 3.4]] as const) b.box(0.08, 0.13, y0, y1, s * 0.56 - 0.38, s * 0.56 + 0.38); // prettier-ignore
+    for (const [y0, y1] of [[0.25, 1.0], [1.15, 2.3], [2.45, 3.4]] as const) b.box(0.08, 0.13, y0, y1, -0.94, -0.18); // prettier-ignore
+    // (behind the other leaf it is dark)
+    b.set(1, fixed(0x0b0a0a));
+    b.box(0, 0.04, 0.02, 3.7, 0, 1.13);
+  },
+  /** Its other leaf, hung at the origin along +x, the street on its +z side when it is shut. */
+  embassyleaf(b) {
+    b.set(1, fixed(0x3a2418));
+    b.box(0, 1.13, 0.04, 3.66, -0.03, 0.02);
+    b.set(1, fixed(0x4e3220));
+    for (const [y0, y1] of [[0.25, 1.0], [1.15, 2.3], [2.45, 3.4]] as const) b.box(0.19, 0.95, y0, y1, 0.02, 0.06); // prettier-ignore
     b.set(1, INK.gold);
-    b.box(0.08, 0.19, 1.04, 1.12, 0.08, 0.2);
+    b.box(0.95, 1.05, 1.04, 1.12, 0.02, 0.13);
   },
   /** On the old red car: one wing of another colour, the black roof hatch, snow. */
   minitrim(b) {

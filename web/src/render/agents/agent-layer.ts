@@ -17,6 +17,7 @@ import {
   FLAG_JUMP,
   FLAG_WRECK,
   FLAG_DRAPE,
+  FLAG_ON_GROUND,
   FLAG_PARKED,
   FLAG_UNDERGROUND,
   POSE_MASK,
@@ -91,7 +92,7 @@ import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shape
 import { detailBatches, type DetailKey } from './detail-batches';
 import { ACC_DOG, ACC_GUITAR, ACC_PRAM } from './person-shape';
 import { A_BUSKER, A_CYCLIST, A_DRUNK, A_MOTO, pedLook, A_JOGGER, A_POLICE } from './ped-look';
-import { Companions, HOLDS_PRAM } from './companions';
+import { Companions, HOLDS_PRAM, SITS_LOW, SITS_STEP } from './companions';
 import { HOLDS_UMBRELLA, Umbrellas } from './umbrellas';
 import { POSE_RUN } from './person-pose';
 import { POSE_PLAY, RIDER, Riders } from './riders';
@@ -418,9 +419,12 @@ export class AgentLayer {
           if (up > 0) this.umbrellas.push(look, x, y, z, h, id, fm * up);
           const own97 = (id % 97) * 0.37;
           const rate = a === A_JOGGER ? 11 : WALK_RATE;
+          const sits = this.gait.sits(s, id, pose === 2, agentDt);
           this.gait.at(s, id, x, z, pose === 0, rate, a === A_JOGGER ? 2.2 : 1, agentDt);
-          const goes = pose < 2 && !plays;
+          const goes = pose < 2 && !plays && sits < 0.01;
           const step = this.gait.step[s]!;
+          if (sits > 0.01 && fl & FLAG_ON_GROUND && fl & FLAG_DRAPE)
+            this.companions.picnic(x, y, z, h, fm * sits);
           const runs = goes && a === A_JOGGER;
           const style = runs
             ? 1 - 0.75 * step
@@ -428,12 +432,24 @@ export class AgentLayer {
               ? HOLDS_UMBRELLA
               : pram && pose < 2
                 ? HOLDS_PRAM
-                : a === A_DRUNK
-                  ? 1
-                  : 0;
+                : sits > 0 && fl & FLAG_ON_GROUND
+                  ? fl & FLAG_DRAPE
+                    ? SITS_LOW
+                    : SITS_STEP
+                  : a === A_DRUNK
+                    ? 1
+                    : 0;
           this.peds.push(look, x, y, z, face, P.top(a), P.topIndex(a, id), 0, fm, mask);
           this.peds.setPose(
-            plays ? POSE_PLAY : runs ? POSE_RUN : goes ? 1 - step : pose,
+            plays
+              ? POSE_PLAY
+              : runs
+                ? POSE_RUN
+                : goes
+                  ? 1 - step
+                  : pose < 3 && !plays
+                    ? 1 + Math.max(sits, 0.011)
+                    : pose,
             goes ? this.gait.phase[s]! : own97,
             runs ? 0 : goes ? own97 : rate,
             P.trousers(a),

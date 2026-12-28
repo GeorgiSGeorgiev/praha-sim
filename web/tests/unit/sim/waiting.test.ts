@@ -50,6 +50,28 @@ describe('waiting places', () => {
     expect(W.depth(0)).toBeCloseTo(at[0]![0], 5);
   });
 
+  it('a crowd of sixty: everybody on a place of their own, more rows behind', () => {
+    const sig = new Signals(net, L);
+    const W = new Waiting(d, L, 60);
+    const P = new Walkers(60);
+    const l = 2 * net.edgeCls.indexOf(7);
+    const at: [number, number][] = [];
+    for (let k = 0; k < 60; k++) {
+      const i = P.add();
+      P.off[i] = (k % 7) / 7 - 0.5;
+      P.sign[i] = 1;
+      W.take(P, i, l, sig);
+      expect(W.has(i, l)).toBe(true);
+      at.push([W.depth(i), W.across(i)]);
+    }
+    for (let a = 0; a < at.length; a++)
+      for (let b = a + 1; b < at.length; b++)
+        expect(Math.hypot(at[a]![0] - at[b]![0], at[a]![1] - at[b]![1])).toBeGreaterThan(0.35);
+    expect(W.crowd(l)).toBeGreaterThanOrEqual(Math.max(...at.map((p) => p[0])));
+    for (let i = 0; i < 60; i++) W.free(i);
+    expect(W.crowd(l)).toBe(0);
+  });
+
   it('a metre of pavement: one wide row, nobody in anybody, a bicycle with room behind it', () => {
     const short = grid(4, 1.2);
     const Ls = buildLinks(short);

@@ -40,7 +40,17 @@ export const uTreeClear = { value: 0 };
  * The shape of one tree: lobes of its own on the crown (`seed`), a slim cone for conifers, thin and small
  * while the leaves come or go, nothing where a part is not shown. Shared by the picture and its shadow.
  */
+/** A pruned street tree's crown starts this high (m), above lorries and buses (pipeline pack/street_trees.py). */
+export const RAISED_M = 4;
+/** … which is so much of the height in the models here. */
+const CROWN_LOW = 0.27;
+
 const SHAPE_GLSL = /* glsl */ `
+/** The trunk drawn out and the crown pressed together above it: \`high\` is the tree's height (m). */
+float treeRaise(float y, float high) {
+  float low = clamp(${RAISED_M.toFixed(1)} / high, ${CROWN_LOW}, 0.62);
+  return y < ${CROWN_LOW} ? y * low / ${CROWN_LOW} : low + (y - ${CROWN_LOW}) * (1.0 - low) / ${(1 - CROWN_LOW).toFixed(2)};
+}
 vec3 treeShape(vec3 p, float part, float seed, bool conifer, float leaves) {
   bool isCrown = part > 0.25;
   if (isCrown) {
@@ -160,6 +170,7 @@ const VERTEX_SHAPE = /* glsl */ `
 #include <begin_vertex>
 vTreeLocal = transformed;
 transformed = treeShape(transformed, color.y, treeRnd, conifer, leaves);
+if (mod(floor(treeFlags / 8.0), 2.0) > 0.5) transformed.y = treeRaise(transformed.y, instanceMatrix[1][1]);
 vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float treeDist = distance(treeRoot.xyz, cameraPosition);
 // a long band (half the tree distance): the crowns thin out gradually onto the canopy-coloured ground
@@ -299,7 +310,7 @@ ${near ? NOISE_GLSL : ''}`,
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', near ? FRAGMENT_LEAVES : 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => `praha-tree-v12-${kind}`;
+  material.customProgramCacheKey = () => `praha-tree-v13-${kind}`;
   return material;
 }
 
@@ -325,12 +336,13 @@ bool treeConifer = mod(floor(instanceColor.y * 8.0 + 0.5), 2.0) > 0.5;
 float treeLeaves = treeConifer ? 1.0 : leafYear(instanceColor.z).x;
 if (color.y > 0.25 && treeLeaves < 0.5) transformed = vec3(0.0, 0.3, 0.0);
 else transformed = treeShape(transformed, color.y, instanceColor.z, treeConifer, treeLeaves);
+if (instanceColor.y * 8.0 > 7.5) transformed.y = treeRaise(transformed.y, instanceMatrix[1][1]);
 bool treeClose = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, uTreeEye) < ${SHADOW_M.toFixed(1)};
 if (treeClose != ${near}) transformed = vec3(0.0);
 #endif`,
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-depth-v3-${near ? 'near' : 'far'}`;
+  m.customProgramCacheKey = () => `praha-tree-depth-v4-${near ? 'near' : 'far'}`;
   depth[near ? 'near' : 'far'] = m;
   return m;
 }

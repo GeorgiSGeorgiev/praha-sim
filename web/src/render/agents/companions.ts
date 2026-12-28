@@ -11,7 +11,16 @@ import { ACC_DOG, ACC_GUITAR, ACC_PRAM, personShape } from './person-shape';
 
 /** aPose.x of a dog, and aPose.z of a person with both hands on a pram (person-pose.ts). */
 export const HOLDS_PRAM = 3;
+/** ... or sits on the ground. */
+export const SITS_LOW = 5;
+/** ... or on a stair, the feet two steps down. */
+export const SITS_STEP = 6;
 const TROT = 11;
+/** A picnic blanket (m), and where it lies: so far before who sits at it (sim/peds/seat-places.ts PICNIC_R). */
+const BLANKET: KindLook = { length: 1.9, width: 1.6, height: 0.3, lift: 0.015, color: 0, sprite: 0 };
+const PICNIC_R = 0.95;
+const BLANKETS = palette([0xa8332f, 0x2f5a86, 0x3f6f4a, 0xc58b2a, 0x7a3f63]);
+const PICNICS_MOST = 128;
 
 const DOG: KindLook = { length: 1, width: 0.3, height: 0.66, lift: 0, color: 0, sprite: 0 };
 const PRAM: KindLook = { length: 1, width: 0.6, height: 1.05, lift: 0, color: 0, sprite: 0 };
@@ -74,6 +83,26 @@ export function pramShape(): THREE.BufferGeometry {
   return b.build(PRAM.length, PRAM.height, PRAM.width);
 }
 
+/** A blanket in the instance's colour with pale stripes, a basket, a bottle, plates and bread on it. */
+export function blanketShape(): THREE.BufferGeometry {
+  const b = new GeoBuilder();
+  const [L, W] = [BLANKET.length / 2, BLANKET.width / 2];
+  b.set(1, null);
+  b.box(-L, L, 0, 0.02, -W, W);
+  b.set(1, fixed(0xe9e1d0));
+  for (const x of [-0.62, 0, 0.62]) b.box(x - 0.05, x + 0.05, 0.02, 0.024, -W, W);
+  for (const z of [-0.45, 0.45]) b.box(-L, L, 0.02, 0.0245, z - 0.04, z + 0.04);
+  b.set(1, fixed(0x9a6b38));
+  b.taper(-0.22, 0.16, 0.02, 0.22, -0.14, 0.12, 1.1, 1.1);
+  b.set(1, fixed(0xf4f1ea));
+  for (const [x, z] of [[0.36, 0.16], [-0.05, -0.38], [0.02, 0.36]] as const) b.box(x - 0.1, x + 0.1, 0.024, 0.036, z - 0.1, z + 0.1); // prettier-ignore
+  b.set(1, fixed(0xb9803f));
+  b.box(0.3, 0.42, 0.036, 0.08, 0.12, 0.2);
+  b.set(1, fixed(0x2f5b34));
+  b.box(0.27, 0.34, 0.02, 0.28, -0.16, -0.09);
+  return b.build(BLANKET.length, BLANKET.height, BLANKET.width);
+}
+
 /** From the hand (−x) down to the collar (+x); stretched to the distance between them. */
 function leadShape(): THREE.BufferGeometry {
   const b = new GeoBuilder();
@@ -88,6 +117,10 @@ export class Companions {
   private readonly leads: ModelBatch;
   private readonly prams: ModelBatch;
   private readonly guitars: ModelBatch;
+  private readonly blankets: ModelBatch;
+  /** The picnics of this frame: x, y, z, how far the blanket has faded in. */
+  private readonly picnics = new Float32Array(PICNICS_MOST * 4);
+  private picnicN = 0;
   readonly list: readonly ModelBatch[];
   private readonly follow: Followers;
   private readonly lead: KindLook = { ...DOG, length: 1, width: 1, height: 1 };
@@ -106,13 +139,15 @@ export class Companions {
     this.leads = new ModelBatch(capacity, 'agents-leads', leadShape());
     this.prams = new ModelBatch(capacity, 'agents-prams', pramShape());
     this.guitars = new ModelBatch(64, 'agents-guitars', personShape(ped.length, ped.width, true));
-    this.list = [this.dogs, this.leads, this.prams, this.guitars];
+    this.blankets = new ModelBatch(PICNICS_MOST, 'agents-blankets', blanketShape());
+    this.list = [this.dogs, this.leads, this.prams, this.guitars, this.blankets];
     this.follow = new Followers(slots);
   }
 
   /** `t`: the walk clock, `dt`: seconds since the last frame (0 while paused). */
   begin(t: number, dt: number): void {
     for (let i = 0; i < this.list.length; i++) this.list[i]!.n = 0;
+    this.picnicN = 0;
     this.dogs.uTime.value = t;
     this.dt = Math.min(dt, 0.25);
     this.follow.begin(this.dt);
@@ -171,7 +206,30 @@ export class Companions {
       this.guitars.push(look, x, y, z, h, COATS, 0, 0, f, mask);
   }
 
+  /** Somebody sits on the grass at (x, y, z) facing h: the blanket lies before them, one for all round it. */
+  picnic(x: number, y: number, z: number, h: number, f: number): void {
+    const [cx, cz] = [x + Math.cos(h) * PICNIC_R, z + Math.sin(h) * PICNIC_R];
+    const B = this.picnics;
+    for (let k = 0; k < this.picnicN; k++)
+      if (Math.abs(B[4 * k]! - cx) + Math.abs(B[4 * k + 2]! - cz) < 0.8) {
+        B[4 * k + 3] = Math.max(B[4 * k + 3]!, f);
+        return;
+      }
+    if (this.picnicN >= PICNICS_MOST) return;
+    const o = 4 * this.picnicN++;
+    B[o] = cx;
+    B[o + 1] = y;
+    B[o + 2] = cz;
+    B[o + 3] = f;
+  }
+
   commit(): void {
+    const B = this.picnics;
+    for (let k = 0; k < this.picnicN; k++) {
+      const [x, y, z] = [B[4 * k]!, B[4 * k + 1]!, B[4 * k + 2]!];
+      const q = Math.abs(Math.round(x) * 7 + Math.round(z) * 13); // (its colour and the way it lies)
+      this.blankets.push(BLANKET, x, y, z, (q % 32) * 0.196, BLANKETS, q % (BLANKETS.length / 3), 0, B[4 * k + 3]!); // prettier-ignore
+    }
     for (let i = 0; i < this.list.length; i++) this.list[i]!.commit();
   }
 

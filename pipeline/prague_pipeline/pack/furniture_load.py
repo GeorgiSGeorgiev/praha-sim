@@ -146,7 +146,7 @@ def report(ctx: Context, dest: Path | None = None) -> int:
         seg = np.zeros((0, 7))
     else:
         seg = solids.segments(json.loads((out / "solids.json").read_text(encoding="utf-8")))
-    walls = [r[:4].reshape(2, 2) for r in seg[(seg[:, 6] == 1) & (seg[:, 4] >= solids.STEP_HALF_M)]]
+    walls = [r[:4].reshape(2, 2) for r in seg[(seg[:, 6] == 1) & (seg[:, 4] >= solids.TOP_HALF_M)]]
     trees, ramps = np.zeros((0, 2)), []
     if (out / "kerbs.json").exists():
         trees = np.array(json.loads((out / "kerbs.json").read_text(encoding="utf-8"))["trees"])

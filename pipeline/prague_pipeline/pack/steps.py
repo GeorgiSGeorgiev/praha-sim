@@ -32,7 +32,7 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import abutments, edge_walls, path_corners, step_grid, step_smear, wall_deck_ends
+from . import abutments, clear_room, edge_walls, path_corners, step_grid, step_smear, wall_deck_ends
 from .grading import (
     STEP_M,  # noqa: F401
     Profiles,
@@ -125,6 +125,8 @@ from .step_terrace import (  # noqa: F401
     terrace_of,
 )
 
+WALL_HALF_M = 0.15  # as drawn, and as people walk round it (pack/solids.py)
+CLS_TOP = 2  # a line of kind 6 that only tells where a wall has no parapet
 ALONG_M = 1.5  # a wall this near one that stepped back runs along it: one wall is enough
 
 
@@ -148,6 +150,7 @@ def find(
     lines: pd.DataFrame,
     portals: list | None = None,
     bh=None,
+    room=None,
 ) -> tuple[list[Step], dict]:
     """All steps (line pairs, then mapped retaining walls), cut at crossings, and one behind each
     tunnel portal's headwall; with the deck heights `bh`, also the abutments under bridge decks."""
@@ -237,10 +240,16 @@ def find(
         # simplified here, not when tiling: that undid the grid clearance below and a line passed a
         # vertex on its wrong side, a green notch in the Letná wall at 470, -921 (2026-12-07)
         steps[k] = st if st.done else (simplify(st, SIMPLIFY_M) or st)
-    at_decks = wall_deck_ends.settle(steps, wall_deck_ends.deck_ends(lines))
+    ends = wall_deck_ends.deck_ends(lines)
+    cleared = {}
+    if room is not None:
+        cleared = clear_room.retaining_walls(steps, WALL_HALF_M, room, ends)
+    at_decks = wall_deck_ends.settle(steps, ends)
     for st in steps:  # off the terrain grid's vertices (pack/step_grid.py)
         st.xz, st.top, st.bottom, m = step_grid.clear_all(st.xz, st.top, st.bottom, GRID_CELL_M)
         moved += m
+    if room is not None:
+        cleared["tops_under_a_road"] = clear_room.tops(steps, WALL_HALF_M, room)
     if portals:  # each portal shapes its ground by the side of its headwall's final step line
         from .portals import headwall
 
@@ -285,6 +294,7 @@ def find(
         "portal_runs": sum(st.source == "portal_run" for st in at_portals),
         "portal_cuts_crossed": portal_cuts,
         "walls_joined_to_portals": [np.round(s.xz.mean(axis=0)).tolist() for s in joined],
+        "clear_of_vehicles": cleared,
         "moved_off_grid_vertices": moved,
         "kept": len(steps),
         "length_m": round(sum(float(np.hypot(*np.diff(s.xz, axis=0).T).sum()) for s in steps)),
@@ -335,4 +345,11 @@ def add_to_tiles(tiles: dict, steps: list[Step], lod: int, cell: float) -> int:
                             TileLine(KIND_STEP, cls, 0, 0.0, np.asarray(part.coords)[:, :2], None)
                         )
                         n += 1
+                for g in st.under:  # not a cut: the renderer leaves the parapet off there
+                    for part in shapely.get_parts(shapely.intersection(g, box)):
+                        if part.geom_type == "LineString" and part.length > 0.2:
+                            xz = np.asarray(part.coords)[:, :2]
+                            tiles.setdefault((tx, tz), []).append(
+                                TileLine(KIND_STEP, CLS_TOP, 0, 0.0, xz, None)
+                            )
     return n

@@ -86,6 +86,12 @@ def house_trips(prep: model.Prepared, trips: np.ndarray, rec: dict, to_xy) -> np
     return out
 
 
+def left_out(prep: model.Prepared) -> list[str]:
+    """The streets of the ring's numbers that this area does not reach (the small `fixture`)."""
+    have = {norm(n) for n in prep.net.edge_name}
+    return [n for n in (*(n for n, _ in RING_CARS), RING_LORRIES[0]) if n not in have]
+
+
 def _street(prep: model.Prepared, name: str) -> tuple[np.ndarray, np.ndarray]:
     """(compact links of a street, what part of its length each is: a trip along all of it counts 1)."""
     net = prep.net
@@ -173,6 +179,9 @@ def run(
     ids, od, info = [], [], {}
     for rec in sorted(recs, key=lambda r: r["id"]):
         if rec["id"] == RING:
+            if missing := left_out(prep):
+                info[rec["id"]] = {"left_out": missing}
+                continue
             t, info[rec["id"]] = ring_cars(prep, final, trips)
         elif rec["area"] == "pilot" and rec.get("buildings"):
             t = house_trips(prep, trips, rec, to_xy)
@@ -187,6 +196,9 @@ def run(
         if t.sum() > 0:
             ids.append(rec["id"])
             od.append(t)
+    if not ids:
+        none = np.zeros((0, prep.net.n_links))
+        return Changes([], none, none.copy(), info), np.zeros((0, *trips.shape))
     table = np.stack(od)
     a = msa(_fixed(prep, final), table, graph=prep.graph, perceive=True)
     cars = np.zeros((len(ids), prep.net.n_links))

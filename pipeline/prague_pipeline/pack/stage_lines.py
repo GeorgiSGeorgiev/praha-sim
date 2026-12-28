@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import shapely
 
 from .. import landmarks
 from ..boundaries import area_bbox
@@ -25,12 +26,14 @@ from ..io import read_layer
 from . import (
     abutments,
     bridge_lift,
+    clear_room,
     crossings,
     deck_caps,
     deck_ends,
     deck_level,
     deck_outline,
     deck_surface,
+    edge_walls,
     extras,
     grading,
     level_lines,
@@ -79,6 +82,22 @@ class GroundLines:
     bh: Any
     step_list: list
     gates_doc: dict
+    room: clear_room.Room
+
+
+def vehicles_room(ctx: Context, lines: pd.DataFrame, wl: pd.DataFrame) -> clear_room.Room:
+    """What drives past the mapped walls, the drawn streets' edges and the decks."""
+    kind = lines["kind"].isin([ln.KIND_ROAD, ln.KIND_RAIL]).to_numpy()
+    deck = lines["bridge"].to_numpy(dtype=bool) & kind & ~lines["deck_drop"].to_numpy(dtype=bool)
+    geoms, half = lines["geometry"].to_numpy(), lines["width_m"].to_numpy(dtype=float) / 2
+    drives = (
+        kind & ((lines["cls"] <= edge_walls.EDGE_MAX_ROAD_CLASS) | (lines["kind"] == ln.KIND_RAIL)).to_numpy()
+    )
+    near = [
+        shapely.get_coordinates(shapely.segmentize(g, 8.0))
+        for g in (wl["geometry"].to_numpy(), geoms[drives])
+    ]
+    return clear_room.Room(ctx, np.vstack(near), clear_room.Decks(geoms[deck], half[deck]))
 
 
 def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, pieces) -> GroundLines:
@@ -113,11 +132,14 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
     rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     wl, in_water = water.cut_low_walls(wl, pieces)
+    # nothing drives through a wall: they step back from the lanes, and decks are wide enough for theirs
+    room = vehicles_room(ctx, lines, wl)
+    wl, wclear = clear_room.garden_walls(wl, room)
     wl, gates_doc, wcount = extras.walls(wl, footprints, ways, dem, rail)
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     # no wall stays across the drawn width of a ground road, track or path (pack/crossings.py)
     wl, wcount["across_lines_cut"] = crossings.cut_walls(wl, lines, WALL_CLEAR_M, wall_gates.MIN_PIECE_M)
-    wcount["in_water_m"] = in_water
+    wcount |= {"in_water_m": in_water, "vehicles_room": room.counts, "clear_of_vehicles": wclear}
     rep.counts["wall_cuts"] = wcount
     if len(wl):
         wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]
@@ -182,8 +204,9 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
         lines,
         getattr(profiles, "portals", None),
         bh,
+        room,
     )
-    return GroundLines(ways, lines, profiles, bh, step_list, gates_doc)
+    return GroundLines(ways, lines, profiles, bh, step_list, gates_doc, room)
 
 
 def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb, pieces) -> PackedLines:
@@ -237,7 +260,7 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     slab_list = slabs.slab_outlines(lines, bh, dem)
     rep.counts["deck_slab_railings_cleared"] = slabs.clear_inner_railings(lines, bh, slab_list)
     # one railing along each whole deck's outline, decks side by side at one level (pack/deck_outline.py)
-    outline = deck_outline.build(lines, bh, dem, profiles, slab_list)
+    outline = deck_outline.build(lines, bh, dem, profiles, slab_list, gl.room)
     deck_outline.switch_off_parapets(lines, outline)
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th, outline) for lod in LODS}
     rep.counts["deck_outline"] = {

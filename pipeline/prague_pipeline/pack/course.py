@@ -282,6 +282,8 @@ def _clear(
 def _room(xz: np.ndarray, i: int, q: np.ndarray, houses: Houses) -> float:
     """Metres between the nearest house and the line to and from point i, were it at q."""
     ends = [xz[j] for j in (i - 1, i + 1) if 0 <= j < len(xz)]
+    if not ends:  # (at the edge of the area one point is all there is of a way)
+        return float(houses.distance(np.array([shapely.Point(q)])).min())
     return float(houses.distance(shapely.linestrings([[e * 0.5 + q * 0.5, q] for e in ends])).min())
 
 

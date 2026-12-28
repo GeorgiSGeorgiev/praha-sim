@@ -18,7 +18,7 @@ import shapely
 from ..era.build import load_curated
 from ..io import read_layer
 from ..terrain import Grid, load_dem
-from . import fair_walk, solids
+from . import fair_walk, furniture, solids
 from .frame import krovak_to_scene, wgs84_to_scene
 from .terrain_tiles import sample_dem
 
@@ -29,6 +29,7 @@ REACH_M = 260.0
 DOOR_M = 4.0  # stalls keep this far off a house
 ROAD_M, TRAM_M, TREE_M, WATER_M, MONUMENT_M = 0.8, 2.4, 1.5, 2.2, 7.0
 PATH_HALF_M = 1.9
+SOLID_M = 0.5  # off a wall, a plinth, a bench and the feet of who sits there
 STALL_W, STALL_D, COUNTER_M = 2.8, 2.2, 1.9  # frontage, depth, the customers before it
 PITCH_M, AISLE_M, BLOCK = 3.3, 6.0, 6  # stall to stall, between the rows, stalls between two gaps
 LEVEL_M, SLOPE_M = 3.0, 0.45  # off the centre's level; across one stall
@@ -69,6 +70,7 @@ class Ground:
         self.road_names: list[str] = [""] * len(roads)
         self.deck: np.ndarray = np.empty(0, dtype=bool)  # of `named`: footbridges
         self.solids = np.empty((0, 7))  # walls and parapets (pack/solids.py)
+        self.t_bench = shapely.STRtree([])  # with the feet of who sits there (pack/furniture.py)
         self.named: np.ndarray = np.empty(0, dtype=object)
         self.top: np.ndarray = np.full(len(houses), np.nan)  # the highest point of each house (m Bpv)
 
@@ -90,9 +92,17 @@ class Ground:
         near(self.t_path, self.path_half)
         near(self.t_tree, TREE_M)
         near(self.t_water, WATER_M)
+        near(self.t_bench, SOLID_M)
         if paved:
             near(self.t_green, 0.3)
         cut += [shapely.Point(p).buffer(MONUMENT_M) for p in self.monuments]
+        # walls, the steps of monuments, benches, bins, lamps
+        s = self.solids[self.solids[:, 6] == 1]
+        s = s[np.hypot(s[:, 0] - x, s[:, 1] - z) < reach + 60]
+        if len(s):
+            line = shapely.linestrings(s[:, :4].reshape(-1, 2, 2))
+            k = shapely.intersects(line, disc)
+            cut.append(shapely.union_all(shapely.buffer(line[k], s[k, 4] + SOLID_M)))
         return shapely.difference(disc, shapely.union_all(cut))
 
     def direction(self, x: float, z: float) -> float:
@@ -415,8 +425,9 @@ def _trees(ctx) -> tuple[np.ndarray, np.ndarray]:
     return _scene(t.geometry.to_numpy()), t["height_m"].fillna(8.0).to_numpy(dtype=float)
 
 
-def load(ctx, solid: bytes | None = None) -> Ground:
-    """The ground from the built layers; `solid`: solids.json (the packed one if not given)."""
+def load(ctx, solid: bytes | None = None, stand: bytes | None = None) -> Ground:
+    """The ground from the built layers; `solid`: solids.json, `stand`: furniture.json (the packed ones if not
+    given)."""
     b = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
     b = b[~(b.geometry.is_empty | b.geometry.isna())]
     w = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
@@ -453,6 +464,13 @@ def load(ctx, solid: bytes | None = None) -> Ground:
         solid = packed.read_bytes()
     if solid:
         g.solids = solids.segments(json.loads(solid))
+    # (asked by themselves: the solid lines leave out those at a walkway's edge)
+    packed = packed.with_name("furniture.json")
+    if stand is None and packed.exists():
+        stand = packed.read_bytes()
+    if stand:
+        rows = json.loads(stand)["benches"]
+        g.t_bench = shapely.STRtree([furniture.bench_shape(np.array(r[:2]), r[3], r[5]) for r in rows])
     return g
 
 

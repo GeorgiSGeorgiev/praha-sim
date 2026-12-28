@@ -151,7 +151,7 @@ def write(
         # (a lamp or a bench at the kerb takes a parking space as a trunk does)
         np.vstack([trees if trees is not None else np.empty((0, 2)), furniture.at_kerb(rows)]),
     )
-    plaza = fairs.load(ctx, solid)
+    plaza = fairs.load(ctx, solid, stand)
     fair, facount = fairs.build(plaza)
     river, bocount = boats.build(*boats.load(ctx))
     plaza.berths = boats.berths(river)

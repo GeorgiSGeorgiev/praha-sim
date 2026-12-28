@@ -153,8 +153,10 @@ def build(ctx) -> tuple[dict, dict]:
     kods = sorted(b["momc_kod"].unique(), key=lambda k: -int(b.loc[b["momc_kod"] == k, "population"].sum()))
     rent = rent_share(load_curated("districts_econ"))
     green = parks(ctx)
-    _, green_m = shapely.STRtree(green).query_nearest(c, return_distance=True, all_matches=False)
-    green_m = np.minimum(green_m, FAR_M)
+    green_m = np.full(len(c), float(FAR_M))  # (an area without a park: far from everybody)
+    if len(green):
+        _, near = shapely.STRtree(green).query_nearest(c, return_distance=True, all_matches=False)
+        green_m = np.minimum(near, FAR_M)
     walk = {k: np.rint(_near(xy, p)).astype(int) for k, p in at.items()}
     factors = {
         r["factor"]: {

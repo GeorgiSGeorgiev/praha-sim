@@ -41,7 +41,7 @@ def _moved(st: Step, ends: np.ndarray) -> Step | None:
     w = off[None, :] * (1 - np.abs(at_k[:, None] - s[None, :]) / EASE_M).clip(0, 1)
     j = w.argmax(axis=1)
     xz = xz + low[j] * w.max(axis=1)[:, None]
-    return Step(xz, np.interp(at_k, k, st.top), np.interp(at_k, k, st.bottom), st.source, st.done)
+    return Step(xz, np.interp(at_k, k, st.top), np.interp(at_k, k, st.bottom), st.source, st.done, st.back)
 
 
 def settle(steps: list[Step], ends: np.ndarray) -> list:

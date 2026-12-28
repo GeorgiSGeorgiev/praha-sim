@@ -149,6 +149,8 @@ def run(ctx: Context) -> StageReport:
     recs = [r for r in load_curated("constructions") if not r.get("left_out")]
     to_xy = _transformer("EPSG:4326", "EPSG:5514").transform
     changes, table = projects.run(prep, trips, final, hv, recs, to_xy, sites_xy, barred)
+    if missing := changes.info.get(projects.RING, {}).get("left_out"):
+        ctx.warn(f"projects: the ring changes no traffic here, not in the road graph: {', '.join(missing)}")
     if os.environ.get("PP_CHECK_FLOWS"):
         changes.info["sum_against_full"] = projects.check(prep, trips, changes, table)
     ctx.log.info("[%s] projects: %s", ctx.area.name, changes.info)

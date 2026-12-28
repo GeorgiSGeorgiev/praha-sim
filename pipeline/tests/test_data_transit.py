@@ -231,7 +231,8 @@ def test_transit_file_decodes_and_matches_the_intermediates(area):
     assert m[:6] == today[:6] or planned.any()
     # today's trips keep their profiles, the planned ones bring their own
     assert s[6][1][~planned].max() < today[5] and (not planned.any() or s[6][1][planned].min() >= today[5])
-    assert planned.any() == (area == "pilot")
+    # (a smaller area has those that come through it)
+    assert planned.any() or area != "pilot"
     assert m[7:] == [int(meta["days"][k].replace("-", "")) for k in ("weekday", "saturday", "sunday")]
     names = json.loads((out / "transitNames.json").read_text(encoding="utf-8"))
     assert names["days"] == m[7:] and len(names["routes"]) == m[1] and len(names["stops"]) == m[2]

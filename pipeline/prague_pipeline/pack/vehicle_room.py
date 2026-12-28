@@ -96,9 +96,9 @@ def turns(g: np.ndarray, f: np.ndarray, b: np.ndarray, near: shapely.STRtree, re
     return sp.rects(np.array(list(seen.values())), *half)
 
 
-def joins(g: np.ndarray, f: np.ndarray, b: np.ndarray) -> list:
+def join_ends(g: np.ndarray, f: np.ndarray, b: np.ndarray) -> list[tuple]:
     """The end of every one-way street that goes on in a wider one, as wide as that: it may lie beside any
-    of its lanes there."""
+    of its lanes there. (Its line, half of the room.)"""
     way = [shapely.get_coordinates(q) for q in g]
     start: dict[tuple, list[int]] = {}
     for i, c in enumerate(way):
@@ -113,8 +113,12 @@ def joins(g: np.ndarray, f: np.ndarray, b: np.ndarray) -> list:
             if f[j] <= f[i] or u @ v < JOIN_COS * np.hypot(*u) * np.hypot(*v):
                 continue
             end = shapely.ops.substring(g[i], max(g[i].length - JOIN_M, 0), g[i].length)
-            out.append(end.buffer(f[j] * sp.LANE_M / 2 - (sp.LANE_M / 2 - LORRY[1]) + TURN_AIR_M))
+            out.append((end, f[j] * sp.LANE_M / 2 - (sp.LANE_M / 2 - LORRY[1]) + TURN_AIR_M))
     return out
+
+
+def joins(g: np.ndarray, f: np.ndarray, b: np.ndarray) -> list:
+    return [end.buffer(half) for end, half in join_ends(g, f, b)]
 
 
 _LINES: dict[tuple, list] = {}
@@ -150,14 +154,19 @@ def transit_bodies(ctx: Context, around: np.ndarray, reach: float, air: float = 
     return sp.rects(rows[:, :3], rows[:, 3], rows[:, 4])
 
 
-def load(ctx: Context, around: np.ndarray, reach: float = 9.0) -> tuple[np.ndarray, dict]:
-    """(shapes nothing may stand in near the given points, counts)."""
+def read_edges(ctx: Context):
+    """The streets the network has, but for those in tunnels."""
     edges = read_layer(
         ctx.paths.build("06_roads") / "roads.gpkg",
         "edges",
         columns=["lanes_fwd", "lanes_bwd", "tunnel", "oneway"],
     )
-    edges = edges[~edges["tunnel"].fillna(False).to_numpy(dtype=bool)]
+    return edges[~edges["tunnel"].fillna(False).to_numpy(dtype=bool)]
+
+
+def load(ctx: Context, around: np.ndarray, reach: float = 9.0) -> tuple[np.ndarray, dict]:
+    """(shapes nothing may stand in near the given points, counts)."""
+    edges = read_edges(ctx)
     g = to_scene(edges.geometry.to_numpy())
     f, b = lane_counts(edges)
     # (a body in the middle of the outer lane ends 0.32 m inside it)

@@ -9,6 +9,8 @@ sideways is worked out by the simulation (web sim/events/chase.ts).
 
 from __future__ import annotations
 
+import re
+from functools import cache
 from itertools import groupby
 
 import numpy as np
@@ -89,6 +91,7 @@ EQUIPMENT = [
 BEYOND_M = 5.0
 # A place with a better score than this is taken at once.
 SEEN_WELL = -1.0
+WOMAN_JOB = re.compile(r"(nt|ř|er|kt|or)ka\b")
 CHASE_ORDER = ["Dvořákovo nábřeží", "17. listopadu", "Široká", "Dušní"]
 CHASE_AT = {"lat": 50.09155, "lon": 14.41716}
 NOT_A_ROAD = 60.0
@@ -128,7 +131,21 @@ def cards_of(rec: dict, scenes: dict) -> list[dict]:
             crew.append({"name": name, "job": job})
         elif job in JOBS:
             crew.append({"name": name, "job": {"en": job, "cs": JOBS[job]}})
-    return cast + crew
+    return [q | _woman(q) for q in cast + crew]
+
+
+@cache
+def _people() -> tuple[frozenset[str], frozenset[str]]:
+    recs = load_curated("film_people")
+    return tuple(frozenset(n for r in recs for n in r[k]) for k in ("women", "men"))
+
+
+def _woman(q: dict) -> dict:
+    """Whether the figure is a woman, where it is known (the Czech credit may say so too: "producentka")."""
+    women, men = _people()
+    if q["name"] in women or WOMAN_JOB.search(q.get("job", {}).get("cs", "")):
+        return {"woman": 1}
+    return {"woman": 0} if q["name"] in men else {}
 
 
 def one(
@@ -319,6 +336,20 @@ def _row(q: list) -> shapely.LineString:
     return shapely.LineString([np.array(q[:2]) - u, np.array(q[:2]) + u])
 
 
+def _apart(s: np.ndarray, far: float) -> np.ndarray:
+    """Those of the points, in their order, that are more than `far` from everyone taken before
+    (nobody in somebody else). By cells: against all of them it took minutes where a set has many places."""
+    cells: dict[tuple[int, int], list] = {}
+    taken = []
+    for q in s:
+        i, j = int(q[0] // far), int(q[1] // far)
+        near = (o for a in (-1, 0, 1) for b in (-1, 0, 1) for o in cells.get((i + a, j + b), ()))
+        if all(np.hypot(o[0] - q[0], o[1] - q[1]) > far for o in near):
+            taken.append(q)
+            cells.setdefault((i, j), []).append(q)
+    return np.array(taken).reshape(-1, 2)
+
+
 def _outside(g, p: Place, closed, ways_in: list) -> np.ndarray:
     """Places to look on from: outside the barriers, on free ground and in the streets beyond."""
     out = [p.grid]
@@ -337,12 +368,7 @@ def _outside(g, p: Place, closed, ways_in: list) -> np.ndarray:
     keep = np.ones(len(s), bool)
     for tree, far in ((g.t_house, 0.4), (g.t_tree, 0.6), (g.t_water, 0.6)):
         keep[tree.query(dots, predicate="dwithin", distance=far)[0]] = False
-    s, taken = s[keep], []
-    # (nobody in somebody else)
-    for q in s:
-        if not taken or np.hypot(*(np.array(taken) - q).T).min() > 0.55:
-            taken.append(q)
-    return np.array(taken).reshape(-1, 2)
+    return _apart(s[keep], 0.55)
 
 
 def _ring(p: Place, ground) -> list:

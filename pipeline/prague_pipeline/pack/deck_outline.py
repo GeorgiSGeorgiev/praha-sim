@@ -26,7 +26,7 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import grading, outline_gaps
+from . import clear_room, grading, outline_gaps
 from . import lines as ln
 from .frame import QSCALE
 from .outline_gaps import CLOSE_M, SAME_LEVEL_M
@@ -107,9 +107,10 @@ def build(
     dem: Grid,
     profiles: grading.Profiles | None,
     slabs: list[tuple[int, np.ndarray, np.ndarray]] = (),
+    room: clear_room.Room | None = None,
 ) -> Outline:
     """Outlines, railings and blended heights of every drawn deck. `slabs`: the railway bridges' slabs
-    (pack/slabs.py), which close a gap beside them too."""
+    (pack/slabs.py), which close a gap beside them too. `room`: what drives on them."""
     bridge = lines["bridge"].to_numpy(dtype=bool) & (bh.group >= 0)
     if "deck_drop" in lines:
         bridge &= ~lines["deck_drop"].to_numpy(dtype=bool)
@@ -173,11 +174,23 @@ def build(
             h[m] = np.interp(shapely.line_locate_point(geoms[k], pts[m]), S[k], blended[k])
         return h
 
+    on_deck = (
+        _room_on(room, geoms, half) if room is not None else (np.zeros(0, dtype=object), np.zeros(0, int))
+    )
     ground_sets = [p for p in (profiles, getattr(profiles, "paths", None)) if p is not None and len(p)]
     for c in np.unique(comp):
         members = np.flatnonzero(comp == c)
         shape = shapely.union_all(shapely.buffer(pads[members], CLOSE_M, join_style="mitre"))
         shape = shapely.simplify(shapely.buffer(shape, -CLOSE_M, join_style="mitre"), SIMPLIFY_M)
+        mine = on_deck[0][np.isin(on_deck[1], members)]
+        if len(mine):  # the lanes, with the parapets outside them (pack/clear_room.py)
+            wide = shapely.buffer(shapely.union_all(mine), clear_room.EDGE_M, join_style="mitre")
+            reach = shapely.buffer(geoms[members], half[members] + clear_room.WIDER_M, cap_style="flat")
+            others = pads[shapely.STRtree(pads).query(wide)]
+            others = others[comp[shapely.STRtree(pads).query(wide)] != c]
+            wide = shapely.intersection(wide, shapely.union_all(reach))
+            shape = shapely.union(shape, shapely.difference(wide, shapely.union_all(others)))
+            shape = shapely.simplify(shape, SIMPLIFY_M / 2)
         # notches up to NOTCH_M wide between the deck's own parts are paved like holes
         closed = shapely.buffer(shapely.buffer(shape, NOTCH_M / 2), -NOTCH_M / 2)
         for part in shapely.get_parts(shapely.difference(closed, shape)):
@@ -201,7 +214,8 @@ def build(
             kept.append(shapely.Polygon(poly.exterior, big))
             for ring in [poly.exterior, *big]:
                 out.runs.extend(
-                    (cls, xz, h) for xz, h in _railing(ring, poly, members, deck_h, dem, ground_sets)
+                    (cls, xz, h)
+                    for xz, h in _railing(ring, poly, members, deck_h, dem, ground_sets, room, mine)
                 )
         # everything inside the outline that no deck covers is paved: small holes, notches, and the
         # gaps up to 2 x CLOSE_M between lanes that the outline closes over (water showed through a
@@ -212,6 +226,21 @@ def build(
     for part, h_at in outline_gaps.level_gaps(cover, drawn_h, out, [(c, h) for _, c, h in slabs]):
         out.fills.extend((c, h_at(c)) for c in outline_gaps.paving(part))
     return out
+
+
+def _room_on(room, geoms: np.ndarray, half: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The vehicles' room on the decks drawn, each with the deck (of `geoms`) it lies on."""
+    k = np.flatnonzero(room.row >= 0)
+    if not len(k):
+        return np.zeros(0, dtype=object), np.zeros(0, dtype=int)
+    i, j = shapely.STRtree(geoms).query(room.decks.geoms, predicate="intersects")
+    # (the line it was found on, as it is now: the same but for its ends)
+    share = shapely.length(shapely.intersection(room.decks.geoms[i], shapely.buffer(geoms[j], 0.05)))
+    of = np.full(len(room.decks.geoms), -1)
+    order = np.argsort(share, kind="stable")
+    of[i[order]] = j[order]
+    at = of[room.row[k]]
+    return room.shapes[k[at >= 0]], at[at >= 0]
 
 
 def _straighten(shape, centrelines: np.ndarray) -> tuple[object, str]:
@@ -279,7 +308,9 @@ def _straighten(shape, centrelines: np.ndarray) -> tuple[object, str]:
     return (out, "straight") if out.geom_type == "Polygon" else (shape, "multi")
 
 
-def _railing(ring, poly, members, deck_h, dem: Grid, ground_sets) -> list[tuple[np.ndarray, np.ndarray]]:
+def _railing(
+    ring, poly, members, deck_h, dem: Grid, ground_sets, room=None, mine=()
+) -> list[tuple[np.ndarray, np.ndarray]]:
     """Railing runs along one ring of a deck outline, turned so the deck lies on the left."""
     c = np.asarray(ring.coords)[:, :2]
     if len(c) < 3:
@@ -312,6 +343,19 @@ def _railing(ring, poly, members, deck_h, dem: Grid, ground_sets) -> list[tuple[
         at = shapely.line_locate_point(P.geoms[li], q[qi])
         ph = grading.profile_height(P, li, at)
         landed[qi[np.abs(ph - h[qi]) < LAND_M]] = True
+    # no railing across a lane: of the deck itself where it goes on, or of a street on its level
+    at = shapely.points(xz + left * clear_room.EDGE_M / 2)
+    if len(mine):
+        landed[np.unique(shapely.STRtree(mine).query(at, predicate="intersects")[0])] = True
+    if room is not None and len(ground_sets):
+        P = ground_sets[0]
+        i = np.unique(room.tree.query(at, predicate="intersects")[0])
+        if len(i):
+            n, k = P.tree.query(at[i], predicate="dwithin", distance=float(P.half.max()) + 3.0)
+            ok = shapely.distance(at[i][n], P.geoms[k]) <= P.half[k] + 3.0
+            n, k = n[ok], k[ok]
+            ph = grading.profile_height(P, k, shapely.line_locate_point(P.geoms[k], at[i][n]))
+            landed[i[n[np.abs(ph - h[i][n]) < clear_room.LEVEL_M]]] = True
     wall = ~landed
     step = s[1] - s[0] if len(s) > 1 else SAMPLE_M
     # close short breaks, then drop short pieces

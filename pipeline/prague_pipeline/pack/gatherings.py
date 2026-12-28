@@ -195,7 +195,7 @@ def walk(ways: cs.Ways, houses, heights, rec: dict, norm) -> tuple[dict | None, 
 
 def march(ways, houses, heights, rec: dict, fairs: list[dict], norm) -> tuple[dict | None, dict]:
     track, note = walk(ways, houses, heights, rec, norm)
-    if track is None:
+    if track is None or len(track["course"]) < 8:  # (hardly any of it lies in a small area)
         return None, note
     c = np.array(track["course"], dtype=object).reshape(-1, 4)[:, :2].astype(float)
     typical = rec.get("people_typical") or rec["people"]

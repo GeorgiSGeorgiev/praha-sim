@@ -7,9 +7,9 @@ import pytest
 import shapely
 
 from prague_pipeline.areas import WEB_DATA
+from prague_pipeline.pack import bench_rows, fairs, street_trees, vehicle_room
 from prague_pipeline.pack import furniture as fu
 from prague_pipeline.pack import stop_posts as sp
-from prague_pipeline.pack import street_trees, vehicle_room
 
 
 def _street():
@@ -44,6 +44,35 @@ def test_no_bench_on_a_slope():
     yard = fu.Yard(sp.areas({"house": [shapely.box(90, 90, 91, 91)]}), lambda x, z: 0.5 * x)
     assert yard.bench(np.array([0.0, 0.0]), np.pi / 2, 1.8) is None  # along the fall
     assert yard.bench(np.array([0.0, 0.0]), 0.0, 1.8) is not None  # across it
+
+
+def _yard():
+    return fu.Yard(sp.Blocked(np.array([], dtype=object), np.array([], dtype=object)), lambda x, z: 0 * x)
+
+
+def test_benches_round_a_fountain_all_look_at_it():
+    """Paths lead to the fountain: the benches beside one were turned to it (user 2026-12-28)."""
+    th = np.concatenate([np.radians(np.arange(4) * 13 + q) for q in (20, 110, 200, 290)])
+    noise = np.random.default_rng(1).uniform(-0.15, 0.15, (16, 2))
+    at = np.column_stack([np.cos(th), np.sin(th)]) * 11 + noise + 3000.0
+    circle = shapely.Point(3000, 3000).buffer(9).exterior
+    paths = [shapely.LineString([(3000, 3000), (3000 + 40 * np.cos(q), 3000 + 40 * np.sin(q))])
+             for q in np.radians([10, 70, 100, 190, 250, 280])]  # fmt: skip
+    look = tuple(fu.Lines(np.array(q, dtype=object)) for q in ([], [circle, *paths], []))
+    rows, n = fu.benches(_yard(), [(p, None, fu.WOOD, 1.8) for p in at], np.array([]), look)
+    assert n["drawn"] == 16 and n["patterns"] == [1, 0]
+    for x, z, _, a, *_ in rows:
+        to = np.arctan2(3000 - z, 3000 - x)
+        assert abs(np.angle(np.exp(1j * (a - to)))) < 0.03
+
+
+def test_no_second_row_of_benches_behind_the_first():
+    way = shapely.LineString([(-60, 0), (60, 0)])
+    look = tuple(fu.Lines(np.array(q, dtype=object)) for q in ([], [way], []))
+    at = [(x, z) for z in (2.0, 4.0) for x in (0.0, 2.6, 5.2)] + [(1.0, -2.0)]
+    rows, n = fu.benches(_yard(), [(np.array(p), None, fu.WOOD, 1.8) for p in at], np.array([]), look)
+    assert n["second_row"] == 3 and n["drawn"] == 4  # (the one across the path looks the other way)
+    assert max(r[1] for r in rows) < 2.6
 
 
 def test_our_own_lamps_stand_at_the_kerb_and_hang_over_the_road():
@@ -90,13 +119,17 @@ def test_the_city_has_its_benches_bins_and_lamps():
     mapped = {
         k: sum(1 for r in d[k] if not r[d["fields"][k].index("own")]) for k in ("benches", "bins", "lamps")
     }
-    assert mapped["benches"] > 4000 and mapped["bins"] > 1200 and mapped["lamps"] > 2000
+    assert mapped["benches"] > 3700 and mapped["bins"] > 1200 and mapped["lamps"] > 2000
     rings = [fu.bench_shape(np.array(r[:2]), r[3], r[5]) for r in d["benches"]]
     i, j = shapely.STRtree(rings).query(rings, predicate="intersects")
     clash = [
         (a, b) for a, b in zip(i, j, strict=True) if a < b and rings[a].intersection(rings[b]).area > 0.02
     ]
     assert not clash
+    # (nobody looks at another one's back)
+    at = np.array([r[:2] for r in d["benches"]])
+    a, long = (np.array([r[k] for r in d["benches"]]) for k in (3, 5))
+    assert bench_rows.second(at, a, long).sum() <= 5
 
 
 def test_nothing_stands_where_the_ground_has_no_height():
@@ -108,3 +141,17 @@ def test_nothing_stands_where_the_ground_has_no_height():
     assert got is None or np.isfinite(got[1])
     q, y = yard.post(np.array([-0.4, 5.0]), 0.1, 2.0)
     assert q[0] >= 0 and np.isfinite(y)
+
+
+@pytest.mark.data
+def test_no_market_stall_stands_in_a_bench():
+    """The new benches round the Hus monument stood in the stalls (user 2026-12-28)."""
+    if not (WEB_DATA / "fairs.json").exists():
+        pytest.skip("not packed")
+    d = json.loads((WEB_DATA / "furniture.json").read_text(encoding="utf-8"))
+    benches = shapely.STRtree([fu.bench_shape(np.array(r[:2]), r[3], r[5]) for r in d["benches"]])
+    markets = json.loads((WEB_DATA / "fairs.json").read_text(encoding="utf-8"))["fairs"]
+    stalls = np.concatenate([np.reshape(f["stalls"], (-1, 3)) for f in markets if f.get("stalls")])
+    assert len(stalls) > 500
+    huts = fairs._boxes(stalls[:, :2], stalls[:, 2], fairs.STALL_W, fairs.STALL_D / 2, fairs.STALL_D / 2)
+    assert not len(benches.query(huts, predicate="intersects")[0])

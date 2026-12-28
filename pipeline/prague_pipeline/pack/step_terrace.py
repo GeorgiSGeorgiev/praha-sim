@@ -27,6 +27,7 @@ from .step_core import (
 )
 
 NO_STEP_M = 0.1  # an approach wall starts with no height at the headwall
+BACK_M = 6.0  # ground this near where a wall stepped back (Step.back): a cell of the grid and a little
 HOLD_FULL_WGT = 0.25  # from this share of the terrace on, no side crosses the wall's other level
 
 
@@ -200,6 +201,9 @@ class Terrace:
                 # (a track keeps its band: a wall mapped at a track's edge stands at the band's edge)
                 across = (line_upper != upper) & ~self.rail[li]
                 own = found & ~past & (dist <= np.where(across, band - ACROSS_OWN_M, band))
+                if st.back is not None and len(st.back):
+                    here = shapely.distance(pts[v], shapely.multipoints(st.back)) <= BACK_M
+                    own &= ~(here & (line_upper != upper))
                 lh = self._level(li, t_on)
                 own_upper = np.where(np.isnan(lh), upper ^ flip, np.abs(lh - top) < np.abs(lh - bottom))
                 # elsewhere the height decides only when the grading line shares the vertex's side (a

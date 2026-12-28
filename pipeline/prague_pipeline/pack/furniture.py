@@ -11,6 +11,7 @@ import zlib
 import numpy as np
 import shapely
 
+from . import bench_rows as br
 from . import stop_posts as sp
 
 VERSION = 1
@@ -139,9 +140,25 @@ class Yard:
         c = shape.centroid
         self.cells.setdefault((int(c.x // 8), int(c.y // 8)), []).append(shape)
 
-    def bench(self, p: np.ndarray, a: float, long: float, reach: float = BENCH_REACH_M) -> tuple | None:
+    def stands(self, q: np.ndarray, a: float, long: float) -> bool:
+        """There is room for a bench right here."""
         side = np.array([-np.sin(a), np.cos(a)]) * long / 2
-        for q, shape in self._tries(p, sp.spiral(reach, 0.4), lambda q: bench_shapes(q, a, long)):
+        return self.free(bench_shape(q, a, long)) and np.ptp(self.y(q - side, q, q + side)) <= LEVEL_M
+
+    def bench(
+        self,
+        p: np.ndarray,
+        a: float,
+        long: float,
+        reach: float = BENCH_REACH_M,
+        seats: br.Seats | None = None,
+    ) -> tuple | None:
+        """`seats`: those that stand already; none goes behind or before one that looks the same way."""
+        side = np.array([-np.sin(a), np.cos(a)]) * long / 2
+        offs = sp.spiral(reach, 0.4) if reach else np.zeros((1, 2))
+        for q, shape in self._tries(p, offs, lambda q: bench_shapes(q, a, long)):
+            if seats is not None and seats.row(q, a, long):
+                continue
             y = self.y(q - side, q, q + side)
             if np.ptp(y) <= LEVEL_M:  # (never where the ground has no height)
                 self.put(shape)
@@ -192,21 +209,62 @@ class Taken:
         )
 
 
+def _pattern(yard: Yard, g: br.Group, size: np.ndarray, behind: np.ndarray, seats: br.Seats):
+    """(which, its place or None, the way it looks, length): all give way by the same distance."""
+    who = [(k, i) for k, i in enumerate(g.who) if not behind[i]]
+
+    def tries(k: int, i: int, m: float, slide) -> tuple | None:
+        for s in slide:
+            q, a = g.at(k, m, s)
+            if got := yard.bench(q, a, size[i], 0.0, seats):
+                return got, a
+        return None
+
+    best, most = 0.0, -1.0
+    for m in br.SHIFTS_M:
+        n = sum(yard.stands(*g.at(k, m), size[i]) for k, i in who) - 0.35 * abs(m)
+        if n > most + 1e-9:
+            best, most = m, n
+    for k, i in who:
+        got = tries(k, i, best, (0.0, 0.3, -0.3, 0.6, -0.6, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0))
+        yield i, got[0] if got else None, got[1] if got else 0.0, size[i]
+
+
 def benches(yard: Yard, mapped: list, paths: np.ndarray, look: tuple) -> tuple[list, dict]:
     """`mapped`: (point, direction or None, kind, length); `paths`: ways through parks and along the river,
     for our own ones. Rows [x, z, y, a, kind, length, own]."""
     rows, lost, moved = [], [], []
     taken = Taken(OWN_BENCH_FREE_M)
-    for p, a, kind, long in mapped:
-        a = facing(p, *look) if a is None else a
-        got = yard.bench(p, a, long) or yard.bench(p, a, 1.2)
+    at = np.array([m[0] for m in mapped], dtype=float).reshape(-1, 2)
+    look_to = np.array([facing(p, *look) if a is None else a for p, a, *_ in mapped], dtype=float)
+    patterns = br.groups(at, look_to)
+    for g in patterns:
+        look_to[g.who] = g.a
+    size = np.array([m[3] for m in mapped], dtype=float)
+    behind = br.second(at, look_to, size)
+    seats = br.Seats()
+
+    def stand(i: int, got: tuple | None, a: float, long: float) -> None:
         if got is None:
-            lost.append([round(float(v)) for v in p])
-            continue
+            lost.append([round(float(v)) for v in at[i]])
+            return
         q, y = got
-        moved.append(float(np.hypot(*(q - p))))
+        moved.append(float(np.hypot(*(q - at[i]))))
         taken.add(q)
-        rows.append([*q, y, a, kind, long, 0])
+        seats.add(q, a, long)
+        rows.append([*q, y, a, mapped[i][2], long, 0])
+
+    together = set()
+    for g in patterns:
+        together |= set(g.who.tolist())
+        for i, got, a, long in _pattern(yard, g, size, behind, seats):
+            stand(i, got, a, long)
+    for i, (p, _, _, long) in enumerate(mapped):
+        if i in together or behind[i]:
+            continue
+        a = look_to[i]
+        got = yard.bench(p, a, long, seats=seats) or yard.bench(p, a, 1.2, seats=seats)
+        stand(i, got, a, long)
     n = len(rows)
     for line in paths:
         for c, d in along(line, OWN_BENCH_EVERY_M, 12.0 + 20.0 * noise(*shapely.get_coordinates(line)[0])):
@@ -214,7 +272,7 @@ def benches(yard: Yard, mapped: list, paths: np.ndarray, look: tuple) -> tuple[l
                 continue
             side = np.array([-d[1], d[0]]) * (1 if noise(*c, 1) < 0.5 else -1)
             p = c + side * 2.1
-            got = yard.bench(p, float(np.arctan2(-side[1], -side[0])), BENCH_LONG_M, 1.2)
+            got = yard.bench(p, float(np.arctan2(-side[1], -side[0])), BENCH_LONG_M, 1.2, seats)
             if got:
                 taken.add(got[0])
                 kind = WOOD if noise(*c, 2) < 0.8 else PLAIN
@@ -222,6 +280,8 @@ def benches(yard: Yard, mapped: list, paths: np.ndarray, look: tuple) -> tuple[l
     return rows, {
         "mapped": len(mapped),
         "drawn": n,
+        "second_row": int(behind.sum()),
+        "patterns": [sum(g.ring is not None for g in patterns), sum(g.ring is None for g in patterns)],
         "no_room": len(lost),
         "no_room_at": lost[:12],
         "moved_m_p50_p95": [round(float(v), 1) for v in np.percentile(moved or [0], [50, 95])],

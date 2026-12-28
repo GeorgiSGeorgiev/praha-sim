@@ -16,11 +16,12 @@ from ..terrain import Grid
 from . import lines as ln
 from .binfmt import decode_container
 from .cycling import polylines
+from .steps import WALL_HALF_M as STEP_HALF_M
 from .terrain_tiles import sample_dem
 
 VERSION = 1
 PARAPET_HALF_M, RAILING_HALF_M = 0.2, 0.08  # web: render/worker/ribbon-details.ts
-STEP_HALF_M = 0.15
+MOUTH_HALF_M, TOP_HALF_M = 0.14, 0.13  # told apart by the checks (web: tests/e2e/tools/bodies.ts)
 SIMPLE_M = 0.12
 LAND_M = 1.4  # a parapet this near the ground stands in the way of people on the ground too
 OPEN_M = 0.7  # an opening is the walkway's half width, at least this, and a shoulder
@@ -58,13 +59,36 @@ def _inside(xz: np.ndarray, by: float) -> np.ndarray:
     return xz + np.column_stack([-d[:, 1], d[:, 0]]) * by
 
 
+def _step(s) -> list[tuple]:
+    """A retaining wall; a tunnel mouth's own, which has an opening; the parts under a road (no parapet)."""
+    if s.source.startswith("portal"):
+        return [(np.asarray(s.xz), MOUTH_HALF_M, np.asarray(s.top), True, False)]
+    if not s.under:
+        return [(np.asarray(s.xz), STEP_HALF_M, np.asarray(s.top), True, False)]
+    line = shapely.LineString(s.xz)
+    along = np.r_[0.0, np.cumsum(np.hypot(*np.diff(s.xz, axis=0).T))]
+    under = shapely.union_all([g.buffer(0.02) for g in s.under])
+    out = []
+    for g, r in (
+        (shapely.difference(line, under), STEP_HALF_M),
+        (shapely.intersection(line, under), TOP_HALF_M),
+    ):
+        for p in shapely.get_parts(g):
+            if p.geom_type == "LineString" and p.length > 0.05:
+                xz = shapely.get_coordinates(p)
+                y = np.interp(shapely.line_locate_point(line, shapely.points(xz)), along, s.top)
+                out.append((xz, r, y, True, False))
+    return out
+
+
 def collect(lines: pd.DataFrame, steps: list, runs: list, dem: Grid) -> list[tuple]:
     """Rows (xz, half thickness, height, on the ground, is a parapet)."""
     rows = []
     for r in lines[lines["kind"] == ln.KIND_WALL].itertuples():
         xz = shapely.get_coordinates(r.geometry)
         rows.append((xz, max(float(r.width_m), 0.1) / 2, sample_dem(dem, *xz.T), True, False))
-    rows += [(np.asarray(s.xz), STEP_HALF_M, np.asarray(s.top), True, False) for s in steps]
+    for s in steps:
+        rows += _step(s)
     for cls, xz, h in runs:
         half = RAILING_HALF_M if cls else PARAPET_HALF_M
         at = _inside(np.asarray(xz, dtype=float), half)

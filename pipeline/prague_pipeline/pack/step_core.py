@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import shapely
@@ -93,6 +93,12 @@ class Step:
     bottom: np.ndarray
     source: str  # "lines" or "osm"
     done: bool = False  # already simplified (path_corners.py): not again
+    # points where it stepped back from what drives past (clear_room.py), perhaps into the edge of the
+    # street on its other side: the ground there goes by the wall, not by that street
+    back: np.ndarray | None = None
+    under: list = field(
+        default_factory=list
+    )  # where a road lies over its top (clear_room.py): no parapet there
 
 
 def _merge(a: Profiles, b: Profiles | None) -> Profiles:

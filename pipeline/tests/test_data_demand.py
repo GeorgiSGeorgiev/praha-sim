@@ -89,3 +89,16 @@ def test_macro_flows_file(area):
     assert (speed >= 1).all()
     idx = json.loads((DATA_BUILD / area / "14_pack" / "out" / "index.json").read_text(encoding="utf-8"))
     assert idx["globals"]["macro"] == "macro_flows.bin.gz"
+
+
+@pytest.mark.parametrize("area", [a for a in ("pilot",) if (_d("pilot") / "calibration.json").exists()])
+def test_every_street_of_the_ring_is_found(area):
+    """In a small area some lie outside and are left out; in the whole pilot none may go missing."""
+    from types import SimpleNamespace as Any
+
+    from prague_pipeline.demand import projects
+
+    gpkg = DATA_BUILD / area / "06_roads" / "roads.gpkg"
+    edges = read_layer(gpkg, "edges", columns=["name"], read_geometry=False)
+    names = edges["name"].fillna("").tolist()
+    assert projects.left_out(Any(net=Any(edge_name=names))) == []

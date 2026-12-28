@@ -139,6 +139,18 @@ def _cmd_stops(args: argparse.Namespace) -> int:
     return report(_ctx(args), args.out)
 
 
+def _cmd_furniture(args: argparse.Namespace) -> int:
+    from .pack.furniture_load import report
+
+    return report(_ctx(args), args.out)
+
+
+def _cmd_staircases(args: argparse.Namespace) -> int:
+    from .pack.staircase_load import report
+
+    return report(_ctx(args), args.out)
+
+
 def _cmd_rail_signals(args: argparse.Namespace) -> int:
     from .pack.rail_signals import report
 
@@ -370,6 +382,15 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--area", choices=areas, default="pilot")
     st.add_argument("--out", type=Path, help="write stops.json here")
     st.set_defaults(func=_cmd_stops)
+    fn2 = sub.add_parser("furniture", help="benches, litter bins and street lamps, mapped and our own")
+    fn2.add_argument("--area", choices=areas, default="pilot")
+    fn2.add_argument("--out", type=Path, help="write furniture.json here")
+    fn2.set_defaults(func=_cmd_furniture)
+
+    sc2 = sub.add_parser("staircases", help="the staircases that get real steps, and why others do not")
+    sc2.add_argument("--area", choices=areas, default="pilot")
+    sc2.add_argument("--out", type=Path, help="write staircases.json here")
+    sc2.set_defaults(func=_cmd_staircases)
     rs = sub.add_parser("rail-signals", help="railway signals of OSM placed beside their tracks")
     rs.add_argument("--area", choices=areas, default="pilot")
     rs.add_argument("--out", type=Path, help="write rail_signals.json here")

@@ -35,7 +35,8 @@ def test_peds_file_invariants(area):
     assert len(gxz) == 2 * v and len(y) == v
     sxz, kind_, weight, edge, scm, s_tourist = s[4]
     assert len(density) == len(e_tourist) == len(efrom) and len(s_tourist) == len(kind_)
-    assert density.min() >= 32 and e_tourist.max() <= 255
+    # (log2 steps, pack/footfall.py: 1 = 1.0; 255 would be cut off)
+    assert density.min() >= 1 and density.max() < 255 and e_tourist.max() <= 255
     assert len(kind_) == len(weight) == len(edge) == len(scm) == n_spots and len(sxz) == 2 * n_spots
     assert (edge < e).all() and (scm <= length[edge]).all()  # every spot is on an existing edge, within it
     assert kind_.min() >= 1 and kind_.max() <= 10 and (weight >= 1).all()

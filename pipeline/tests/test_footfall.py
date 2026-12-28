@@ -96,3 +96,25 @@ def test_peds_encoder_appends_footfall_arrays_without_moving_the_old_ones():
         for a, b in zip(plain[sec], extra[sec], strict=False):
             assert (a == b).all()
     assert extra[2][8].tolist() == [64] and extra[2][9].tolist() == [200] and extra[4][5].tolist() == [128]
+
+
+def test_a_counted_bridge_holds_the_people_of_the_count():
+    hot = ff.load()
+    k = hot.ids.index("ff-charles-bridge")
+    x, z = hot.xz[k]
+    along = [np.array([[x + a, z], [x + a + 86.0, z]]) for a in np.arange(-258.0, 258.0, 86.0)]
+    under = [p + [0.0, 6.0] for p in along]
+    polys, types = along + under, np.full(12, 3)
+    types[6:] = 2
+    mult, _ = ff.edge_values(hot, polys, types, np.arange(12) < 6)
+    people = (ff.WALKWAY_PER_M[types] * mult * 86.0)[:6].sum()
+    # 2,748 an hour at a stroll: some 390 on its 516 m, fewer towards the ends where the count fades
+    assert 250 < people < 400
+    # not on the footways that pass under it
+    assert mult[6:].max() <= ff.MAX_MULT
+
+
+def test_the_density_code_keeps_small_and_large_multipliers():
+    m = np.array([1.0, 1.5, 4.0, 60.0])
+    back = 2 ** ((ff.density_code(m) - 1) / ff.STEPS_PER_DOUBLING)
+    assert np.allclose(back, m, rtol=0.02)

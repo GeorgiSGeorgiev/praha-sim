@@ -6,7 +6,7 @@ Research: docs/film-shoots.md C, data/curated/film_scenes.B.yaml and film_scenes
 
 from __future__ import annotations
 
-from .kit import AIM, BLACK, BLUE, FIGHT, HANDS, POINT, RED, RUN, SIT, STAND, WALK, a, crowd, lit
+from .kit import AIM, BLACK, BLUE, FIGHT, HANDS, POINT, RED, RUN, SIT, STAND, WALK, a, crowd, leaf, lit
 
 FILM = "film-the-bourne-identity-2002"
 MOON, WARM, WHITE = 0x3F74D8, 0xFFB46A, 0xEAF0FF
@@ -32,10 +32,11 @@ BOX = {
     "snowfield": (-0.1, 0.1, -0.1, 0.1),
     "snowgun": (-0.7, 0.9, -0.5, 0.5),
     "jacket": (-0.1, 0.1, -0.1, 0.1),
+    "embassyleaf": (0.0, 1.13, -0.03, 0.03),
     "redbag": (-0.4, 0.4, -0.3, 0.3),
 }
 FLAT = {"tracks", "snowfield", "minitrim", "beacon", "jacket"}
-ENTERED = {"riverbench"}
+ENTERED = {"riverbench", "embassydoor"}
 ON_WALL = {"strassenschild", "brassplate", "walllantern", "embassydoor"}
 WINTER_DAY, WINTER_NIGHT = {"night": 0, "weather": "snow"}, {"night": 1, "weather": "snow"}
 
@@ -58,13 +59,13 @@ SCENES = {
             ("lamp", 2.6, -7.6, 40),
             ("camera", 4.4, -4.4, 48),
         ],
-        "swaps": [(23.0, None, "jacket", 7.0, -1.0, 30)],
+        "swaps": [(23.1, None, "jacket", 9.1, -1.7, 30)],
         "acts": [
             a("Jason Bourne", "redjacket",
               (0, 8.7, 0.8, 0, SIT), (7.4, 8.95, 0.8, 0, SIT), (8.2, 9.7, 0.8, 0, STAND), (18.2, 9.7, 0.8, 90, AIM),
               (20.6, 9.7, 0.8, 90, HANDS), (22.0, 9.7, 0.8, None, RUN), (23.2, 9.2, -1.6, None, RUN),
               (27.0, 0.8, -4.4, None, STAND),
-              items=((11.4, 17.4, "baton"), (18.0, 21.6, "gun"))),
+              items=((11.4, 17.4, "baton"), (18.0, 21.6, "gun"), (22.3, 23.1, "coat")), then=(22.3, "ochre")),
             a(None, "policeman",
               (0, 9.6, 9.0, -90, STAND), (1, 9.6, 9.0, None, WALK), (6.2, 9.9, 3.0, -90, POINT), (8.4, 9.9, 3.0, None, WALK),
               (9.0, 9.8, 2.2, -90, FIGHT),
@@ -153,13 +154,15 @@ SCENES = {
             ("tracks", 3.2, -5.4, 92),
             ("saloon", 5.8, -10.0, 90, {"color": BLACK}),
             ("snowgun", 8.6, -4.4, 160),
-            ("camera", 6.6, 4.8, 220),
+            ("camera", 3.6, 6.6, 247),
         ],
+        # the guard has the door opened for him, and it falls shut behind him
+        "movers": [leaf("embassyleaf", "embassydoor", 0.89, 1.13, -90, -12, 14.6, 19.0)],
         "acts": [
             a("Jason Bourne", "ochrebag",
               (0, 3.0, -11.0, 90, STAND), (1, 3.0, -11.0, None, WALK), (9.5, 2.2, -0.4, 150, STAND), (10.5, 2.2, -0.4, 150, POINT),
-              (14, 2.2, -0.4, 170, STAND), (16, 2.2, -0.4, None, WALK), (17, 1.0, 0.0, None, STAND), gone=True),
-            a(None, "policeman", (0, 1.5, 1.9, 0, STAND), (9.8, 1.5, 1.3, -60, STAND), (13, 1.5, 1.3, -60, POINT), (15, 1.5, 1.5, -40, STAND)),
+              (14, 2.2, -0.4, 170, STAND), (16, 2.2, -0.4, None, WALK), (17, 1.0, 0.5, None, WALK), (18.6, -1.3, 0.5, None, STAND), gone=True, into=True),
+            a(None, "policeman", (0, 1.5, 1.9, 0, STAND), (9.8, 1.5, 1.3, -60, STAND), (13, 1.5, 1.3, -60, POINT), (14.2, 1.5, 1.8, -40, STAND)),
             a(None, "fur", (0, 2.6, -14.0, 90, STAND), (4, 2.6, -14.0, None, WALK), (14, 3.8, -3.0, None, WALK), (20, 3.8, 3.0, 90, STAND)),
         ],
         "cues": [],

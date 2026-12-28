@@ -25,6 +25,7 @@ SIMPLE_M = 0.12
 LAND_M = 1.4  # a parapet this near the ground stands in the way of people on the ground too
 OPEN_M = 0.7  # an opening is the walkway's half width, at least this, and a shoulder
 SHOULDER_M = 0.4
+BESIDE_M, NEAR_M = 1.0, 12.0  # a small thing this far beside a walkway is in nobody's way
 LEAST_M = 0.39
 CLEAR_M = 0.35  # half a person: the middle of a walkway is free by this much
 WATER, WATER_HALF_M, WATER_SIMPLE_M = 2, 1.0, 0.2  # nobody walks nearer to the water's edge
@@ -101,14 +102,36 @@ def shores(water, dem: Grid, area, over=()) -> list[list[int]]:
     return out
 
 
+def trunks(trees: np.ndarray) -> np.ndarray:
+    """(n, 2, 2): a short line through each trunk."""
+    at = np.repeat(np.asarray(trees, dtype=float)[:, None, :2], 2, axis=1)
+    at[:, 0, 0] -= LEAST_M / 2 + 0.01
+    at[:, 1, 0] += LEAST_M / 2 + 0.01
+    return at
+
+
+def _beside(things, ways: np.ndarray, half: np.ndarray, tree: shapely.STRtree) -> list:
+    """The things somebody on a walkway could walk into: the others are far from every way."""
+    if not len(things):
+        return []
+    lines = np.array([shapely.LineString(q) for q, *_ in things], dtype=object)
+    i, j = tree.query(lines, predicate="dwithin", distance=NEAR_M)
+    near = shapely.distance(lines[i], ways[j]) <= half[j] + BESIDE_M
+    return [things[k] for k in np.unique(i[near])]
+
+
 def build(
     lines: pd.DataFrame, steps: list, runs: list, dem: Grid, peds: bytes, area, water=(), things=()
 ) -> tuple[bytes, dict]:
-    """`things`: more lines on the ground, (xz, half thickness, True): posts, shelters, stairs."""
+    """`things`: more lines on the ground, (xz, half thickness, True): posts, shelters, stairs, trees; with a
+    height as fourth, on a bridge's deck, part of its parapet (statues.py)."""
     ways, half, flags = walk_lines(peds)
     tree = shapely.STRtree(ways)
     out, opened, count = [], 0, {"walls": 0, "parapets": 0}
-    more = [(np.asarray(q), r, sample_dem(dem, *np.asarray(q).T), g, False) for q, r, g in things]
+    more = [
+        (np.asarray(q), r, sample_dem(dem, *np.asarray(q).T) if not y else np.full(len(q), y[0]), g, bool(y))
+        for q, r, g, *y in _beside([(*t[:3],) if t[-1] is None else t for t in things], ways, half, tree)
+    ]
     for xz, r, y, ground, parapet in collect(lines, steps, runs, dem) + more:
         line = shapely.LineString(xz)
         if line.length < LEAST_M or not line.intersects(area):

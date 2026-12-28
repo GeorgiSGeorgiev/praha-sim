@@ -6,7 +6,7 @@ the crew at the door. Research: docs/film-shoots.md E, data/curated/film_scenes.
 
 from __future__ import annotations
 
-from .kit import BLACK, HANDS, STAND, WALK, a, crowd, headlights, lit, still
+from .kit import BLACK, HANDS, STAND, WALK, a, crowd, headlights, leaf, lit, still
 
 FILM = "film-casino-royale-2006"
 WARM, COLD, WHITE, AMBER = 0xFFB46A, 0x4C86E8, 0xEAF0FF, 0xFF8A3A
@@ -18,6 +18,8 @@ FRAMES = {
     f"{FILM}@national-museum": ((50.079216, 14.430594), 315.0, "house"),
 }
 BOX = {
+    "darkdoor": (0.0, 0.1, -0.8, 0.8),
+    "darkleaf": (0.0, 1.2, -0.03, 0.03),
     "boulders": (-1.8, 1.8, -1.8, 1.8),
     "globelamp": (-0.3, 0.3, -0.3, 0.3),
     "flatcanopy": (0.0, 0.1, -0.1, 0.1),
@@ -32,8 +34,8 @@ BOX = {
     "redbag": (-0.4, 0.4, -0.3, 0.3),
 }
 FLAT = {"cableramp"}
-ENTERED = {"flatcanopy"}
-ON_WALL = {"flatcanopy", "bodybanner", "tallbanner"}
+ENTERED = {"flatcanopy", "darkdoor"}
+ON_WALL = {"flatcanopy", "darkdoor", "bodybanner", "tallbanner"}
 
 
 def uplights(x, *zs):
@@ -49,6 +51,7 @@ SCENES = {
         "view": (16.5, -1.5, 1.2, 0.0, 1.6, 4.2),
         "things": [
             ("flatcanopy", 0.05, 0, 0),
+            ("darkdoor", 0.05, 0, 0),
             ("saloon", 5.6, 6.2, 90, {"color": BLACK}),
             ("boulders", 13.6, 8.4, 0),
             ("globelamp", 7.4, -2.8, 0),
@@ -59,11 +62,12 @@ SCENES = {
             ("greymonitor", 17.6, 4.0, 180),
             ("camera", 13.8, -3.4, 165),
         ],
+        "movers": [leaf("darkleaf", "darkdoor", 0.15, 0.6, -90, -8, 11.6, 16.2)],
         "acts": [
             a("Dryden", "blackhat",
               (0, 4.0, 5.0, 180, STAND), (2, 4.0, 5.0, None, WALK), (6, 3.2, 1.0, None, WALK),
-              (8, 1.6, 0.2, 180, STAND), (10, 1.6, 0.2, 0, STAND), (13, 1.6, 0.2, None, WALK), (14.2, 0.35, 0.0, None, STAND),
-              gone=True),
+              (8, 1.6, 0.2, 180, STAND), (10, 1.6, 0.2, 0, STAND), (13, 1.6, 0.2, None, WALK), (14.2, 0.6, 0.0, None, WALK),
+              (15.8, -1.4, 0.0, None, STAND), gone=True, into=True),
             still("darkcoat", 7.4, 4.4, 200),
         ],
         "cues": [],

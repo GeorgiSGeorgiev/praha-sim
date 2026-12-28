@@ -7,10 +7,10 @@ import pandas as pd
 import shapely
 
 from prague_pipeline.pack import lines as ln
-from prague_pipeline.pack import solids
+from prague_pipeline.pack import solids, statues
 
 
-def _build(monkeypatch, ways, runs=(), walls=(), water=()):
+def _build(monkeypatch, ways, runs=(), walls=(), water=(), things=()):
     """`ways`: (line, half width, flags)."""
     g = np.array([shapely.LineString(w[0]) for w in ways], dtype=object)
     half, flags = np.array([w[1] for w in ways], float), np.array([w[2] for w in ways], int)
@@ -20,7 +20,7 @@ def _build(monkeypatch, ways, runs=(), walls=(), water=()):
         {"kind": [ln.KIND_WALL] * len(walls), "geometry": [shapely.LineString(w) for w in walls]}
     ).assign(width_m=0.4)
     area = shapely.box(-100, -100, 100, 100)
-    data, count = solids.build(table, [], list(runs), None, b"", area, np.array(water, dtype=object))
+    data, count = solids.build(table, [], list(runs), None, b"", area, np.array(water, dtype=object), things)
     return solids.segments(json.loads(data)), count
 
 
@@ -64,3 +64,17 @@ def test_the_waters_edge_is_open_under_a_footbridge_only(monkeypatch):
     ways = [([(-40, 0), (40, 0)], 1.0, solids.BRIDGE), ([(-40, 15), (40, 15)], 1.0, 0)]
     seg, _ = _build(monkeypatch, ways, water=[lake])
     assert _dist(seg, 30, 0) > 1.0 + solids.WATER_HALF_M and _dist(seg, 30, 15) < 0.1
+
+
+def test_the_plinths_of_a_bridge_are_met_on_its_deck_only(monkeypatch):
+    bridge = {"type": "parapet", "statues": [[4.6, 0.0, -1.0, 0.0, 6.0]]}
+    square = {"type": "statue", "x": -3.0, "z": 0.0, "w": 2.0, "d": 2.0, "az": 0.0, "base": 0.0}
+    on_roof = {**square, "x": 3.0, "onRoof": True}
+    got = statues.things([{"parts": [bridge, square, on_roof]}])
+    assert len(got) == 2
+    ways = [([(0, -9), (0, 9)], 4.0, solids.BRIDGE)]
+    seg, _ = _build(monkeypatch, ways, things=got)
+    deck, ground = seg[seg[:, 6] == 0], seg[seg[:, 6] == 1]
+    assert np.allclose(deck[:, 5], 6.0) and np.allclose(ground[:, 5], 0.0)
+    # its face stands 0.75 m into the walkway, along 1.9 m of it
+    assert abs(_dist(deck, 3.0, 0.0) - 1.6) < 0.1 and _dist(deck, 4.6, 0.5) < 0.1

@@ -74,8 +74,9 @@ def _way(steps: list) -> shapely.Geometry | None:
 def needed(s: dict) -> tuple[shapely.Geometry, list]:
     """What must lie on free ground, and the things that may be left out."""
     must = [_boxed(*q[:4]) for q in s["things"] if q[4]]
+
     for q in s["acts"]:
-        w = _way(q["steps"])
+        w = _way(q["steps"][:-1] if q.get("into") else q["steps"])
         if w is not None:
             must.append(w.buffer(BODY_M))
     may = [(q, _boxed(*q[:4])) for q in s["things"] if not q[4]]
@@ -138,6 +139,9 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
         return None if t is None else round(float(np.arctan2(*_dir(np.radians(t) + h0))), 3)
 
     things, taken, misfits, moved = [], [], [], []
+    shift: dict[
+        str, tuple[float, float]
+    ] = {}  # what hangs on the wall goes to it, and what hangs on that with it
     left = 0
     for name, x, z, turn, req, *more in s["things"]:
         opts = more[0] if more else {}
@@ -159,6 +163,7 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
             if hung is None:
                 misfits.append(f"{name} {x:g},{z:g}: no wall behind it")
             else:
+                shift[name] = (hung[0] - place[0], hung[1] - place[1])
                 place = [round(hung[0], 2), round(hung[1], 2), round(hung[2], 3)]
                 moved.append((name, round(hung[3], 2)))
         things.append([name, *place, *([round(float(v), 2) for v in rest] if opts else [])])
@@ -168,6 +173,10 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
         return [
             [r[0], *to(r[1], r[2]), way(r[3]), r[4], *([r[5]] if len(r) > 5 and r[5] else [])] for r in rows
         ]
+
+    def moves(m: dict) -> list:
+        dx, dz = shift.get(m.get("part"), (0.0, 0.0))
+        return [[t, round(x + dx, 2), round(z + dz, 2), *r] for t, x, z, *r in steps(m["steps"])]
 
     for q in s["acts"]:
         w = _way(q["steps"])
@@ -190,7 +199,7 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
             for k, x, z, y, w, hi, c, v, t, f in s.get("lights", [])
         ],
         "acts": [{**q, "steps": steps(q["steps"])} for q in s["acts"]],
-        "movers": [{**q, "steps": steps(q["steps"])} for q in s.get("movers", [])],
+        "movers": [{**q, "steps": moves(q)} for q in s.get("movers", [])],
         "cues": [
             [t, kind, *([x, z] if kind == "window" else to(x, z)), y, dur]
             for t, kind, x, z, y, dur in s["cues"]
@@ -247,7 +256,7 @@ def in_the_way(g, b) -> str:
 
 
 def _blocked(g, q: dict, at) -> bool:
-    w = _way(q["steps"])
+    w = _way(q["steps"][:-1] if q.get("into") else q["steps"])
     if w is None:
         return False
     w = affine_transform(w, _frame(*at)).buffer(0.25)

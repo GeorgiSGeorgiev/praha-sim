@@ -23,7 +23,7 @@ from prague_pipeline.areas import DATA_BUILD
 from prague_pipeline.pack.binfmt import decode_container
 from prague_pipeline.pack.drawn_ground import DrawnGround
 from prague_pipeline.pack.frame import QSCALE, box_origin
-from prague_pipeline.pack.lines import FLAG_BRIDGE, FLAG_DRIVABLE, FLAG_HEIGHTS, FLAG_UNDERPASS
+from prague_pipeline.pack.lines import FLAG_BRIDGE, FLAG_DRIVABLE, FLAG_HEIGHTS, FLAG_UNDERPASS, ROAD_CLASS
 from prague_pipeline.pack.tiles import SEC_BUILDINGS, SEC_LINES, SEC_META, SEC_TERRAIN
 
 pytestmark = pytest.mark.data
@@ -46,6 +46,7 @@ class Ground:
 
     def __init__(self, area: str):
         out = DATA_BUILD / area / "14_pack" / "out"
+        self.out = out
         self.idx = json.loads((out / "index.json").read_text(encoding="utf-8"))
         self.sections: dict[tuple[int, int], dict] = {}
         self.base: dict[tuple[int, int], int] = {}
@@ -91,6 +92,17 @@ def _ground(area: str) -> Ground:
     if area not in _cache:
         _cache[area] = Ground(area)
     return _cache[area]
+
+
+def on_stairs(g: Ground, cls: int, xz) -> bool:
+    """The body under a real staircase (pack/staircase_load.py): packed as a deck, but on the ground."""
+    if cls != ROAD_CLASS["steps"]:
+        return False
+    if not hasattr(g, "stairs"):
+        rows = json.loads((g.out / "staircases.json").read_text(encoding="utf-8"))["stairs"]
+        g.stairs = shapely.STRtree([shapely.LineString(np.array(r[0]).reshape(-1, 2)) for r in rows])
+    mid = shapely.line_interpolate_point(shapely.LineString(xz), [0.3, 0.5, 0.7], normalized=True)
+    return len(np.unique(g.stairs.query(mid, predicate="dwithin", distance=0.3)[0])) == 3
 
 
 def _buildings(g: Ground):

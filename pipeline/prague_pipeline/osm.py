@@ -18,6 +18,8 @@ from .fetch.common import ensure
 from .fetch.sources import osm as osm_remotes
 
 OSMCONF = Path(__file__).with_name("osmconf.ini")
+# the tags of benches, bins, lamps and stairs, which nobody else needs
+STREETCONF = Path(__file__).with_name("osmconf_street.ini")
 
 
 def fetch(ctx: Context) -> Path:
@@ -38,10 +40,11 @@ def read(
     bbox_5514: tuple[float, float, float, float],
     where: str | None = None,
     to_5514: bool = True,
+    conf: Path = OSMCONF,
 ) -> gpd.GeoDataFrame:
     """One OSM layer (points/lines/multipolygons) inside the bbox, with a stable `osm_id` string:
     'n<id>' for nodes, 'w<id>' for ways, 'r<id>' for relations."""
-    pyogrio.set_gdal_config_options({"OSM_CONFIG_FILE": str(OSMCONF), "OGR_INTERLEAVED_READING": "YES"})
+    pyogrio.set_gdal_config_options({"OSM_CONFIG_FILE": str(conf), "OGR_INTERLEAVED_READING": "YES"})
     df = pyogrio.read_dataframe(path, layer=layer, bbox=wgs84_bbox(bbox_5514), where=where)
     df = df.set_crs("EPSG:4326", allow_override=True)
     raw = df["osm_id"].astype(str)

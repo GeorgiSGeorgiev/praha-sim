@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 import shapely
 from helpers import area_params
-from test_data_ground import _ground, _lines
+from test_data_ground import _ground, _lines, on_stairs
 
 from prague_pipeline.areas import DATA_BUILD, TILE_SIZE
 from prague_pipeline.pack import steps
@@ -148,8 +148,10 @@ def test_walls_do_not_stop_and_go_on(area):
     planned = [a for a in _planned(area) if len(a) >= 2]
     crossing = []
     for key, s in g.sections.items():
-        for kind, _cls, flags, pts in _lines(s, key):
-            if kind in (0, 1) and not flags & (FLAG_BRIDGE | FLAG_UNDERPASS) and len(pts) >= 2:
+        for kind, cls, flags, pts in _lines(s, key):
+            if kind not in (0, 1) or len(pts) < 2:
+                continue
+            if not flags & (FLAG_BRIDGE | FLAG_UNDERPASS) or (kind == 0 and on_stairs(g, cls, pts)):
                 crossing.append(shapely.LineString(pts))
     across = shapely.STRtree(np.asarray(crossing, dtype=object))
     starts = np.array([a[0, :2] for a in planned])

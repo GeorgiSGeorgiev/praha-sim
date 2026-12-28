@@ -139,13 +139,16 @@ def test_a_film_set_is_closed_all_round():
         ring = shapely.Polygon(np.array(e["cordon"], float).reshape(-1, 2))
         assert ring.is_valid and 400 < ring.area < 4000, (e["id"], ring.area)
         # (what stands there; the boat for safety lies on the river)
-        out = [t[0] for t in e["things"] if t[0] != "safeboat" and ring.distance(shapely.Point(t[1:3])) > 6.0]
+        far = [(t[0], round(ring.distance(shapely.Point(t[1:3])), 1), t[1:3]) for t in e["things"]]
+        out = [q for q in far if q[0] != "safeboat" and q[1] > 6.0]
         assert not out, (e["id"], out)
         # (what is played is inside)
         for q in e["scene"]["acts"]:
             for s in q["steps"]:
                 if len(s) < 6 or not s[5]:
-                    assert ring.distance(shapely.Point(s[1:3])) < 1.0, (e["id"], q["look"], s)
+                    # (who leaves through a door ends behind the front of the house)
+                    most = 3.0 if q.get("gone") and s is q["steps"][-1] else 1.0
+                    assert ring.distance(shapely.Point(s[1:3])) < most, (e["id"], q["look"], s)
         for x, z in np.array(e["stand"], float).reshape(-1, 2):
             assert ring.distance(shapely.Point(x, z)) > 0.4, (e["id"], x, z)
         edge = shapely.get_exterior_ring(ring)
@@ -195,3 +198,11 @@ def test_what_hangs_on_a_wall_is_put_on_it():
     # nothing behind it, or a wall that looks away: no place
     assert film_layout.on_wall(g, 10.0, -9.0, np.radians(-90), 0.0) is None
     assert film_layout.on_wall(g, 10.0, -1.0, np.radians(90), 0.0) is None
+
+
+def test_who_is_struck_plays():
+    """(who has one step only stands there: a blow would pass through them)"""
+    for key, s in SCENES.items():
+        for _, who, whom, *_ in s.get("fights", []):
+            for i in (who, whom):
+                assert i < 0 or len(s["acts"][i]["steps"]) > 1, (key, i)

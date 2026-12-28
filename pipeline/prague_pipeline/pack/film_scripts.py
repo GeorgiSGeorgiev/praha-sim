@@ -8,6 +8,7 @@ turns a scene and moves it until it fits the free ground.
 things: name, x, z, turn (degrees), needed.  acts: whose role (None: nobody known), what they wear (web
 render/street/film/dress.ts), steps: seconds, x, z, the way they look (degrees; None: along the way), what
 they do from then on, height.  `gone`: they do not walk back to their mark, they are there again.
+`into`: through a door with the last step.  `then`: seconds, what they wear from then on.
 fights: seconds it lands, who, whom (numbers of acts; -1: gets up again), move, what the other one does (web
 core/acting/moves.ts).  shots: seconds, who, at whom (-1: at the place), x, z, height, what it hits (metal,
 stone, glass, person, water).  stairs: x, z, turn, long, wide, one step deep.  rails: x, z, x, z, height.

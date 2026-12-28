@@ -405,6 +405,16 @@ def _green(ctx, u) -> np.ndarray:
     return shapely.make_valid(_scene(np.concatenate([city, o.geometry[o["kind"] == "grass"].to_numpy()])))
 
 
+def _trees(ctx) -> tuple[np.ndarray, np.ndarray]:
+    """The trees as they are drawn (pack/street_trees.py moved some off the road): points and heights."""
+    rows = ctx.paths.build("14_pack") / "trees.npy"
+    if rows.exists():
+        t = np.load(rows)
+        return shapely.points(t[:, 0], t[:, 1]), t[:, 2]
+    t = read_layer(ctx.paths.build("07_landuse") / "landuse.gpkg", "trees")
+    return _scene(t.geometry.to_numpy()), t["height_m"].fillna(8.0).to_numpy(dtype=float)
+
+
 def load(ctx, solid: bytes | None = None) -> Ground:
     """The ground from the built layers; `solid`: solids.json (the packed one if not given)."""
     b = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
@@ -413,7 +423,7 @@ def load(ctx, solid: bytes | None = None) -> Ground:
     w = w[(w.geometry.geom_type == "LineString") & ~w["tunnel"].to_numpy(dtype=bool)]
     r = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "rail")
     r = r[(r["railway"] == "tram") & ~r["tunnel"].to_numpy(dtype=bool)]
-    t = read_layer(ctx.paths.build("07_landuse") / "landuse.gpkg", "trees")
+    trunks, high = _trees(ctx)
     u = read_layer(ctx.paths.build("07_landuse") / "landuse.gpkg", "landuse")
     ways = _scene(w.geometry.to_numpy())
     car = w["drivable"].to_numpy(dtype=bool)
@@ -427,8 +437,8 @@ def load(ctx, solid: bytes | None = None) -> Ground:
         _scene(r.geometry.to_numpy()),
         ways[~car],
         np.minimum(half[~car], PATH_HALF_M),
-        _scene(t.geometry.to_numpy()),
-        t["height_m"].fillna(8.0).to_numpy(dtype=float),
+        trunks,
+        high,
         _scene(u.geometry[u["kind"] == "water"].to_numpy()),
         _green(ctx, u),
         load_dem(ctx, "dem2"),

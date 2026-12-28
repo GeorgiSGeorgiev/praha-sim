@@ -45,15 +45,18 @@ BOX = {
 FLAT = {"snow", "slush", "carpet", "runner", "mat", "cable"}  # one walks over it
 
 
-def a(role, look, *steps, gone=False, items=(), inside=None):
+def a(role, look, *steps, gone=False, items=(), inside=None, into=False, then=None):
     """Someone: whose role, what they wear, seconds – x – z – the way they look – what they do – height.
 
-    `items`: from – to – what they have in the hand (web render/street/film/arms.ts); `inside`: from – to in a car, not seen."""
+    `items`: from – to – what they have in the hand (web render/street/film/arms.ts); `inside`: from – to in a car, not seen.
+    `into`: the last step leads through a door. `then`: from this second on they wear that."""
     out = {"role": role, "look": look, "steps": [list(s) for s in steps], "gone": gone}
     return (
         out
         | ({"items": [list(q) for q in items]} if items else {})
         | ({"inside": list(inside)} if inside else {})
+        | ({"into": 1} if into else {})
+        | ({"then": list(then)} if then else {})
     )
 
 
@@ -81,6 +84,14 @@ def car(name, color, *steps, hit=None, roll=None, seen=None, part=None):
 
 def lit(kind, x, z, y, wide, high, colour, strength, turn=0, flicker=0):
     return (kind, x, z, y, wide, high, colour, strength, turn, flicker)
+
+
+def leaf(name, part, x, z, shut, wide_open, *times):
+    """The leaf of a door, hung at x, z on the piece `part`: it stands open from – to, for each pair of `times`."""
+    steps = [(0, x, z, shut, STAND)]
+    for k, t in enumerate(times):
+        steps.append((t, x, z, shut if k % 2 else wide_open, STAND))
+    return car(name, 0, *steps, part=part)
 
 
 def headlights(x, z, turn):

@@ -17,6 +17,7 @@ from ..context import Context
 from ..io import read_layer
 from . import sim_transit_shapes as ts
 from . import stop_posts as sp
+from . import vehicle_room
 from .frame import krovak_to_scene, to_scene
 
 DOOR_M = (1.6, 0.4)  # free before a door, and beside it
@@ -79,28 +80,8 @@ def _doors(out: Path) -> np.ndarray:
     return np.array([sp.rect(x, z, a, (0.0, DOOR_M[0]), w / 2 + DOOR_M[1]) for x, z, _, a, w, _ in rows])
 
 
-def _bodies(ctx: Context, around: np.ndarray) -> np.ndarray:
-    """Where trams and buses pass near the given points, on the lines the game runs them on."""
-    df = read_layer(ctx.paths.build("10_transit") / "transit.gpkg", "shapes")
-    snapper = ts.ShapeSnapper(ctx)
-    near = shapely.STRtree(shapely.points(around))
-    seen: dict = {}
-    for g, mode in zip(df.geometry.to_numpy(), df["mode"].to_numpy(dtype=int), strict=True):
-        if mode not in (TRAM_MODE, BUS_MODE, TROLLEY_MODE):
-            continue
-        half = sp.TRAM_BODY if mode == TRAM_MODE else sp.BUS_BODY
-        xy, _ = snapper.process(mode, np.asarray(g.coords)[:, :2])
-        for key, x, z, a in sp.bodies(
-            np.column_stack(krovak_to_scene(*np.asarray(xy).T)), half, near, sp.POST_REACH_M + 12
-        ):
-            seen.setdefault((mode == TRAM_MODE, *key), (x, z, a, half))
-    return np.array(
-        [sp.rect(x, z, a, (-h[0], h[0]), h[1] + sp.BODY_ROOM_M) for x, z, a, h in seen.values()], dtype=object
-    )
-
-
-def load(ctx: Context, out: Path, foot: np.ndarray, walls: list, trees: np.ndarray, water, ramps: list):
-    """(platforms, shelters (n, 2), entrances [(xz, name)], blocked, blocked with pavements, ways, roads)."""
+def grounds(ctx: Context, foot: np.ndarray) -> tuple[dict, tuple]:
+    """(what nothing may stand on by kind, (roads, half widths, tracks, ways, their kinds, under ground))."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     edges = read_layer(
         gpkg, "edges", columns=["lanes_fwd", "lanes_bwd", "width_m", "tunnel", "tram", "oneway"]
@@ -131,6 +112,14 @@ def load(ctx: Context, out: Path, foot: np.ndarray, walls: list, trees: np.ndarr
         "cycleway": shapely.buffer(wg[surf & (hw == "cycleway") & ~zebra], 1.0),
         "walkway": shapely.buffer(wg[surf & (hw != "cycleway") & ~zebra], sp.WALK_M),
         "house": shapely.buffer(foot, 0.25),
+    }
+    return parts, (eg, half, tracks, wg, hw, under)
+
+
+def load(ctx: Context, out: Path, foot: np.ndarray, walls: list, trees: np.ndarray, water, ramps: list):
+    """(platforms, shelters (n, 2), entrances [(xz, name)], blocked, blocked with pavements, ways, roads)."""
+    parts, (eg, half, tracks, wg, hw, under) = grounds(ctx, foot)
+    parts |= {
         "door": _doors(out),
         "wall": shapely.buffer(np.array([shapely.LineString(w) for w in walls], dtype=object), 0.4),
         "tree": shapely.buffer(shapely.points(trees), TREE_M),
@@ -307,13 +296,14 @@ def _shelters(yard: _Yard, sheds: np.ndarray, posts: list, street) -> tuple[list
 
 def build(
     ctx: Context, out: Path, foot, walls, trees, water, ramps, ground
-) -> tuple[bytes, dict, list, list]:
-    """(stops.json, counts, the stairs for people to walk, lines nobody walks through)."""
+) -> tuple[bytes, dict, list, _Yard]:
+    """(stops.json, counts, the stairs for people to walk, what stands now: its `solid` are lines nobody walks
+    through)."""
     plat, sheds, entrances, free, both, ways, (eg, _, tracks) = load(
         ctx, out, foot, walls, trees, water, ramps
     )
     around = [plat[["x", "z"]].to_numpy(), sheds, np.array([p for p, _ in entrances]).reshape(-1, 2)]
-    pass_by = _bodies(ctx, np.vstack(around))
+    pass_by = vehicle_room.transit_bodies(ctx, np.vstack(around), sp.POST_REACH_M + 12, sp.BODY_ROOM_M)
     free, both = free.also(list(pass_by), "body"), both.also(list(pass_by), "body")
     trees_of = {True: (shapely.STRtree(tracks), tracks), False: (shapely.STRtree(eg), eg)}
 
@@ -343,7 +333,7 @@ def build(
         "metro_without_room": shut,
         "stairs_moved_m": [round(float(np.hypot(w["x"] - w["p"][0], w["z"] - w["p"][1])), 1) for w in walk],
     }
-    return sp.encode(posts, shelters, stairs), counts, walk, yard.solid
+    return sp.encode(posts, shelters, stairs), counts, walk, yard
 
 
 def report(ctx: Context, dest: Path | None = None) -> int:

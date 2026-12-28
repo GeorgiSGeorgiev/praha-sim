@@ -1,7 +1,7 @@
 """Simulation globals written by 14_pack: network.bin.gz, transit.bin.gz, transitNames.json,
 macro_flows.bin.gz, peds.bin.gz, logistics.json, fire.bin.gz, flood.bin.gz, city_events.json,
 cycling.json, streetLife.json, garages.json, fairs.json, solids.json, kerbs.json, boats.json,
-rail_signals.json, stops.json.
+rail_signals.json, stops.json, furniture.json.
 
 Heights come from the same deck and tunnel models the renderer draws (`pack/lines.py`), see
 pack/sim_heights.py. Formats: docs/schemas.md ("Simulation globals").
@@ -27,6 +27,8 @@ from . import (
     boats,
     cycling,
     fairs,
+    furniture,
+    furniture_load,
     kerbs,
     path_slabs,
     peds_rules,
@@ -40,6 +42,8 @@ from . import (
     sim_peds,
     sim_transit,
     solids,
+    staircases,
+    statues,
     stops_load,
     street_life,
 )
@@ -66,11 +70,14 @@ def write(
     barriers=((), ()),
     trees=None,
     ramps_of_paths=(),
+    monuments=(),
+    steps=None,
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
     hm = sh.HeightModel(lines, bh, th, dem)
     hm.profiles = profiles
-    hm.walks = path_slabs.Walks(list(ramps_of_paths))
+    up = [] if steps is None else steps.stairs
+    hm.walks = path_slabs.Walks([*ramps_of_paths, *(steps.walk if up else [])])
     bbox = area_bbox(ctx, 100.0)
     pts = osm.read(osm.fetch(ctx), "points", bbox, "amenity = 'parking_entrance'")
     e, n = shapely.get_x(pts.geometry.to_numpy()), shapely.get_y(pts.geometry.to_numpy())
@@ -84,7 +91,7 @@ def write(
     macro, mcount = sim_flows.build(ctx)
     pflows, pfcount = sim_flows.project_flows(ctx)
     water = peds_rules.load_water(ctx)
-    halts, hcount, stairs, things = stops_load.build(
+    halts, hcount, stairs, yard = stops_load.build(
         ctx,
         out,
         foot if foot is not None else np.empty(0, dtype=object),
@@ -94,7 +101,36 @@ def write(
         ramps,
         ground if ground is not None else lambda x, z: hm.ground(np.column_stack([x, z])),
     )
-    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals, walls, stairs=stairs)
+    stand, scount, rows = furniture_load.build(
+        ctx,
+        yard.both.also(list(steps.room), "stairs") if up else yard.both,
+        foot if foot is not None else np.empty(0, dtype=object),
+        water,
+        yard.ground,
+        barriers[1],
+    )
+    things = yard.solid + furniture.solid(rows) + statues.things(list(monuments))
+    things += steps.sides if up else []
+    if trees is not None:
+        things += [(q, 0.2, True) for q in solids.trunks(trees)]
+    # where people sit: benches, wide stairs, the grass of the parks (web: sim/peds/seats.ts)
+    seats = [r[:2] for r in (*rows["benches"], *rows["picnics"])]
+    seats = np.array(seats + [q for q in map(staircases.sit, up) if q]).reshape(-1, 2)
+    looked_at = [
+        line.mean(axis=0) for line, _, _, deck in statues.things(list(monuments)) if deck is not None
+    ]
+    peds, pcount = sim_peds.build(
+        ctx,
+        hm,
+        area_polygon(ctx),
+        foot,
+        portals,
+        walls,
+        stairs=stairs,
+        seats=seats,
+        widths=steps.widths if up else None,
+        sights=np.array(looked_at).reshape(-1, 2),
+    )
     logistics, lcount = sim_logistics.build()
     fire, fcount = sim_fire.build(ctx, area_polygon(ctx))
     flood, flcount = sim_flood.build(ctx, net, peds)
@@ -112,7 +148,8 @@ def write(
         strip,
         foot if foot is not None else np.empty(0, dtype=object),
         seg[seg[:, 6] == 1][:, :4],
-        trees if trees is not None else np.empty((0, 2)),
+        # (a lamp or a bench at the kerb takes a parking space as a trunk does)
+        np.vstack([trees if trees is not None else np.empty((0, 2)), furniture.at_kerb(rows)]),
     )
     plaza = fairs.load(ctx, solid)
     fair, facount = fairs.build(plaza)
@@ -144,6 +181,8 @@ def write(
         "boats.json": river,
         "rail_signals.json": rails,
         "stops.json": halts,
+        "furniture.json": stand,
+        "staircases.json": staircases.encode(up),
         "garages.json": json.dumps({"version": 1, "ramps": ramps}, separators=(",", ":")).encode(),
     }
     for name, data in files.items():
@@ -160,6 +199,7 @@ def write(
     rep.counts["solids"] = socount
     rep.counts["kerbs"] = kcount
     rep.counts["stops"] = hcount
+    rep.counts["furniture"] = scount
     rep.counts["boats"] = bocount
     rep.counts["rail_signals"] = rscount
     rep.counts["sim_logistics"] = lcount
@@ -193,6 +233,8 @@ def write(
         "cityEvents": "city_events.json",
         "garages": "garages.json",
         "stops": "stops.json",
+        "furniture": "furniture.json",
+        "staircases": "staircases.json",
         "cycling": "cycling.json",
         "streetLife": "streetLife.json",
         "fairs": "fairs.json",

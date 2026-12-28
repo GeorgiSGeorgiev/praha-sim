@@ -37,7 +37,10 @@ from ..pack import (
     slopes,
     stage_globals,
     stage_lines,
+    staircase_load,
     steps,
+    street_trees,
+    vehicle_room,
     water,
 )
 from ..pack import buildings_pack as bp
@@ -176,11 +179,21 @@ def run(ctx: Context) -> StageReport:
     rep.counts["street_evenness"] = evenness.report(
         profiles, lines["cls"].to_numpy()[profiles.row], drawn_now.at
     )
+    # real steps where there are staircases (pack/staircases.py)
+    prints = to_scene(bld.geometry.to_numpy())
+    steps_built, rep.counts["staircases"] = staircase_load.into_tiles(
+        ctx,
+        per_lod[0],
+        lines,
+        prints,
+        [shapely.LineString(st.xz) for st in step_list],
+        drawn_now.at,
+        ln.deck_height(lines, bh, dem),
+    )
     vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
     rep.counts["vineyards"] = int(vine.sum())
     # steep unbuilt ground inside building plots is an overgrown garden slope, no paving (pack/slopes.py)
-    prints = to_scene(bld.geometry.to_numpy())
     green = slopes.patches(ipr_scene, ipr["class_id"].to_numpy(), dem, prints)
     inp.slopes = Layer(green, np.full(len(green), CLASS_ID["garden"])) if len(green) else None
     rep.counts["overgrown_slopes"] = [len(green), round(float(shapely.area(green).sum()))]
@@ -277,6 +290,11 @@ def run(ctx: Context) -> StageReport:
         more = slopes.bushes(green, prints, drawn, shapely.points(arr[:, 0], arr[:, 1]))
         rep.counts["bushes_on_slopes"] = len(more)
         arr = np.concatenate([arr, more])
+        # no trunk stands where a body passes, no crown hangs into a lorry (pack/street_trees.py)
+        room, rep.counts["vehicle_room"] = vehicle_room.load(ctx, arr[:, :2])
+        keep_off = np.concatenate([street_trees.others(ctx, prints), steps_built.room])
+        arr, rep.counts["street_trees"] = street_trees.settle(arr, room, prints, keep_off)
+        np.save(out.parent / "trees.npy", arr)  # as they stand, for the fairs and film sets
         tx_, tz_ = (np.floor(arr[:, k] / TILE_SIZE).astype(int) for k in (0, 1))
         inp.trees = {}
         for key in set(zip(tx_.tolist(), tz_.tolist(), strict=True)):
@@ -365,6 +383,8 @@ def run(ctx: Context) -> StageReport:
         (step_list, pk.parapets),
         np.concatenate([t[:, :2] for t in inp.trees.values()]) if inp.trees else None,
         slabs,
+        lm_json["landmarks"],
+        steps_built,
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

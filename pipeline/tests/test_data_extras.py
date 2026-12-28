@@ -86,7 +86,9 @@ def test_footfall_and_deck_clearance_counters(area):
     _, c = _stage(area)
     f = c["sim_peds"]["footfall"]
     lo, hi = f["edge_density_min_max"]
-    assert f["records"] >= 15 and lo >= 1.0 and hi <= 4.0 and f["spot_multiplier_min_max"][0] >= 1.0
+    # (counted places hold as many as were counted: Charles Bridge some 55 times a street)
+    assert f["records"] >= 15 and lo >= 1.0 and hi <= 100.0 and f["spot_multiplier_min_max"][0] >= 1.0
+    assert area != "pilot" or hi > 10.0
     assert 0.0 <= f["edge_tourist_min_max"][0] <= f["edge_tourist_min_max"][1] <= 1.0
     d = c["deck_clearance"]
     assert d["clearance_max_step_at_land_end_m"] >= 0 and d["clearance_buildings"] >= 0

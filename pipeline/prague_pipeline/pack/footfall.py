@@ -13,6 +13,11 @@ street). A sight's multiplier is now at least SIGHT_MIN_MULT (the crowd at a sig
 look without a ticket, and it gathers in the opening hours), and every shopping mall or department store
 (OSM shop=mall / shop=department_store in 08_pois) is a hot spot of MALL_MULT (estimates).
 
+People counted (user 2026-12-28): the multipliers only compare the records with each other, so Charles
+Bridge with 2,748 people in a busy hour had some twenty on it. Near a record of people counted in a street,
+on a square or a bridge the walkways now hold as many as such a stream needs: count / (3600 s x WALK_M_S)
+people a metre (people_per_m), in the packed file as a multiplier of what its type has (WALKWAY_PER_M).
+
 The tourist share near a place averages the records' `tourist_share`, weighted by multiplier and fade, with
 a baseline of weight 1 and share `baseline` (estimates: BASELINE_TOURIST and TOURIST_BY_SPOT_KIND). All
 multipliers, radii and the baselines are estimates (docs/schemas.md, peds.bin).
@@ -39,7 +44,19 @@ BASELINE_TOURIST = 0.10  # share of pedestrians on an edge far from every record
 TOURIST_BY_SPOT_KIND = {1: 0.30, 2: 0.20, 3: 0.02, 4: 0.02, 5: 0.50, 6: 0.10, 7: 0.15, 8: 0.15, 9: 0.40}
 DEFAULT_SPOT_TOURIST = 0.10
 SAMPLE_M = 20.0
-DENSITY_UNIT = 32  # edge density u8 = multiplier x 32 (1.0 = 32, 255 = 7.97)
+# edge density u8 = 1 + STEPS_PER_DOUBLING x log2(multiplier): 1 = 1.0, 2.5 % a step, 255 = 500
+# (web: sim/data/peds.ts)
+STEPS_PER_DOUBLING = 28.0
+# people a metre of a walkway by its type in the busiest hour (web: sim/peds/spots.ts DENSITY)
+WALKWAY_PER_M = np.array([0, 0.02, 0.012, 0.08, 0.01, 0.006, 0.02, 0.003])
+WALK_M_S = 1.0  # strolling, with stops to look (estimate)
+COUNT_RADIUS_M = {"square": 90.0, "street": 110.0, "bridge": 330.0}
+SQUARE_WAYS = 2.0  # ... a square's stream is spread over so many walkways side by side (estimate)
+COUNTED_TYPES = (1, 3)  # sidewalks and pedestrian streets; on a bridge all its walkways
+
+
+def density_code(mult: np.ndarray) -> np.ndarray:
+    return np.clip(np.rint(1 + STEPS_PER_DOUBLING * np.log2(np.maximum(mult, 1.0))), 1, 255)
 
 
 @dataclass
@@ -51,6 +68,20 @@ class Hotspots:
     ids: list[str]
     hour_share: float
     reference: float  # median intensity (busy-hour pedestrians)
+    flow: np.ndarray  # people counted in a busy hour, nan where none were (sights, malls)
+    kinds: list[str]
+
+    def people_per_m(self, xz: np.ndarray, bridge: np.ndarray) -> np.ndarray:
+        """People on a metre of walkway at points near a count; `bridge`: which points are on one."""
+        out = np.zeros(len(xz))
+        for (x, z), f, kind in zip(self.xz, self.flow, self.kinds, strict=True):
+            if not np.isfinite(f):
+                continue
+            d = np.hypot(xz[:, 0] - x, xz[:, 1] - z)
+            per_m = f / (3600.0 * WALK_M_S) / (SQUARE_WAYS if kind == "square" else 1.0)
+            here = bridge if kind == "bridge" else ~bridge
+            out = np.maximum(out, per_m * np.exp(-((d / COUNT_RADIUS_M[kind]) ** 4)) * here)
+        return out
 
     def _fade(self, xz: np.ndarray) -> np.ndarray:
         if not len(self.mult) or not len(xz):
@@ -129,6 +160,8 @@ def build(records: list[dict]) -> Hotspots:
         [str(r["id"]) for r in recs],
         hs,
         ref,
+        np.where(sight, np.nan, inten),
+        [str(r["kind"]) for r in recs],
     )
 
 
@@ -148,11 +181,16 @@ def with_malls(hot: Hotspots, xz: np.ndarray) -> Hotspots:
         [*hot.ids, *(f"mall-{k}" for k in range(n))],
         hot.hour_share,
         hot.reference,
+        np.concatenate([hot.flow, np.full(n, np.nan)]),
+        [*hot.kinds, *["mall"] * n],
     )
 
 
-def edge_values(hot: Hotspots, polys: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
-    """Per edge (scene polylines): density multiplier and tourist share, length-averaged along the edge."""
+def edge_values(
+    hot: Hotspots, polys: list[np.ndarray], types: np.ndarray | None = None, bridge: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """Per edge (scene polylines): density multiplier and tourist share, length-averaged along the edge.
+    With the walkway types (and which are bridges) also the people counted."""
     dens, tour = np.ones(len(polys)), np.full(len(polys), BASELINE_TOURIST)
     if not len(hot.mult):
         return dens, tour
@@ -166,5 +204,11 @@ def edge_values(hot: Hotspots, polys: list[np.ndarray]) -> tuple[np.ndarray, np.
         owner.append(np.full(n, k))
     pts, owner = np.vstack(pts), np.concatenate(owner)
     m, ts = hot.multiplier(pts), hot.tourist(pts, BASELINE_TOURIST)
+    if types is not None:
+        on = np.zeros(len(polys), dtype=bool) if bridge is None else np.asarray(bridge, dtype=bool)
+        usual = WALKWAY_PER_M[types]
+        fits = np.where(on, usual > 0, np.isin(types, COUNTED_TYPES))
+        per_m = hot.people_per_m(pts, on[owner]) * fits[owner]
+        m = np.maximum(m, per_m / np.where(usual > 0, usual, 1.0)[owner])
     cnt = np.bincount(owner, minlength=len(polys))
     return np.bincount(owner, m, len(polys)) / cnt, np.bincount(owner, ts, len(polys)) / cnt

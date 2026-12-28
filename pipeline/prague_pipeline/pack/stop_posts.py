@@ -8,6 +8,7 @@ not left out in silence. Sizes are estimates; no operator's logo."""
 
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import dataclass
 
@@ -35,6 +36,7 @@ BODY_STEP_M = 1.5
 BUS_BODY = (6.0, 1.28)  # half length and width (web/src/sim/swept.ts)
 TRAM_BODY = (7.0, 1.25)
 BODY_ROOM_M = 0.3
+MANY = 40  # so many things put down later are looked at one by one before the tree is built anew
 WALK_M = 0.45  # the middle of a walkway stays free by this much on each side
 
 
@@ -45,29 +47,60 @@ def rect(x: float, z: float, a: float, ahead: tuple[float, float], half: float):
     return shapely.Polygon([(x + u * c - v * s, z + u * s + v * c) for u, v in pts])
 
 
+def rects(at: np.ndarray, half_long, half_wide) -> np.ndarray:
+    """Rectangles round the points (x, z, direction), all at once."""
+    at = np.asarray(at, dtype=float).reshape(-1, 3)
+    c, s = np.cos(at[:, 2])[:, None], np.sin(at[:, 2])[:, None]
+    long, wide = (
+        np.broadcast_to(np.asarray(h, dtype=float), len(at))[:, None] for h in (half_long, half_wide)
+    )
+    u, v = long * np.array([-1, 1, 1, -1]), wide * np.array([-1, -1, 1, 1])
+    ring = np.stack([at[:, :1] + u * c - v * s, at[:, 1:2] + u * s + v * c], axis=2)
+    return shapely.polygons(np.concatenate([ring, ring[:, :1]], axis=1))
+
+
 @dataclass
 class Blocked:
     """Areas nothing may stand on, by what they are."""
 
     geoms: np.ndarray
     kind: np.ndarray
+    more: tuple = ()  # (shape, kind) put down since: few, looked at one by one
 
     def __post_init__(self) -> None:
         self.tree = shapely.STRtree(self.geoms)
         shapely.prepare(self.geoms)
 
-    def near(self, p, r: float) -> np.ndarray:
-        return self.geoms[self.tree.query(p, predicate="dwithin", distance=r)]
+    def near(self, p, r: float) -> list:
+        fixed = self.geoms[self.tree.query(p, predicate="dwithin", distance=r)]
+        return [*fixed, *(g for g, _ in self.more if g.distance(p) <= r)]
+
+    def hits(self, shapes: np.ndarray) -> np.ndarray:
+        """Which of the shapes touch an area. (The areas are prepared: faster than the tree's own test.)"""
+        out = np.zeros(len(shapes), dtype=bool)
+        i, j = self.tree.query(shapes)
+        out[i[shapely.intersects(self.geoms[j], shapes[i])]] = True
+        for g, _ in self.more:
+            out |= shapely.intersects(g, shapes)
+        return out
+
+    def touches(self, shape) -> bool:
+        return bool(self.hits(np.array([shape], dtype=object))[0])
 
     def also(self, shapes: list, kind: str) -> Blocked:
         """These, and more."""
-        n = len(self.geoms) + len(shapes)
-        geoms = np.empty(n, dtype=object)
-        geoms[:] = [*self.geoms, *shapes]
-        return Blocked(geoms, np.concatenate([self.kind, np.full(len(shapes), kind, dtype=object)]))
+        if len(shapes) + len(self.more) <= MANY:
+            out = copy.copy(self)
+            out.more = (*self.more, *((g, kind) for g in shapes))
+            return out
+        extra = [*self.more, *((g, kind) for g in shapes)]
+        geoms, kinds = (np.empty(len(extra), dtype=object) for _ in range(2))
+        geoms[:], kinds[:] = [g for g, _ in extra], [k for _, k in extra]
+        return Blocked(np.concatenate([self.geoms, geoms]), np.concatenate([self.kind, kinds]))
 
     def why(self, shape) -> list[str]:
-        return sorted(set(self.kind[self.tree.query(shape, predicate="intersects")].tolist()))
+        fixed = self.kind[self.tree.query(shape, predicate="intersects")].tolist()
+        return sorted({*fixed, *(k for g, k in self.more if g.intersects(shape))})
 
 
 def bodies(line: np.ndarray, half: tuple[float, float], near: shapely.STRtree, reach: float) -> list:
@@ -132,7 +165,7 @@ def place_shelter(b: Blocked, p: np.ndarray, a: float, kerb: np.ndarray) -> tupl
             if (q - kerb) @ n > 0:  # on the other side of the way
                 continue
             r = rect(*q, out, (-depth / 2, depth / 2), length / 2)
-            if len(b.tree.query(r, predicate="intersects")):
+            if b.touches(r):
                 continue
             return float(q[0]), float(q[1]), out, length, depth
     return None
@@ -158,7 +191,7 @@ def place_stair(b: Blocked, p: np.ndarray, a: float, width: float) -> tuple | No
                 if c >= cost:
                     continue
                 q = p + off
-                if len(b.tree.query(stair_shape(*q, a + t, w), predicate="intersects")):
+                if b.touches(stair_shape(*q, a + t, w)):
                     continue
                 front = rect(*q, a + t, (-TOP_FREE_M, 0.0), w / 2 - 0.2)
                 if any(k not in ("walkway",) for k in b.why(front)):

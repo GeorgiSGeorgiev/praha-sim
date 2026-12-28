@@ -43,6 +43,7 @@ DEFAULT_WIDTH_M = {
 F_BRIDGE, F_TUNNEL, F_PRIORITY, F_RIGHT, F_LEFT, F_SIGNALS = 1, 2, 4, 8, 16, 32
 ROAD_MIN_CLASS = 3  # classes 1-2 (motorway, trunk) have no sidewalk; tunnels none
 LIVING_CLASS = 8
+RAIL_M = 0.45  # people on stairs keep this far off their sides
 SIDE_PAD_M = 1.0  # sidewalk line: half the carriageway + this
 SIDE_MAX_M = 25.0
 SAMPLE_M = 10.0
@@ -142,15 +143,26 @@ def build(
     walls: list[np.ndarray] | None = None,
     gates: np.ndarray | None = None,
     stairs: list[dict] | None = None,
+    seats: np.ndarray | None = None,
+    widths: dict[str, float] | None = None,
+    sights: np.ndarray | None = None,
 ) -> tuple[bytes, dict]:
     """`walls`: terrain step polylines (scene xz, pack/steps.py); `gates`: (n, 3) wall gate x, z, width;
-    `stairs`: the ways down into the metro (pack/stops_load.py)."""
+    `stairs`: the ways down into the metro (pack/stops_load.py); `seats`: the benches;
+    `widths`: how wide each staircase is drawn (m, by its OSM id);
+    `sights`: the statues people stop at on a bridge."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = read_layer(
         gpkg,
         "ways",
-        columns=["highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel", "crossing_kind"],
+        columns=[
+            *("osm_id", "highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel"),
+            "crossing_kind",
+        ],
     )
+    own = ways["osm_id"].map(widths or {}).astype(float)
+    ways["width_m"] = (own - 2 * RAIL_M).clip(lower=0.6).fillna(ways["width_m"])  # (between the rails)
+    ways["width_estimate"] = ways["width_estimate"].fillna(True).astype(bool) & own.isna()
     water = pr.load_water(ctx)
     ways = ways[~loose_ways(ways, to_scene(ways.geometry.to_numpy()), water)]  # nobody walks into the river
     ways = ways[~ways["drivable"].astype(bool) & ways["highway"].isin(list(WAY_TYPE))]
@@ -341,7 +353,7 @@ def build(
     cum = np.concatenate([[0.0], np.cumsum(seg_len)])
     length_m = cum[vert_start[1:] - 1] - cum[vert_start[:-1]]
 
-    spots = collect(ctx)
+    spots = collect(ctx, seats, sights)
     lines = np.empty(len(out_polys), dtype=object)
     lines[:] = [shapely.linestrings(p) for p in out_polys]
     sp = down.add_spots(snap(spots, lines), pieces_kept)
@@ -353,8 +365,8 @@ def build(
     spot_tourist = hot.tourist(
         sp.xz, np.array([ff.TOURIST_BY_SPOT_KIND.get(int(k), ff.DEFAULT_SPOT_TOURIST) for k in sp.kind])
     )
-    edge_mult, edge_tourist = ff.edge_values(hot, out_polys)
-    density_u8 = np.clip(np.rint(edge_mult * ff.DENSITY_UNIT), 1, 255)
+    edge_mult, edge_tourist = ff.edge_values(hot, out_polys, types_a, bridge_a)
+    density_u8 = ff.density_code(edge_mult)
     blob = encode(
         np.rint(node_m * 100).astype(np.int32),
         boundary.astype(np.uint8),
@@ -407,6 +419,9 @@ def build(
             "hour_share": round(hot.hour_share, 4),
             "reference_busy_hour": round(hot.reference),
             "record_multipliers": {i: round(float(m), 2) for i, m in zip(hot.ids, hot.mult, strict=True)},
+            "people_at_the_counts": round(
+                float((edge_mult * ff.WALKWAY_PER_M[types_a] * length_m)[edge_mult > 5].sum())
+            ),
             "edges_density_over_1": int((edge_mult > 1.05).sum()),
             "edge_density_min_max": [round(float(edge_mult.min()), 2), round(float(edge_mult.max()), 2)],
             "edges_tourist_over_baseline": int((edge_tourist > ff.BASELINE_TOURIST + 0.02).sum()),

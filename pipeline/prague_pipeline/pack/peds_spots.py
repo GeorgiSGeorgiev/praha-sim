@@ -35,6 +35,8 @@ PARK_MIN_M2 = 2000.0
 PARK_M2_PER_SPOT = 8000.0
 PARK_MAX_SPOTS = 6
 SNAP_M = 60.0
+STATUE_WEIGHT = 60
+BENCH_WEIGHT = 10
 SEED = 20261202
 
 
@@ -88,7 +90,8 @@ def mall_points(ctx: Context) -> np.ndarray:
     return np.column_stack([sx, sz]).reshape(-1, 2)
 
 
-def collect(ctx: Context) -> Spots:
+def collect(ctx: Context, benches: np.ndarray | None = None, sights: np.ndarray | None = None) -> Spots:
+    """`benches`: (n, 2) scene points of the benches as they stand (pack/furniture.py)."""
     xs, kinds, weights = [], [], []
 
     def add(xy: np.ndarray, kind: np.ndarray | int, weight: np.ndarray) -> None:
@@ -124,6 +127,10 @@ def collect(ctx: Context) -> Spots:
     if lm:
         sc = np.array([wgs84_to_scene(float(q["lon"]), float(q["lat"])) for q in lm])
         add(sc, SIGHT, np.full(len(sc), LANDMARK_WEIGHT, dtype=np.uint8))
+    if sights is not None and len(sights):  # the statues of a bridge: one stops there, looks, takes a picture
+        add(sights, SIGHT, np.full(len(sights), STATUE_WEIGHT, dtype=np.uint8))
+    if benches is not None:
+        add(benches, BENCH, np.full(len(benches), BENCH_WEIGHT, dtype=np.uint8))
     if not xs:
         return Spots(np.zeros((0, 2)), np.zeros(0, np.uint8), np.zeros(0, np.uint8))
     return Spots(np.vstack(xs), np.concatenate(kinds), np.concatenate(weights))

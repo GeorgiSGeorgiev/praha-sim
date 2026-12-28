@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 import shapely
 from helpers import area_params
-from test_data_ground import _ground, _lines
+from test_data_ground import _ground, _lines, on_stairs
 
 from prague_pipeline.areas import TILE_SIZE
 from prague_pipeline.pack.frame import QSCALE, box_origin
@@ -158,6 +158,8 @@ def _is_ramp(g, cls: int, flags: int, xz) -> bool:
     line goes on under it. A bridge has none."""
     if flags & FLAG_DRIVABLE:
         return False
+    if on_stairs(g, cls, xz):
+        return True
     if not hasattr(g, "paths_on_ground"):
         by: dict = {}
         for key, s in g.sections.items():

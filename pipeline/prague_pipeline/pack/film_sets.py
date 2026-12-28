@@ -85,6 +85,8 @@ EQUIPMENT = [
     ("van", 1, 20.0, 60.0),
     ("truck", 1, 24.0, 75.0),
 ]
+# The crew's things stand no farther outside the barriers than this (m).
+BEYOND_M = 5.0
 # A place with a better score than this is taken at once.
 SEEN_WELL = -1.0
 CHASE_ORDER = ["Dvořákovo nábřeží", "17. listopadu", "Široká", "Dušní"]
@@ -191,7 +193,7 @@ def one(
     acts = [
         {"card": who.get(q["role"], -1), "look": q["look"], "steps": q["steps"]}
         | ({"gone": 1} if q["gone"] else {})
-        | {k: q[k] for k in ("items", "inside") if q.get(k)}
+        | {k: q[k] for k in ("items", "inside", "then") if q.get(k)}
         for q in scene["acts"]
     ]
     lost = [q["role"] for q in scene["acts"] if q["role"] and q["role"] not in who]
@@ -223,6 +225,10 @@ def one(
     # (all of it closed: what the camera sees of the street too, and a guard at every way in)
     closed = cordon.ring(g, ground, main, mid, p.shut_deck)
     ways_in = cordon.ways_in(g, ways, closed, p.deck is not None)
+    # (where a house or the water cuts the ring short, what the crew left beyond it is not there)
+    near = [closed.distance(shapely.Point(t[1:3])) <= BEYOND_M or t[0] == "safeboat" for t in things]
+    things = [t for t, ok in zip(things, near, strict=True) if ok]
+    folk = [f for f in folk if closed.distance(shapely.Point(f[:2])) <= BEYOND_M]
     edge = _ring(p, closed)
     rows_in = shapely.union_all([_row(q) for q in ways_in]) if ways_in else shapely.Point()
     edge = [q for q in edge if rows_in.distance(shapely.Point(q[:2])) > 1.3]

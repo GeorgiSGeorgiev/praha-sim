@@ -35,8 +35,7 @@ SCENES = {
         "len": 14,
         "needs": DAY,
         "view": (6.0, -1.6, 1.5, -4.0, 1.3, 2.4),
-        # the street there is a stair of wide low steps; the crew's rail runs down it on posts
-        "stairs": [(-10.5, 0.0, 0, 18.75, 4.6, 0.75)],
+        # the street there is a stair (pack/staircases.py); the crew's rail runs down it on posts
         "rails": [(-8.9, 1.7, 0.6, 1.7, RAIL)],
         "things": [
             ("camera", 6.6, 1.6, 184),

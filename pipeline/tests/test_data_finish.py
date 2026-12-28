@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 import shapely
 from helpers import area_params
-from test_data_ground import _ground, _lines
+from test_data_ground import _ground, _lines, on_stairs
 from test_data_shape import _decks, _is_ramp, _own, _report
 from test_data_walls import WALL_MIN_M, _along, _planned
 
@@ -152,8 +152,10 @@ def test_no_hole_between_wall_pieces(area):
         pytest.skip(f"no walls in {area}")
     crossing = []
     for key, s in g.sections.items():
-        for kind, _cls, flags, pts in _lines(s, key):
-            if kind in (0, 1) and not flags & (FLAG_BRIDGE | FLAG_UNDERPASS) and len(pts) >= 2:
+        for kind, cls, flags, pts in _lines(s, key):
+            if kind not in (0, 1) or len(pts) < 2:
+                continue
+            if not flags & (FLAG_BRIDGE | FLAG_UNDERPASS) or (kind == 0 and on_stairs(g, cls, pts)):
                 crossing.append(shapely.LineString(pts))
     across = shapely.STRtree(np.asarray(crossing, dtype=object))
     geoms = [shapely.LineString(a[:, :2]) for a in planned]

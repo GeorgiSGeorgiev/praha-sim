@@ -5,7 +5,7 @@ Night and fog, lamps and machines of 1996. Research: docs/film-shoots.md B, data
 
 from __future__ import annotations
 
-from .kit import BLACK, DROP, DUCK, FALL, HANDS, POINT, RED, RUN, STAND, WALK, a, crowd, lit, still
+from .kit import BLACK, DROP, DUCK, FALL, FIGHT, HANDS, POINT, RED, RUN, STAND, WALK, a, crowd, lit, still
 
 FILM = "film-mission-impossible-1996"
 BLUE, WARM, FIRE, PALE = 0x5A86E0, 0xFFB860, 0xFF7A28, 0xCFE0FF
@@ -127,9 +127,13 @@ SCENES = {
               (0, 6.2, -5.0, 90, STAND), (5.5, 6.2, -5.0, None, RUN), (7.5, 5.0, 0.0, 90, DUCK),
               (13, 5.0, 0.0, 180, STAND), (15.5, 5.0, 0.0, None, RUN), (19.5, 7.6, -8.6, None, STAND)),
             a("Sarah Davies", "sarah",
-              (0, 4.4, -4.2, 90, STAND), (1, 4.4, -4.2, None, WALK), (4.4, 4.3, 0.2, 200, HANDS), (5.6, 4.3, 0.2, 200, FALL)),
-            a(None, "suit", (0, 2.6, 0.2, 0, STAND), (3.2, 2.6, 0.2, 0, FALL)),
+              (0, 4.4, -4.2, 90, STAND), (1, 4.4, -4.2, None, WALK), (4.6, 4.3, 0.2, 200, HANDS)),
+            a(None, "suit", (0, 2.6, 0.2, 180, STAND), (2.2, 2.6, 0.2, 180, STAND)),
+            # out of the fog: he runs at the one by the gate, then at her, and is gone again
+            a(None, "darkcoat", (0, 1.0, -6.2, 90, STAND), (1.0, 1.0, -6.2, None, RUN), (2.6, 1.6, 0.1, 0, FIGHT),
+              (4.2, 1.9, -0.5, None, RUN), (5.0, 3.2, -0.3, 0, FIGHT), (6.6, 3.2, -0.6, None, RUN), (8.4, 1.0, -6.2, None, STAND)),
         ],
+        "fights": [(3.1, 3, 2, "body", "drops"), (5.5, 3, 1, "body", "drops")],
         "cues": [],
         "lights": [
             *lamps((9.4, 1.0)),

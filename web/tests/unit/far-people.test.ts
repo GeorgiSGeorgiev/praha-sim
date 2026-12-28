@@ -6,7 +6,7 @@ import { HIGH, FarPeople } from '../../src/render/agents/far-people';
 
 describe('agents far away', () => {
   it('every level of detail takes the lights of the scene', () => {
-    const layer = new AgentLayer(8, { draw: 1000, modelDist: 320 });
+    const layer = new AgentLayer(8, { draw: 1000, modelDist: 320, vehicleDist: 320 });
     // (drops of water have no level of detail)
     for (const o of layer.objects()) {
       if (o.name === 'sweeper-spray') continue;

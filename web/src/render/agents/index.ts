@@ -148,6 +148,7 @@ export class Agents {
       this.layer = new AgentLayer(sim.capacity, {
         draw: this.tier.agentDistance,
         modelDist: this.tier.agentModelDistance,
+        vehicleDist: this.tier.vehicleModelDistance,
       });
       this.layer.xray = this.xray;
       if (this.sky) this.layer.umbrellas.setWeather(this.sky);

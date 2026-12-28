@@ -2,7 +2,7 @@
 // ranges, render/fade.ts noise), so nothing pops:
 // - near: detailed models (Prague cars, PID buses and trams, metro, trains; people with clothes,
 //   hair and accessories);
-// - far vehicles: simple boxes in their colours (cabin, window band), out to the draw distance;
+// - far cars, vans and lorries: a simpler shape of the same lines (shapes.ts), out to the draw distance;
 // - far people: points in the outline of a figure (far-people.ts).
 // Underground agents (metro, tunnels) are drawn only in the x-ray view, as see-through ghosts.
 import * as THREE from 'three';
@@ -88,7 +88,7 @@ const DIP_MAX_M = 2.5;
  * view and a shadow cast into it by a low sun (a 3.5 m truck at 5° throws one ~40 m long).
  */
 const CULL_MARGIN_M = 45;
-import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
+import { boxShape, farCarShape, farLorryShape, farVanShape } from './shapes';
 import { detailBatches, type DetailKey } from './detail-batches';
 import { ACC_DOG, ACC_GUITAR, ACC_PRAM } from './person-shape';
 import { A_BUSKER, A_CYCLIST, A_DRUNK, A_MOTO, pedLook, A_JOGGER, A_POLICE } from './ped-look';
@@ -137,25 +137,25 @@ const PAINTED = (() => {
 export interface AgentLayerOptions {
   /** Agents dissolve out towards this camera distance (m). */
   draw: number;
-  /** People: models nearer than this, sprites beyond (m). Vehicles: detailed models nearer than
-   * DETAIL_SHARE of it, boxes beyond. */
+  /** People: models nearer than this, sprites beyond (m). */
   modelDist: number;
+  /** Vehicles: their own shapes nearer than this, boxes beyond (m). */
+  vehicleDist: number;
 }
 
-/** Detailed vehicles nearer than this share of the model distance. */
-const DETAIL_SHARE = 0.6;
-const DETAIL_BAND = 25;
+/** Over this share of the distance to either side one dissolves into the other. */
+const DETAIL_BAND = 0.13;
 
 export class AgentLayer {
-  /** Far boxes: vans, trucks, the ferry. */
+  /** Boxes, for what has no model. */
   readonly models: ModelBatch;
   readonly ladders: LadderMotion;
-  /** Far boxes of transit vehicles, in their liveries (the bands of the near models). */
-  readonly transit: ModelBatch;
-  /** Per kind: livery bits of the far transit box (0 = a plain far box). */
-  private readonly farLivery = transitLiveries();
-  /** Far boxes: cars and taxis (body and cabin). */
+  /** Far shapes of what is numerous: cars, vans, lorries. Everything else keeps its own model all the way out. */
   readonly cars: ModelBatch;
+  readonly vans: ModelBatch;
+  readonly lorries: ModelBatch;
+  /** Per kind: its far shape, or null. */
+  private readonly kindFar: (ModelBatch | null)[] = [];
   /** Near detailed vehicles, one batch per model. */
   readonly detail: Record<DetailKey, ModelBatch>;
   private readonly detailList: ModelBatch[];
@@ -195,8 +195,18 @@ export class AgentLayer {
     this.ladders = new LadderMotion();
     this.ease = new StepEase(capacity);
     this.gait = new Gait(capacity);
-    this.cars = new ModelBatch(capacity, 'agents-cars', carBoxShape());
-    this.transit = new ModelBatch(Math.min(capacity, 4096), 'agents-transit', transitBoxShape());
+    this.cars = new ModelBatch(capacity, 'agents-cars', farCarShape());
+    this.vans = new ModelBatch(capacity, 'agents-vans', farVanShape());
+    this.lorries = new ModelBatch(Math.min(capacity, 4096), 'agents-lorries', farLorryShape());
+    for (let k = 0; k < 256; k++)
+      this.kindFar[k] =
+        isCarKind(k) || k === KIND.taxi || k === KIND.police
+          ? this.cars
+          : k === KIND.van || k === KIND.ambulance
+            ? this.vans
+            : k === KIND.truck || k === KIND.truck18 || k === KIND.truck35
+              ? this.lorries
+              : null;
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
     const ped = KIND_LOOK[KIND.ped]!;
     this.peds = new PeopleBatch(capacity, 'agents-peds', ped);
@@ -225,7 +235,8 @@ export class AgentLayer {
   objects(): THREE.Object3D[] {
     return [
       this.models.mesh,
-      this.transit.mesh,
+      this.vans.mesh,
+      this.lorries.mesh,
       this.cars.mesh,
       ...this.peds.meshes,
       ...this.companions.list.map((b) => b.mesh),
@@ -262,7 +273,8 @@ export class AgentLayer {
     const scale = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     this.farPeople.begin(scale);
     this.models.n = 0;
-    this.transit.n = 0;
+    this.vans.n = 0;
+    this.lorries.n = 0;
     this.cars.n = 0;
     this.under.n = 0;
     this.peds.clear();
@@ -281,8 +293,8 @@ export class AgentLayer {
     const cx = camera.position.x;
     const cy = camera.position.y;
     const cz = camera.position.z;
-    const { draw, modelDist } = this.opts;
-    const detailDist = modelDist * DETAIL_SHARE;
+    const { draw, modelDist, vehicleDist: detailDist } = this.opts;
+    const band = detailDist * DETAIL_BAND;
     const P = this.ped;
     const cull = this.cull;
     cull.set(camera);
@@ -422,15 +434,16 @@ export class AgentLayer {
         }
         continue;
       }
-      // vehicles: detailed near, boxes out to the draw distance (no sprites)
-      // cars and the cabs of lorries in common paint colours; far boxes of lorries in their body colour
+      // vehicles: detailed near, simpler shapes of the numerous ones out to the draw distance (no sprites)
+      // cars and the cabs of lorries in common paint colours; far lorries in their body colour
       const paint = PAINTED[k] === 1;
       const colors = paint ? CAR_COLORS : this.colors;
       const parked = (fl & FLAG_PARKED) !== 0;
       // a car left in a flood: mud-coloured (FLAG_DAMAGED, only with FLAG_PARKED)
       const ci = paint ? (parked && fl & FLAG_DAMAGED ? MUD : id & 7) : k;
       const det = this.kindDetail[k];
-      const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
+      const far = this.kindFar[k]!;
+      const fd = det ? (far || isSignalKind(k) ? f * modelShare(d, detailDist, band) : f) : 0;
       // a parked car's lamps are off, whoever is on the road has them on
       // (the blink bits mean something else on a parked car)
       // (on a ladder truck at work the blink bits are its ladder's motion: ladder.ts)
@@ -447,14 +460,13 @@ export class AgentLayer {
         if (k === KIND.sweeper) this.brushes.put(s, id, look, x, y, z, h, fd);
       }
       if (f - fd > 0.001 && !isSignalKind(k)) {
-        const liv = this.farLivery[k]!;
-        if (liv) this.transit.push(look, x, y, z, h, colors, ci, fd, f, liv);
-        else if (isCarKind(k) || k === KIND.taxi) this.cars.push(look, x, y, z, h, colors, ci, fd, f, lit);
-        else this.models.push(look, x, y, z, h, this.colors, k, fd, f, lit);
+        if (far === this.cars) far.push(look, x, y, z, h, colors, ci, fd, f, lit);
+        else (far ?? this.models).push(look, x, y, z, h, this.colors, k, fd, f, lit);
       }
     }
     this.models.commit();
-    this.transit.commit();
+    this.vans.commit();
+    this.lorries.commit();
     this.cars.commit();
     this.under.commit();
     this.peds.commit();
@@ -471,7 +483,8 @@ export class AgentLayer {
     this.farPeople.commit();
     this.drawn =
       this.models.n +
-      this.transit.n +
+      this.vans.n +
+      this.lorries.n +
       this.cars.n +
       this.under.n +
       this.peds.n +
@@ -497,7 +510,8 @@ export class AgentLayer {
 
   dispose(): void {
     this.models.dispose();
-    this.transit.dispose();
+    this.vans.dispose();
+    this.lorries.dispose();
     this.cars.dispose();
     this.under.dispose();
     this.peds.dispose();

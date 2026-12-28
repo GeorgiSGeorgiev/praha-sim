@@ -1,0 +1,35 @@
+# Who of the credited people of film_sets.*.yaml and film_scenes.*.yaml is a woman and who a man, as Wikidata has it
+# (sex or gender, P21; asked on 2026-12-28): the entry of that very person, or, where only namesakes have one, all of
+# them the same. Only for the plain figure on the set: no likeness of anybody. Who is not in Wikidata is not listed, nor
+# guessed from a name: such a figure shows neither.
+- id: film-people
+  name: { cs: "Lidé od filmu", en: "People of the films" }
+  verified: 2026-12-28
+  sources:
+    - { url: "https://query.wikidata.org/", title: "Wikidata: sex or gender (P21), CC0", accessed: 2026-12-28 }
+  women:
+    [
+    "Ana de Armas", "Anjelica Huston", "Anne Parillaud", "Asia Argento", "Barbara Broccoli",
+    "Catalina Sandino Moreno", "Caterina Murino", "Emmanuelle Béart", "Eva Green", "Franka Potente",
+    "Hunter Schafer", "Judi Dench", "Julia Stiles", "Karena Evans", "Kristin Scott Thomas", "Lindy Hemming",
+    "Marcela Said", "Marie Anna Krušinová", "Michelle Yeoh", "Paula Wagner", "Penny Rose",
+    "Sanja Milkovic Hays", "Sheila Atim", "Silka Luisa", "Tina Kalivas", "Ula Pontikos", "Vanessa Redgrave",
+    "Veronika Lencová",
+    ]
+  men:
+    [
+    "Adewale Akinnuoye-Agbaje", "Alexander Witt", "Ariel Kleiman", "Basil Iwanyk", "Ben Cook", "Brian Cox",
+    "Brian De Palma", "Chad Stahelski", "Chris Cooper", "Clive Owen", "Damián García", "Dan Weil",
+    "Daniel Craig", "Daniel Rigby", "Danny Trejo", "Dean Semler", "Dimitri Abold", "Doug Liman",
+    "Gabriel Byrne", "Gabriel Mann", "Gary Powell", "Gavin Bocquet", "Giancarlo Giannini", "Greg Powell",
+    "Gunther von Hagens", "Harry O'Connor", "Henry Czerny", "Ian Lowe", "Ian McShane", "Jackson Spidell",
+    "Jakub Dvořák", "Jan Adler", "Jan Hák", "Jan Menšík", "Jaroslav Kučera", "Jean Reno", "Jeffrey Wright",
+    "Jiří Karásek", "Johnny Harris", "Jon Voight", "Jonathan van Tulleken", "Keanu Reeves", "Lance Reddick",
+    "Len Wiseman", "Lewis Gribben", "Mads Mikkelsen", "Malcolm Sinclair", "Martin Campbell", "Martin Hub",
+    "Martin Vačkář", "Marton Csokas", "Matt Damon", "Michael G. Wilson", "Michael Roof", "Michal Novotný",
+    "Neal H. Moritz", "Nick Powell", "Norman Reedus", "Norman Reynolds", "Oldřich Mach", "Oliver Wood",
+    "Patrick Crowley", "Pavel Cajzl", "Peter Lamont", "Petr Jákl", "Phil Méheux", "Pierre-Yves Gayraud",
+    "Rawdon Hayne", "Richard N. Gladstein", "Richy Müller", "Rob Cohen", "Rob Hardy", "Romain Lacourbas",
+    "Samuel L. Jackson", "Simon Abkarian", "Stephen H. Burum", "Tobias Menzies", "Tom Burke", "Tom Cruise",
+    "Viktor Prášil", "Viktor Červenka", "Vin Diesel", "Ving Rhames", "William Hope",
+    ]

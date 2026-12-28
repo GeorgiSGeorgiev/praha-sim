@@ -446,3 +446,21 @@
   verified: 2026-12-24
   confidence: medium
   estimate: false
+
+# ---------------- The clocks of the towers ----------------
+
+- id: sound-tower-clocks
+  kind: bell_ringing
+  name: { cs: "Odbíjení hodin na věžích", en: "Tower clocks striking the hour" }
+  churches: [st-ignatius, st-stephen, st-thomas-mala-strana, st-peter-na-porici, st-procopius-zizkov, st-wenceslas-smichov]
+  schedule:
+    - { days: daily, hourly: "7 to 20 but for 12 and 18", what: "each hour one or two of the six strike it, by turns, on their deepest bell; the towers of Žižkov and Smíchov also ring at noon", estimate: true, reason: "Wanted by the user on 2026-12-28: churches strike all over the city every hour, but the game's day takes 24 minutes. Which tower strikes when, and the notes, are our choice." }
+  summary:
+    en: "All over the city towers count the hours. In the game only one or two do so each hour, because its day passes in minutes."
+    cs: "Po celém městě odbíjejí věže hodiny. Ve hře odbíjí každou hodinu jen jedna nebo dvě, protože její den trvá pár minut."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktuality/praha-v-rytmu-zvonu-objevte-kouzlo-jejich-starobyl", title: "Kudy z nudy: Prague's bell towers", accessed: 2026-12-24 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: true
+  note: "Places of the churches: landmark_models. Not checked which of the six has a working clock with a striking bell."

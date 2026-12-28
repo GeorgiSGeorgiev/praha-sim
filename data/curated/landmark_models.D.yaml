@@ -174,9 +174,9 @@
       pediment: { width_m: { value: 8, estimate: true }, height_m: { value: 3, estimate: true }, shape: triangle }
     - name: "entrance portico"
       type: portico
-      lat: 50.07550
-      lon: 14.42064
-      faces_deg: { value: 275, estimate: true }
+      lat: 50.0754965  # its back at the middle of the west front's wall (the building's own outline)
+      lon: 14.4207267
+      faces_deg: { value: 279, measured: osm }
       width_m: { value: 9, estimate: true }
       depth_m: { value: 3, estimate: true }
       columns: { value: 4, estimate: true }

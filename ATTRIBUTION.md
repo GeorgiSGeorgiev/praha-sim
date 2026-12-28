@@ -11,7 +11,7 @@ Required credits for the data, media and code used by Praha Sim. The same list a
 | ČSÚ (Czech Statistical Office): Census 2021, population statistics | population by settlement unit and district, demographics, guest statistics. In use since M1: **SLDB 2021 open data** `sldb2021_obyv_byt_cob_zsj` (usual residents per ZSJ) and `sldb2021_pohlavi` (per městská část) | CC BY 4.0 | Credit "ČSÚ, SLDB 2021, CC BY 4.0, upraveno" (modified: ZSJ totals are distributed to buildings in proportion to flats, so per-building numbers are our estimate, not official statistics). Do not imply endorsement; link the terms: https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu |
 | PID / ROPID: open data | GTFS timetables (all PID lines) | CC BY 4.0 | Credit "PID / ROPID", note changes (changed: cut to the pilot area, deduplicated into patterns and timing profiles). https://pid.cz/o-systemu/opendata/. Contact for systematic use: opendata@pid.cz |
 | Golemio (Prague data platform), optional live mode only | real-time vehicle positions, parking occupancy | per Golemio API terms | Used only with each player's own API key; not redistributed |
-| Wikidata | building dates, styles, identifiers | CC0 1.0 | No credit required; given anyway |
+| Wikidata | building dates, styles, identifiers; since 2026-12-28 also which film people are women and which men | CC0 1.0 | No credit required; given anyway |
 | TSK Praha, ŘSD, Magistrát hl. m. Prahy, ČHMÚ, city districts | facts and figures cited in curated records (traffic counts, construction projects, rules, air quality) | facts, cited by source | Each record in `data/curated/` lists its source URLs |
 
 ## Media

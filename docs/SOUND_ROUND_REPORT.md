@@ -12,7 +12,8 @@ Run with the data of the live site, at eye level, in nine places by day, at nigh
   above the sea, some 190 m under the listener. A tram 3 m away reached the ear at 0.02 instead of 0.3. Now right for trams, cars, buses, sirens, buskers and steps; a test checks it.
 - **Murmur of people:** came from one point in the middle of them, four times too soft on a wide square. Now each person counts by their distance, from 8 people on.
 - **Tram bells and air brakes** came one after another at busy places once they could be heard. Now at most one bell in 20 s and one hiss in 9 s.
-- **Cost of a look** (ten a second): 0.3 to 0.7 ms at a steady picture rate, 1 to 2 ms on the slow graphics chip in the busiest places (limit 1 ms: a small miss there).
+- **Cost of a look** (ten a second; limit 1 ms) is **missed in busy places**: half of the looks take under 0.6 to 1.9 ms by place, 2.4 ms at a busy tram stop on the live site.
+  Measured without a window, on the slow graphics chip.
 
 ## After the user's notes (2026-12-27, second round)
 | Note | What was wrong, by measurement | Now |
@@ -130,6 +131,7 @@ Only the four rows marked * are a fair test. In the other rows the clip in the g
 - [x] Every sound on the listening pages is judged good by the user (2026-12-28).
 - [ ] **Charles Bridge has too few people** (5 to 7 within 55 m on a June afternoon), so its murmur is seldom heard. The count of 2,748 people an hour is in `footfall.yaml`, but
   `pack/footfall.py` divides each count by the median of the busiest places, which makes the bridge a side street. A matter of the crowds, not of the sound.
+- [ ] The cost of a look is over its limit in busy places (up to 2.4 ms instead of 1).
 - [ ] No sound in metro stations: there is no view inside one.
 - [ ] The warning tone is heard only where the timetable has a wait (often only at the ends of lines); at a stop without one the tram leaves at once.
 - [ ] No hail: the weather has none.

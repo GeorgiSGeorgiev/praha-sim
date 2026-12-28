@@ -1,6 +1,7 @@
 // Shared state every simulation system sees, and the system contract (sim-system skill).
 import { Rng } from '../core/rng';
 import { AgentPool } from './agents';
+import { RegionSource } from './region/source';
 import { Closures } from './closures';
 import { Calls } from './emergency/calls';
 import { KeepClear } from './emergency/keep-clear';
@@ -70,6 +71,8 @@ export interface SimWorld {
   netRev: number;
   readonly budget: SimBudget;
   readonly data: SimDataUrls;
+  /** Streets and footways of the region held (region/source.ts). */
+  readonly source: RegionSource;
   /** Ticks since start. */
   tick: number;
   /** Game clock, epoch ms (follows the main thread's clock; transit is locked to it). */
@@ -93,6 +96,10 @@ export interface SimSystem {
   /** No allocations and no closures in loops. */
   tick(world: SimWorld, dt: number): void;
   onCommand?(world: SimWorld, cmd: MainToSim): void;
+  /** Everything it works out once, little by little, is there (region/grow.ts). */
+  laidOut?(world: SimWorld): boolean;
+  /** The region is about to grow: called before its tables change; what it returns is called after. */
+  regrow?(world: SimWorld): () => void;
   stats?(): Record<string, number>;
   /** Plain-data answer to a `query` naming this system (tests, tools). */
   query?(world: SimWorld): unknown;
@@ -126,6 +133,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     netRev: 0,
     budget,
     data,
+    source: new RegionSource(data),
     tick: 0,
     time: 0,
     look: null,

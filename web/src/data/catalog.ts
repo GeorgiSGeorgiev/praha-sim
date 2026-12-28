@@ -54,6 +54,8 @@ export interface DataIndex {
     transitNames?: string;
     passages?: string;
   };
+  /** What the simulation loads by district (sim/region/): the size of a square (m), its file, and which there are. */
+  squares?: { size: number; path: string; bytes: Record<string, number> };
   attribution: string[];
   content: string;
 }

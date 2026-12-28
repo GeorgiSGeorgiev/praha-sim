@@ -10,7 +10,7 @@ import { parseTile, qToLocal, type Tile, TILE } from '../../src/data/tile';
 import { heightAt, terrainGrid, type TerrainGrid } from '../../src/render/worker/terrain-mesh';
 import { addStepCuts } from '../../src/render/worker/terrain-steps';
 import { SimCore } from '../../src/sim/core';
-import { PROTOCOL_VERSION } from '../../src/sim/protocol';
+import { PROTOCOL_VERSION, type SimDataUrls } from '../../src/sim/protocol';
 import { createSystems } from '../../src/sim/registry';
 import type { SimWorld } from '../../src/sim/world';
 
@@ -28,6 +28,21 @@ export function pilotBytes(rel: string): ArrayBuffer {
 let idx: DataIndex | null = null;
 export const pilotIndex = (): DataIndex =>
   (idx ??= JSON.parse(readFileSync(`${DIR}/index.json`, 'utf8')) as DataIndex);
+
+/** Lets `fetch` read the pilot data; the result puts the real one back. */
+export function pilotFetch(): () => void {
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (u: string) =>
+    new Response(pilotBytes(String(u).slice(BASE.length)))) as typeof fetch;
+  return () => void (globalThis.fetch = real);
+}
+
+/** The simulation's files as the app names them, with the squares. */
+export function pilotUrls(): SimDataUrls {
+  const i = pilotIndex();
+  const g = Object.entries(i.globals).map(([k, v]) => [k, BASE + v]);
+  return { ...Object.fromEntries(g), squares: BASE + i.squares!.path, area: i.bounds } as SimDataUrls;
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the tests read the systems' private state */
 /** The simulation on the pilot data; the systems are typed loosely. */
@@ -159,7 +174,16 @@ export function pilotBuilding(x: number, z: number): boolean {
   if (!t) return false;
   let hit = false;
   const b = t.tile.buildings;
-  inRings(x - t.x, z - t.z, b.xz, b.rings, b.ringVerts, (i, on) => (hit ||= on && b.wallBottom[i] === 0));
+  // (the bottom of the walls is stored in cm over the tile's base)
+  const low = heightAt(t.grid, x - t.x, z - t.z) + 2;
+  inRings(
+    x - t.x,
+    z - t.z,
+    b.xz,
+    b.rings,
+    b.ringVerts,
+    (i, on) => (hit ||= on && b.wallBottom[i]! / 100 < low),
+  );
   return hit;
 }
 

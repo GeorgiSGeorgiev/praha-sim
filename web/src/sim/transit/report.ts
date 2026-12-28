@@ -149,7 +149,7 @@ export abstract class TransitReport extends TransitPlace {
     const shape = d.patShape[pat]!;
     const end = d.patDist[b]!;
     const [x, y, z] = [0, 1, 2].map((q) => w.agents.pos[slot * 4 + q]!);
-    const way = [x!, y!, z!];
+    const way = [x!, y! || 0, z!]; // (NaN: on the ground)
     for (let at = s + 10; at <= Math.min(end, s + WAY_SHOWN_M); at += 10) {
       shapePoint(d, shape, at, this.pt);
       way.push(this.pt[0]!, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, this.pt[2]!);

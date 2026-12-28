@@ -102,6 +102,11 @@ export class TurnPath {
     return this.rIn[l]!;
   }
 
+  /** A turn's length before a link's end (`inward`) or after its start (house-turns.ts). */
+  setTurn(l: number, inward: boolean, r: number): void {
+    (inward ? this.rIn : this.rOut)[l] = r;
+  }
+
   /** The lane on `next` that a vehicle in `lane` of link l takes. */
   laneInto(l: number, next: number, lane: number): number {
     return targetLane(this.net, this.L, this.J, l, next, lane);

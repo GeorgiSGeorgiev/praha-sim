@@ -93,7 +93,7 @@ function walk(
 ): void {
   const goal = P.goalEdge[i]!;
   const pt = new Float64Array(4);
-  const way = [out.x, w.agents.pos[P.slot[i]! * 4 + 1]!, out.z];
+  const way = [out.x, w.agents.pos[P.slot[i]! * 4 + 1]! || 0, out.z]; // (NaN: on the ground)
   const all = [P.link[i]!, ...ahead];
   // (the way ends on the goal's street; where none leads there, at its nearest point)
   for (let k = 0; k < all.length; k++) {

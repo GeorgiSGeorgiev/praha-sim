@@ -17,6 +17,8 @@ import {
   type SimToMain,
 } from './protocol';
 import { vehicleBodies } from './bodies';
+import type { Change } from './region/diff';
+import { graft } from './region/graft';
 import { waitRows, type Waiting } from './waits';
 import { createWorld, type SimSystem, type SimWorld } from './world';
 
@@ -242,6 +244,31 @@ export class SimCore {
     }
     for (const s of this.systems) s.onCommand?.(w, msg);
     return [];
+  }
+
+  /** Every table is worked out: the region can grow. */
+  settled(): boolean {
+    const w = this.world;
+    return !!w && w.tick > 0 && this.systems.every((s) => s.laidOut?.(w) ?? true);
+  }
+
+  /** The world and its systems, as region/diff.ts and region/graft.ts look at them. */
+  root(): object {
+    return { w: this.world, s: Object.fromEntries(this.systems.map((s) => [s.name, s])) };
+  }
+
+  /** Takes over a larger region between two ticks (region/grow.ts); returns the places it could not find. */
+  grow(changes: readonly Change[]): string[] {
+    const w = this.world!;
+    const after = this.systems.map((s) => s.regrow?.(w));
+    const { lost } = graft(this.root(), changes);
+    for (const f of after) f?.();
+    // what is shut or flooded is laid over the new streets too
+    w.closures.rev++;
+    w.flood.rev++;
+    w.flood.panelRev++;
+    w.built.rev++;
+    return lost;
   }
 
   /** One fixed tick. `elapsedMs` is real time since the last tick (only advances the clock). */

@@ -120,6 +120,27 @@ export class LightsSystem implements SimSystem {
     return st === GREEN ? KIND.sigCarGreen : st === AMBER ? KIND.sigCarAmber : KIND.sigCarRed;
   }
 
+  laidOut(): boolean {
+    return this.built && (this.solid || !this.peds.solids);
+  }
+
+  /** The heads are numbered anew when the region grows: each keeps its agent by where it stands. */
+  regrow(w: SimWorld): () => void {
+    const key = (i: number): string => `${this.type[i]} ${this.x[i]!.toFixed(1)} ${this.z[i]!.toFixed(1)}`;
+    const had = new Map<string, number>();
+    for (let i = 0; i < this.n; i++) if (this.slot[i]! >= 0) had.set(key(i), this.slot[i]!);
+    return () => {
+      for (let i = 0; i < this.n; i++) {
+        const k = key(i);
+        this.slot[i] = had.get(k) ?? -1;
+        had.delete(k);
+      }
+      for (const s of had.values()) w.agents.despawn(s, true);
+      // (the posts of the new ones)
+      this.solid = false;
+    };
+  }
+
   tick(w: SimWorld): void {
     if (this.built && this.rev !== w.netRev) {
       // the road network was rebuilt (editor): heads are placed again on the new links

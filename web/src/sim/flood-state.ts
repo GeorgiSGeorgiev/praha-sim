@@ -60,7 +60,12 @@ export class FloodState {
   /** Road edge e has come up out of the water at `time` (game ms). */
   leaveMud(e: number, time: number): void {
     if (!this.roadQ) return;
-    (this.mudUntil ??= new Float64Array(this.roadQ.length))[e] = time + MUD_H * 3.6e6;
+    if (this.mudUntil?.length !== this.roadQ.length) {
+      const had = this.mudUntil; // (shorter once the region has grown)
+      this.mudUntil = new Float64Array(this.roadQ.length);
+      if (had) this.mudUntil.set(had.subarray(0, this.mudUntil.length));
+    }
+    this.mudUntil[e] = time + MUD_H * 3.6e6;
   }
 
   muddy(e: number, time: number): boolean {

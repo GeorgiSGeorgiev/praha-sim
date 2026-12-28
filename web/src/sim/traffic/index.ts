@@ -3,7 +3,7 @@
 // junctions, turn choice weighted by the macro flows. The LOD window (window.ts) decides where
 // vehicles may appear and disappear. Kerb parking (parking.ts) is a source and sink in view: cars pull
 // out of and into spaces keeping their agent id.
-import { fetchBinary, fetchJson } from '../../data/decode';
+import { fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
 import { Mix } from './mix';
@@ -14,8 +14,7 @@ import { Corridor } from './corridor';
 import { fetchLogistics } from '../data/logistics';
 import type { Scene } from './scene-types';
 import type { MainToSim } from '../protocol';
-import { decodeMacro } from '../data/macro';
-import { decodeNetwork, type NetworkData } from '../data/network';
+import type { NetworkData } from '../data/network';
 import { editNetwork, roadOnly } from '../data/edit-network';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand, type MacroFlows } from './demand';
@@ -25,9 +24,9 @@ import { Jams } from './jams';
 import { Trail } from './trail';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
+import { KerbThings } from './kerb-clear';
 import { KerbPark } from './kerb-park';
 import { clearLanes, clearZebras } from './lane-parked';
-import { KerbThings, type KerbsFile } from './kerb-clear';
 import { BUS_CLEAR_M, Parking } from './parking';
 import { Signals } from './signals';
 import { Vehicles } from './vehicles';
@@ -47,6 +46,8 @@ import { Movements } from './movements';
 import { ExitRoom } from './exit-room';
 import { TrackCrossings } from './track-crossings';
 import { roomBesideTracks, roomBetweenHalves } from './track-room';
+import { roomBetweenHouses } from './house-room';
+import { cornersOf, turnsPastHouses } from './house-turns';
 import { besideTrack, keepTracksClear, keepZebrasClear, nearTrack, trackIndex } from './keep-clear';
 import { blinkers } from './blink';
 import { ParkedFlood } from './parked-flood';
@@ -119,23 +120,23 @@ export class TrafficSystem extends TrafficState implements SimSystem {
 
   async init(w: SimWorld, owner: number): Promise<void> {
     this.owner = owner;
-    if (!w.data.network) return;
-    if (w.data.kerbs)
-      try {
-        this.kerbThings = new KerbThings(await fetchJson<KerbsFile>(w.data.kerbs));
-      } catch (err) {
-        console.warn('kerbs not loaded', err);
-      }
     try {
-      this.base = decodeNetwork(await fetchBinary(w.data.network));
+      const kerbs = await w.source.kerbs();
+      if (kerbs) this.kerbThings = new KerbThings(kerbs);
+    } catch (err) {
+      console.warn('kerbs not loaded', err);
+    }
+    try {
+      this.base = await w.source.network();
+      if (!this.base) return;
       this.setNetwork(editNetwork(this.base, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
       w.laneAgainst = this.laneAgainst; // (the bus lines are settled in the first tick)
     } catch (err) {
       console.warn('network data not loaded', err);
     }
-    if (w.data.macro && this.base) {
+    if (this.base) {
       try {
-        this.demand!.macro = decodeMacro(await fetchBinary(w.data.macro), 2 * this.base.edgeFrom.length);
+        this.demand!.macro = await w.source.macro(2 * this.base.edgeFrom.length);
       } catch (err) {
         console.warn('macro flows not loaded (class profile used)', err);
       }
@@ -143,7 +144,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     const macro = this.demand?.macro;
     if (w.data.projectFlows && macro) {
       try {
-        this.projectFlows = new ProjectFlows(macro, await fetchJson<ProjectFlowsFile>(w.data.projectFlows));
+        const file = await fetchJson<ProjectFlowsFile>(w.data.projectFlows);
+        this.projectFlows = new ProjectFlows(macro, await w.source.projectFlows(file));
         this.projectFlows.apply(this.finished);
       } catch (err) {
         console.warn('project flows not loaded (finished projects change no traffic)', err);
@@ -164,7 +166,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     }
     if (w.data.cycling) {
       try {
-        this.setCycling((w.cycling = await fetchCycling(w.data.cycling)));
+        this.setCycling((w.cycling = await w.source.cycling(await fetchCycling(w.data.cycling))));
       } catch (err) {
         console.warn('cycling data not loaded (no two-wheelers)', err);
       }
@@ -192,6 +194,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.laneAgainst = (x, z, h) => laneAgainst(net, links, x, z, h);
     this.path = new TurnPath(net, links, this.junctions);
     this.counters.halfRoom = roomBetweenHalves(net, links, this.path);
+    this.counters.houseRoom = roomBetweenHouses(net, links, this.path);
     this.signals = new Signals(net, links, this.junctions, this.moves, this.path);
     this.window = new TrafficWindow(net, links, this.demand, budget, this.junctions, this.moves);
     this.window.mix = new Mix(this.logistics);
@@ -286,6 +289,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         const grid = trackIndex(d, false, w.data.area);
         const lines = trackIndex(d, true, w.data.area);
         this.counters.trackRoom = roomBesideTracks(net, L, this.path!, d, lines);
+        roomBetweenHouses(net, L, this.path!); // (a wall before a tram)
+        turnsPastHouses(L, this.path!, cornersOf(net));
         this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
         this.tracks = new TrackCrossings(net, L, this.junctions, this.path!, d, grid);
         this.counters.trackCrossings = this.tracks.count;

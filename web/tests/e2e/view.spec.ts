@@ -85,7 +85,8 @@ test.describe('view', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('/');
     await page.keyboard.type('Nerudova');
-    await expect(page.getByRole('option').first()).toBeVisible();
+    // (the list of streets loads first: over 5 s on the slow CI server, 2026-12-28)
+    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('Enter');
     // the fly-to is wall-clock timed (1.4 s, instant with reduced motion): wait until it has landed
     // (its first frames load the new place: up to a minute on SwiftShader CI)

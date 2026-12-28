@@ -187,10 +187,15 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.maskYesterday = mask((dow + 6) % 7);
   }
 
+  /** The bus lines lie in their lanes and the trams' stop lines are placed. */
+  laidOut(): boolean {
+    return !this.data || (!this.busLines && !this.railNext);
+  }
+
   tick(w: SimWorld): void {
     const d = this.data;
     if (!d) return;
-    if (this.busLines && (w.laneAgainst || !w.data.network)) {
+    if (this.busLines && (w.laneAgainst || !(w.data.network || w.data.squares))) {
       // (before the traffic lays its lanes and parked cars beside them: its first tick follows)
       this.busLines.settle(w.laneAgainst);
       this.busLines = null;

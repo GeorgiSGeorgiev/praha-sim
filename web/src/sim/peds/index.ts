@@ -6,12 +6,11 @@
 import { journeyOf, type Journey } from './journey';
 import { CLASS_STAY_S, SchoolGroups, schoolOuting } from './school-groups';
 import { settle, type FairsFile } from '../../core/fairs';
-import { fetchBinary, fetchJson } from '../../data/decode';
+import { fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { JUMP_SEED_TICKS } from '../protocol';
 import { LEVEL_GROUND } from '../agents';
-import { decodeNetwork } from '../data/network';
-import { decodePeds, pedsFromNetwork, SPOT, WALK, type PedData } from '../data/peds';
+import { pedsFromNetwork, SPOT, WALK, type PedData } from '../data/peds';
 import { buildLinks } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { Walkers } from './walkers';
@@ -35,7 +34,7 @@ import { carrot } from './walking';
 import { Staircases, type StairsFile } from '../../core/staircases';
 import { seatGroups, type SeatsFile } from './seat-places';
 import { Seats } from './seats';
-import { Solids, type SolidsFile } from './solids';
+import { Solids } from './solids';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
 import { OnZebra } from './on-zebra';
@@ -72,9 +71,10 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.owner = owner;
     if (!w.budget.peds) return;
     try {
-      if (w.data.peds) this.setData(decodePeds(await fetchBinary(w.data.peds)), w.budget.peds);
-      else if (w.data.network)
-        this.setData(pedsFromNetwork(decodeNetwork(await fetchBinary(w.data.network))), w.budget.peds);
+      const walks = await w.source.peds();
+      const net = walks ? null : await w.source.network();
+      if (walks) this.setData(walks, w.budget.peds);
+      else if (net) this.setData(pedsFromNetwork(net), w.budget.peds);
     } catch (err) {
       console.warn('pedestrian data not loaded', err);
     }
@@ -85,14 +85,15 @@ export class PedSystem extends PedPlacing implements SimSystem {
       } catch (err) {
         console.warn('fairs not loaded', err);
       }
-    if (w.data.solids || this.fairsFile)
-      try {
-        const file = w.data.solids ? await fetchJson<SolidsFile>(w.data.solids) : null;
+    try {
+      const file = await w.source.solids();
+      if (file || this.fairsFile) {
         this.solids = new Solids(file, this.fairsFile?.fairs);
         this.solids.setTime(w.time);
-      } catch (err) {
-        console.warn('walls not loaded', err);
       }
+    } catch (err) {
+      console.warn('walls not loaded', err);
+    }
     if ((w.data.furniture || w.data.staircases) && this.data && this.links)
       try {
         const f = w.data.furniture ? await fetchJson<SeatsFile>(w.data.furniture) : null;

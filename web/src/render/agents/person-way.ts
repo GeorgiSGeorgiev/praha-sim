@@ -117,7 +117,7 @@ export class PersonWay {
     for (let i = 0; i < n; i++) {
       const [x, z] = [p[i * 3]!, p[i * 3 + 2]!];
       const g = this.ground(x, z);
-      if (Number.isFinite(g)) y = Math.max(g, p[i * 3 + 1]!) + LIFT_M;
+      if (Number.isFinite(g)) y = Math.max(g, p[i * 3 + 1]! || 0) + LIFT_M;
       const a = Math.max(0, i - 1) * 3;
       const b = Math.min(n - 1, i + 1) * 3;
       const [dx, dz] = [p[b]! - p[a]!, p[b + 2]! - p[a + 2]!];

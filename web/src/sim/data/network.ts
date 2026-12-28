@@ -34,6 +34,9 @@ export const ACC_ROUND = 16;
 /** Not for bicycles (set by traffic/two-wheel.ts from the class and the mapped lanes, not in the file). */
 export const ACC_NO_BIKE = 128;
 
+export const HOUSE_FREE = 10000;
+export const CORNER_UNIT_M = 0.12;
+
 export interface NetworkData {
   nodeX: Float32Array;
   nodeZ: Float32Array;
@@ -65,6 +68,13 @@ export interface NetworkData {
   vflags: Uint8Array;
   /** Retaining walls near signalled junctions (polylines: first vertex per wall, x, z); absent in old files. */
   walls?: { start: Uint32Array; x: Float64Array | Float32Array; z: Float64Array | Float32Array };
+  /**
+   * Room between the houses along the streets that need it (pack/house_room.py), absent in old files: per row its
+   * edge, and every 3 m the metres (cm) free right and left of its line; HOUSE_FREE where no house is near.
+   */
+  houses?: { edge: Uint32Array; start: Uint32Array; right: Int16Array; left: Int16Array };
+  /** House walls near the turns (pack/house_room.py): per node, points beside it (CORNER_UNIT_M, 128 is the node). */
+  corners?: { node: Uint32Array; start: Uint32Array; dx: Uint8Array; dz: Uint8Array };
   /** Editor edits only (edit-network.ts): per edge, the published edge it is a piece of, or -1 if drawn. */
   origin?: Int32Array;
   /** Per edge: 1 if closed by the editor (edit-network.ts edgeRemoved); absent: none closed. */
@@ -102,6 +112,8 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
   const arrows = s.get(5) as [Uint16Array, Uint16Array] | undefined; // optional (files before 2026-12-22)
   const wall = s.get(6) as [Uint32Array, Int32Array] | undefined; // optional (files before 2026-12-24)
   const wallXz = wall && xzToMetres(wall[1]);
+  const house = s.get(7) as [Uint32Array, Uint32Array, Int16Array, Int16Array] | undefined; // (since 2026-12-28)
+  const corner = s.get(8) as [Uint32Array, Uint32Array, Uint8Array, Uint8Array] | undefined;
   let turns: Uint16Array | undefined;
   if (arrows) {
     turns = new Uint16Array(2 * edgeCls.length);
@@ -132,6 +144,8 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
     ...(access ? { access } : {}),
     ...(turns ? { turns } : {}),
     ...(wall && wallXz ? { walls: { start: wall[0], x: wallXz[0], z: wallXz[1] } } : {}),
+    ...(house ? { houses: { edge: house[0], start: house[1], right: house[2], left: house[3] } } : {}),
+    ...(corner ? { corners: { node: corner[0], start: corner[1], dx: corner[2], dz: corner[3] } } : {}),
     length,
     vertStart,
     vx,

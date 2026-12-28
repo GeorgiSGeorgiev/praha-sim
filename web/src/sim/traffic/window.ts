@@ -254,10 +254,11 @@ export class TrafficWindow {
     if (hour !== this.densHour) {
       this.densHour = hour;
       this.densGen++;
-      if (this.densStamp.length !== this.L.n) {
-        this.densStamp = new Uint32Array(this.L.n);
-        this.densVal = new Float32Array(this.L.n);
-      }
+    }
+    if (this.densStamp.length !== this.L.n) {
+      // (at the start, and when the region grows)
+      this.densStamp = new Uint32Array(this.L.n);
+      this.densVal = new Float32Array(this.L.n);
     }
     if (this.densStamp[l] !== this.densGen) {
       this.densStamp[l] = this.densGen;

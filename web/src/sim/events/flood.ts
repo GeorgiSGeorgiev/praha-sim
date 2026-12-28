@@ -55,7 +55,7 @@ export class FloodSystem implements SimSystem {
   async init(w: SimWorld): Promise<void> {
     if (!w.data.flood) return;
     try {
-      this.setData(w, decodeFlood(await fetchBinary(w.data.flood)));
+      this.setData(w, await w.source.flood(decodeFlood(await fetchBinary(w.data.flood))));
     } catch (err) {
       console.warn('flood data not loaded', err);
     }

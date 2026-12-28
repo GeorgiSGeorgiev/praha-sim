@@ -92,9 +92,13 @@ export class Seats {
     this.first = new Int32Array(S).fill(-1);
     this.many = new Uint8Array(S);
     const rows: number[][] = [];
+    // (in the order of the spots, which stays when streets are added: sim/region/)
+    const bench = new Map<number, SeatGroup>();
     for (const g of groups) {
       const s = at.get(key(g.x, g.z));
-      if (s === undefined || this.first[s]! >= 0) continue;
+      if (s !== undefined && !bench.has(s)) bench.set(s, g);
+    }
+    for (const [s, g] of [...bench].sort((p, q) => p[0] - q[0])) {
       if (this.away(s) > (g.kind === SEAT.picnic ? GRASS_M : REACH_M)) continue;
       this.first[s] = rows.length;
       this.many[s] = g.places.length;

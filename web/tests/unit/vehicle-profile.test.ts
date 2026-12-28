@@ -99,6 +99,8 @@ describe.skipIf(!hasPilot)('vehicle card on the pilot data', () => {
       const id = A.id[V.slot[i]]!;
       const v = await ask(id);
       if (v?.type === 'road' && v.goal && v.metres > 300) told.set(id, v.way);
+      // (a height that was no number made the drawn way vanish)
+      if (v && 'way' in v) expect(v.way.every(Number.isFinite), `${id}`).toBe(true);
     }
     run(300);
     let [on, moved] = [0, 0];

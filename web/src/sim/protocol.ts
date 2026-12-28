@@ -85,6 +85,10 @@ export interface SimBudget {
 export interface SimDataUrls {
   /** The built area (index.json): what lies outside is never drawn. */
   area?: { minX: number; minZ: number; maxX: number; maxZ: number };
+  /** The files of the city's squares ('…/squares/{q}.bin.gz'), instead of network, macro, peds, solids and kerbs. */
+  squares?: string;
+  /** The squares the simulation holds, in batches in the order they were loaded (region/order.ts). */
+  region?: number[][];
   network?: string;
   transit?: string;
   macro?: string;

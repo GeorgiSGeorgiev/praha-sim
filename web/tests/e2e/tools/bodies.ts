@@ -3,14 +3,18 @@
 // a lorry. For the tool bodycheck.ts and the test walls-pilot.test.ts.
 import type { DataIndex } from '../../../src/data/catalog';
 import { decodeContainer } from '../../../src/data/decode';
-import { parseTile, QMARGIN, QSCALE } from '../../../src/data/tile';
+import { BFLAG, parseTile, type Tile, QMARGIN, QSCALE } from '../../../src/data/tile';
 import { heightAt, terrainGrid, type TerrainGrid } from '../../../src/render/worker/terrain-mesh';
 import { addStepCuts } from '../../../src/render/worker/terrain-steps';
 import { decodeNetwork, EDGE_TUNNEL } from '../../../src/sim/data/network';
 import { decodeTransit, MODE, VF_UNDERGROUND } from '../../../src/sim/data/transit';
 import { Junctions } from '../../../src/sim/traffic/junctions';
 import { buildLinks, NEAR_LEN, VF_UNDER } from '../../../src/sim/traffic/links';
+import { trackIndex } from '../../../src/sim/traffic/keep-clear';
+import { roomBetweenHouses } from '../../../src/sim/traffic/house-room';
+import { cornersOf, turnsPastHouses } from '../../../src/sim/traffic/house-turns';
 import { TurnPath } from '../../../src/sim/traffic/path';
+import { roomBesideTracks, roomBetweenHalves } from '../../../src/sim/traffic/track-room';
 import { ShapeCursor } from '../../../src/sim/transit/timetable';
 
 /** Half lengths and widths (sim/kinds.ts); a lorry only where one fits (roads of class 0–5). */
@@ -78,6 +82,37 @@ export async function driveAll(
     if (c) c.push(t);
     else cells.set(k, [t]);
   };
+  // (a street that runs through a house has its opening there: pack/passages.py)
+  const open = G.passages ? ((await json(G.passages)) as { passages: number[][] }).passages : [];
+  const opened = (list: number[][], x: number, z: number): boolean =>
+    list.some(([px, pz, h, w]) => {
+      const [dx, dz] = [x - px!, z - pz!];
+      if (Math.abs(dx) > 45 || Math.abs(dz) > 45) return false;
+      const across = Math.abs(dz * Math.cos(h!) - dx * Math.sin(h!));
+      return across < w! / 2 + 0.3 && Math.abs(dx * Math.cos(h!) + dz * Math.sin(h!)) < 40;
+    });
+  /** The outer walls that stand on the ground, every 0.6 m; not the houses a landmark's own model replaces. */
+  function houses(tile: Tile, x0: number, z0: number): void {
+    const b = tile.buildings;
+    const own = open.filter((p) => Math.abs(p[0]! - x0 - 500) < 700 && Math.abs(p[1]! - z0 - 500) < 700);
+    const q = (k: number): number => b.xz[k]! / QSCALE - QMARGIN;
+    let [r, v] = [0, 0];
+    for (let i = 0; i < b.count; i++)
+      for (let k = 0; k < b.rings[i]!; k++, r++) {
+        const n = b.ringVerts[r]!;
+        if (!b.hole[r] && !(b.flags[i]! & BFLAG.landmarkHide))
+          for (let a = 0; a < n; a++) {
+            const [ax, az, bx, bz] = [q(2 * (v + a)), q(2 * (v + a) + 1), q(2 * (v + ((a + 1) % n))), q(2 * (v + ((a + 1) % n)) + 1)]; // prettier-ignore
+            const m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.6));
+            for (let j = 0; j < m; j++) {
+              const [x, z] = [ax + ((bx - ax) * j) / m, az + ((bz - az) * j) / m];
+              if (!opened(own, x + x0, z + z0))
+                add('house', x + x0, z + z0, 0.02, 0, 0, tile.base + b.wallBottom[i]! / 100);
+            }
+          }
+        v += n;
+      }
+  }
   const grids = new Map<string, { g: TerrainGrid; base: number }>();
   const want = [...index.tiles];
   await Promise.all(
@@ -89,6 +124,7 @@ export async function driveAll(
         const g = terrainGrid(tile);
         addStepCuts(tile.lines, g);
         grids.set(`${t.tx},${t.tz}`, { g, base: tile.base });
+        houses(tile, t.tx * index.tileSize, t.tz * index.tileSize);
         for (let i = 0; i < trees.height.length; i++) {
           const x = trees.xz[2 * i]! / QSCALE - QMARGIN + t.tx * index.tileSize;
           const z = trees.xz[2 * i + 1]! / QSCALE - QMARGIN + t.tz * index.tileSize;
@@ -157,6 +193,7 @@ export async function driveAll(
   /** Whether a body on height y is as high as a wall: a bridge's parapet overhead or below is no wall to it. */
   function level(t: Thing, y: number, body: Body): boolean {
     if (Number.isNaN(t.y) || Number.isNaN(y)) return true;
+    if (t.kind === 'house') return Math.abs(y - t.y) < 2.5;
     if (t.kind === 'tunnel mouth') return false; // (it is open there)
     if (t.kind === 'wall under a road') return y < t.y - 0.4 && y > t.y - 12;
     if (t.kind === 'parapet' || t.kind === 'railing') {
@@ -195,6 +232,11 @@ export async function driveAll(
 
   const L = buildLinks(net);
   const path = new TurnPath(net, L, new Junctions(net, L));
+  // (the lanes lie over as in the simulation: traffic/index.ts)
+  roomBetweenHalves(net, L, path);
+  roomBesideTracks(net, L, path, transit, trackIndex(transit, true));
+  roomBetweenHouses(net, L, path);
+  turnsPastHouses(L, path, cornersOf(net));
   const pt = new Float64Array(NEAR_LEN);
   const under = (l: number): boolean => {
     let u = (net.edgeFlags[l >> 1]! & EDGE_TUNNEL) !== 0;
@@ -225,7 +267,7 @@ export async function driveAll(
         const lat = path.laneLat(l, lane, len);
         for (let s = 0; s < Math.min(path.turnOut(n), L.length[n]!); s += STEP_M) {
           where = `edge ${n >> 1} class ${net.edgeCls[n >> 1]} from ${l >> 1}`;
-          path.point(n, s, path.laneLat(n, into), into, lat, 0, l, -1, pt);
+          path.point(n, s, path.laneLat(n, into, s), into, lat, 0, l, -1, pt);
           lay('car', pt[0]!, pt[2]!, pt[3]!, pt[1]!);
           if (Math.max(net.edgeCls[l >> 1]!, net.edgeCls[n >> 1]!) <= 5)
             lay('lorry', pt[0]!, pt[2]!, pt[3]!, pt[1]!);
@@ -268,7 +310,7 @@ export async function driveAll(
 }
 
 /** Pieces of a wall that touch are one place. */
-export const wallKinds = new Set(['garden wall', ...Object.values(WALLS)]);
+export const wallKinds = new Set(['house', 'garden wall', ...Object.values(WALLS)]);
 export interface Place {
   worst: Thing;
   n: number;

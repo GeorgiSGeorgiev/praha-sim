@@ -166,7 +166,7 @@ function wayAhead(c: ProfileCtx, w: SimWorld, i: number, out: RoadProfile): void
   const { V, L, net } = c;
   const pt = new Float64Array(6);
   const slot = V.slot[i]!;
-  const way = [out.x, w.agents.pos[slot * 4 + 1]!, out.z];
+  const way = [out.x, w.agents.pos[slot * 4 + 1]! || 0, out.z]; // (NaN: on the ground)
   const chosen = [V.next[i]!, V.next2[i]!, V.next3[i]!];
   const been = new Set<number>();
   let l = V.link[i]!;

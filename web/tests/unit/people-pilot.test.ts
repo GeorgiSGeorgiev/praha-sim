@@ -90,6 +90,7 @@ describe.skipIf(!hasPilot)('people on the street', () => {
         const o = P.slot[i] * 4;
         const [x, z] = [S.w.agents.pos[o]!, S.w.agents.pos[o + 2]!];
         let d = Infinity;
+        expect(j.way.every(Number.isFinite)).toBe(true);
         for (let q = 0; q < j.way.length; q += 3)
           d = Math.min(d, Math.hypot(j.way[q]! - x, j.way[q + 2]! - z));
         off.set(id, Math.max(off.get(id) ?? 0, d));

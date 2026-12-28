@@ -59,9 +59,13 @@ export class StreetField {
   constructor(
     readonly net: NetworkData,
     readonly macro: MacroFlows,
+    /** The area it covers, where more streets come later (sim/region/); else that of the streets. */
+    area?: { minX: number; minZ: number; maxX: number; maxZ: number },
   ) {
-    let [ax, az, bx, bz] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < net.vx.length; i++) {
+    let [ax, az, bx, bz] = area
+      ? [area.minX, area.minZ, area.maxX, area.maxZ]
+      : [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; !area && i < net.vx.length; i++) {
       ax = Math.min(ax, net.vx[i]!);
       bx = Math.max(bx, net.vx[i]!);
       az = Math.min(az, net.vz[i]!);

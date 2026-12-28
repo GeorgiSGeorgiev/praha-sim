@@ -90,3 +90,5 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Streets whose own line runs through a house without an opening**, so cars drive through its wall: (1540, -1342), (-2765, 1732), (458, 349), (-1061, 288), (-1124, -44), (-1217, 457), (-324, 105),
   (490, 1509), (712, 1460), (-2126, -231), (1620, -728), (517, -195), (-1356, 1513). Each needs a look at what is really there: a passage, or a line drawn beside its street.
 - **Buses and trams cut houses** at about 40 places, because their line comes from the timetable's own shape: the embankment (-455 to -205, 1300), (-1234, 2114), (1214, -1300), (-1450 to -1590, 20).
+- **A turn that ends in a garden wall** at (-2099, -317): the lane swings out for the house and meets the wall opposite. To do with the next build of the map data:
+  `house_room.py` `corners` keeps the walls up to 1.6 m farther out (as far as a lane lies over); then the limit in `walls-pilot.test.ts` goes back from 10 to 1. Retaining walls 47 (were 40) and parapets 38 (were 35) are not yet looked at by the lanes that move over.

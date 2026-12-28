@@ -132,6 +132,7 @@ export abstract class TrafficState {
     /** Links whose lanes lie over beside tram tracks (track-room.ts). */
     trackRoom: 0,
     halfRoom: 0,
+    houseRoom: 0,
     /** Stop lines moved back before a zebra (keep-clear.ts). */
     zebraLines: 0,
     offTrack: 0,

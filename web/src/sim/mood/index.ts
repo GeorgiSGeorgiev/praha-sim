@@ -162,7 +162,7 @@ export class MoodSystem implements SimSystem {
     const f = this.file!;
     const roads = this.from.roads();
     if (!this.field && roads) {
-      this.field = new StreetField(roads.net, roads.macro);
+      this.field = new StreetField(roads.net, roads.macro, w.data.region && w.data.area);
       this.field.aim(-2);
       this.delay = rushDelay(roads.net, roads.macro, f.x, f.z);
     }
@@ -172,6 +172,11 @@ export class MoodSystem implements SimSystem {
     if (S)
       for (let i = 0; i < this.id.length; i++)
         if (f.wet[i] !== f.wetBar[i]) this.section[i] = S.nearest(f.x[i]!, f.z[i]!);
+  }
+
+  /** The noise of the new streets reaches the houses: the field is worked out again (the old one stays meanwhile). */
+  regrow(): () => void {
+    return () => this.field?.aim(-2, true);
   }
 
   tick(w: SimWorld, dt: number): void {

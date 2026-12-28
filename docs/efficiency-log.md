@@ -925,12 +925,12 @@ Track whether that actually happens.
 - Setup change proposed, not applied: `perf-check` should compare with the last live build after every change of a model that is drawn by the hundred.
 
 ### 2026-12-27 — sound round (parallel to M9 round 1) — recordings, mix, sirens, bells, nature
-- Outcome: partial — all parts built and measured on the branch; push, live check and judging by ear are open
+- Outcome: done; every sound judged by the user
 - Main session tokens / cost: n/a (one context compaction)
 - Subagents: web-fetch / research for the recordings' pages: n/a
 - Files read (approx.): n/a; large reads avoided via: small made-up scenes instead of the city's data
 - Rework:
-  - The city data was refused in the worktree, so nothing could be tried in the full city before the merge.
+  - The city data was refused in the worktree. A small server that takes `/data` from the live site gave the real city in 13 s; done at the start, it would have shown the silent streets on the first day.
   - The first levels were too quiet at the weir and at the bells; the rendered places showed it.
 - Helped: rendering the real soundscape offline (`sounds.mjs`), before and after, in about a minute; a live run in Edge found two faults in the subtitles.
   - The user's ear found what the first measurements missed (sirens too sharp, beeps, a whine like an alarm): overtones and rhythm had been measured roughly. Following the tone through the recording and averaging what sits at its multiples showed it at once.

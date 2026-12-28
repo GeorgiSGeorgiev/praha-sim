@@ -11,6 +11,9 @@ Everything of parts 1-14 and the film shoots, before the rings of the city are a
 - All words on signs go through `render/lettering.ts`, which measures them.
 - Miss: simulation step 8.5 ms in the widest view (limit 8).
 
+## Sound round: done 2026-12-28 (`docs/SOUND_ROUND_REPORT.md`, plan `docs/sound-round-plan.md`)
+Recordings with credits (5.5 of 6 MB), a new mix, sirens by service, bells, birds by season; every sound judged good by the user. In the full city street traffic had been silent (height over the street read as height above the sea): fixed. An agent's height for the ear: `heightOf` in `audio/scene.ts`.
+
 ## Done before: M8 citizens and constructions, done 2026-12-25 (`docs/M8_REPORT.md`, plan `docs/m8-plan.md`)
 Done when (met, `m8-finish.test.ts`): finishing a project changes the network, happiness and lorry routes, and undoing gives them back.
 - Three bugs of the user first (window flicker, people wiggling, deadlocks `sim/traffic/jams.ts`), and shadows that glide.
@@ -31,7 +34,7 @@ Eight rounds: signals per movement, crews and disasters, flood course and barrie
 
 ## Next, in order
 1. The user checks round 1 on the live site (places in `docs/M9_ROUND1_REPORT.md`, film report with pictures).
-2. Sound round (its own branch, `web/src/audio/`), after this one is live.
+2. More people on Charles Bridge: `pack/footfall.py` levels every count by the median (see "Not solved" in the sound report).
 3. M9 round 2: the rings of the city (`docs/m9-plan.md`). Not started. Points marked `[-]` in `docs/m7-todo.md`.
 
 ## M3-M6, done (`docs/M4_REPORT.md`, `M5_REPORT.md`, `M6_REPORT.md`)

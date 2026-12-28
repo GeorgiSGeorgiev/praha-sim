@@ -97,8 +97,11 @@ test.describe('film shoots', () => {
   });
 });
 
+// (the time also counts the setting up of a second page, which takes over half a minute on CI while the city's own
+// page still draws; a limit set inside the test comes too late for that)
+test.describe.configure({ timeout: 180_000 });
+
 test('nobody has rubber limbs, and what is carried is in the fist', async ({ page }) => {
-  test.setTimeout(180_000); // (the first build of the tool alone takes half a minute on CI)
   await page.addScriptTag({ content: await buildLimbs() });
   const limbs = await page.evaluate(() => (window as unknown as { limbs: () => Limb[] }).limbs());
   expect(limbs.filter((q) => q.off > (/held|hangs/.test(q.what) ? 0.002 : 0.03))).toEqual([]);

@@ -19,14 +19,14 @@ A look round (2.83 of 4.0) and landmark models after the user's photos (`photos-
 | Limit          | Value                                                                    | Today                                              | Rule for M9                                                           |
 | -------------- | ------------------------------------------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------- |
 | Published site | 1 GB                                                                     | about 25 MB as sent, 28 MB of data on disk         | **CI fails above 500 MB**, warns above 350 MB                         |
-| Traffic (soft) | 100 GB a month                                                           | first visit 6.5 MB, so roughly 15,000 first visits | first visit stays under 10 MB; far districts load only when looked at |
+| Traffic (soft) | 100 GB a month                                                           | first visit 8.9 MB (measured 2026-12-28), so roughly 11,000 first visits | first visit stays under 10 MB; far districts load only when looked at |
 | Deployment     | 10 minutes                                                               | seconds                                            |                                                                       |
 | Build cache    | 10 GB per repository                                                     | 2.2 GB, raw data 0.54 GB of it                     | raw data under 3 GB; old entries fall out by themselves               |
 | Artifacts      | 500 MB on the free plan; whether public repositories count is not stated | 46 kept packages, 943 MB                           | keep them 1 day instead of 7                                          |
 | Computing time | free for public repositories with standard machines                      |                                                    | jobs split so none takes over 30 minutes                              |
 
-Rough forecast: the present area is about 30 km², the city 496 km². Even at the density of the centre that gives about 470 MB; the outskirts are
-thinner, so the city fits. Every ring measures its real MB per km² and updates the forecast here **before** it is published. The site must
+Rough forecast (corrected 2026-12-28): the present area is 22.7 km², the city 496 km². By the size of the raw 3D data the whole city needs about 250 MB on the site,
+so it fits; the table of all rings is under "Rounds 2 and on". Every ring measures its real MB per km² and updates the forecast here **before** it is published. The site must
 also stay free of anything commercial.
 
 ---
@@ -572,8 +572,69 @@ Report `docs/M9_ROUND1_REPORT.md`: causes, numbers, places to look at, a table o
   Dvorecký most, Pankrác with its metro D site, Nusle Bridge and Stromovka.
 - **D0 ring and metro D in 3D** when the ring that holds them is built.
 
+### All rings (worked out 2026-12-28, `uv run pp.py rings`)
+
+A ring takes every cadastral area that shares a border with what stands before it (corners do not count). Census districts lie inside cadastral areas, so residents stay exact. One exception:
+Dejvice and Střešovice touch only the parts of Hradčany and Bubeneč that ring 1 adds; they are taken along, or a notch would stay beside the Castle.
+
+| Ring | km² | Residents | Raw 3D data | Forecast on the site | Area and residents then | Cadastral areas |
+|---|---|---|---|---|---|---|
+| today | 22.7 | 185,842 | 873 MB (sheets reach beyond the area) | 31 MB (measured) | | |
+| 1 | 53.7 | 275,228 | 799 MB | about 60 MB (sum 91) | 76.3 km², 461,070 | Bubeneč, Břevnov, Dejvice, Hradčany, Karlín, Košíře, Libeň, Nusle, Podolí, Radlice, Smíchov, Střešovice, Troja, Vinohrady, Vršovice, Žižkov |
+| 2 | 95.2 | 305,260 | 806 MB | about 54 MB (sum 145) | 171.5 km², 766,330 | Bohnice, Braník, Hlubočepy, Hrdlořezy, Jinonice, Kobylisy, Krč, Liboc, Lysolaje, Malešice, Michle, Motol, Nebušice, Prosek, Ruzyně, Sedlec, Strašnice, Střížkov, Veleslavín, Vokovice, Vysočany, Řepy |
+| 3 | 104.0 | 280,092 | 517 MB | about 35 MB (sum 180) | 275.5 km², 1,046,422 | Chodov, Dolní Chabry, Hloubětín, Hodkovičky, Holyně, Hostivař, Kbely, Kunratice, Kyje, Letňany, Lhotka, Libuš, Malá Chuchle, Přední Kopanina, Slivenec, Stodůlky, Suchdol, Zličín, Záběhlice, Čimice, Ďáblice, Štěrboholy |
+| 4 | 129.5 | 198,826 | 449 MB | about 30 MB (sum 210) | 405.0 km², 1,245,248 | Březiněves, Cholupice, Dolní Měcholupy, Dolní Počernice, Dubeč, Horní Měcholupy, Horní Počernice, Hostavice, Háje, Kamýk, Lochkov, Modřany, Petrovice, Písnice, Radotín, Satalice, Sobín, Třebonice, Třeboradice, Velká Chuchle, Vinoř, Zadní Kopanina, Újezd u Průhonic, Čakovice, Černý Most, Řeporyje, Šeberov |
+| 5 | 60.6 | 38,070 | 255 MB | about 17 MB (sum 227) | 465.6 km², 1,283,318 | Běchovice, Hájek u Uhříněvsi, Klánovice, Koloděje, Komořany, Křeslice, Lahovice, Lipence, Miškovice, Točná, Uhříněves, Zbraslav |
+| 6 | 26.2 | 17,447 | 19 MB | about 1 MB (sum 228) | 491.8 km², 1,300,765 | Benice, Kolovraty, Královice, Pitkovice, Újezd nad Lesy |
+| 7 | 4.4 | 667 | 0 MB | about 1 MB (sum 229) | 496.2 km², 1,301,432 | Lipany, Nedvězí u Říčan |
+
+Forecast (an estimate until part A is measured): about 460 of the 873 MB of raw 3D data may lie inside today's area, which makes 31 MB on the site 6.7 % of it; the outskirts are thinner, so their raw data tells more than their km² (by km² alone the city would need 680 MB).
+**The raw 3D data of the whole city is 3.7 GB, above our 3 GB rule for the build server:** from ring 3 on the build must fetch district by district.
+
+### Ring 1 in detail
+
+| Cadastral area | Code | km² to build | Residents | Built before |
+|---|---|---|---|---|
+| Bubeneč | 730106 | 3.02 | 15,262 | 32% built before |
+| Břevnov | 729582 | 5.24 | 25,756 | new |
+| Dejvice | 729272 | 7.39 | 23,401 | new |
+| Hradčany | 727121 | 0.47 | 1,103 | 69% built before |
+| Karlín | 730955 | 1.01 | 2,475 | 53% built before |
+| Košíře | 728764 | 3.23 | 16,145 | new |
+| Libeň | 730891 | 7.38 | 36,151 | new |
+| Nusle | 728161 | 2.62 | 31,001 | 8% built before |
+| Podolí | 728152 | 2.38 | 13,611 | new |
+| Radlice | 728641 | 2.42 | 1,952 | new |
+| Smíchov | 729051 | 3.02 | 7,356 | 57% built before |
+| Střešovice | 729302 | 1.55 | 6,592 | new |
+| Troja | 730190 | 5.43 | 14,304 | new |
+| Vinohrady | 727164 | 1.35 | 11,920 | 64% built before |
+| Vršovice | 732257 | 2.94 | 36,836 | new |
+| Žižkov | 727415 | 4.23 | 31,363 | 22% built before |
+
+### Round 2 (ring 1) in parts
+
+Marks as above. Every part is pushed on its own when its tests are green. The ring is 2.4 times today's area, too much for one safe push, so it goes live in three parts of neighbouring districts.
+
+- [x] **1. Rings, plan, list of sights** (`sights-by-district.md`: 284 entries, 49 crucial ones without a model, 34 of them in new districts) and the sounds the new districts need.
+- [ ] **2. Make room**
+  - [ ] Measure: step per view, start of the simulation, first visit, frame time on an idle PC.
+  - [ ] Network, flows, footways, flood depths, walls, kerbs, furniture and entrances in squares ("sectors"), loaded round the camera; the timetable without its repetitions; the rest small or on demand.
+  - [ ] The simulation holds a region round the camera and lets it grow without a visible change. Proof: a world that grew equals one built in one go, step by step.
+  - [ ] The game behaves as before on the present area (all tests), step and first visit not above today's.
+- [ ] **3. The build:** areas by cadastral code, packing in parallel, jobs under 30 minutes, caches.
+- [ ] **4. Part A, east:** rest of Karlín, Žižkov and Vinohrady; Vršovice, Libeň. Facts, crucial sights, checks, look, publish.
+- [ ] **5. Part B, south:** rest of Smíchov and Nusle; Podolí, Radlice, Košíře; Dvorecký most, Pankrác with metro D, Nusle Bridge.
+- [ ] **6. Part C, west and north:** rest of Hradčany and Bubeneč; Dejvice, Střešovice, Břevnov, Troja; Stromovka, the zoo.
+- [ ] **7. Roads drawn too low over others** ("wall under a road"), solved for all roads together.
+- [ ] **8. New sounds** for the zoo, Podolí and Nusle Bridge; bells of the new churches.
+- [ ] **9. Everything checked, looked at, measured, reported** (`M9_RING1_REPORT.md`); `films.spec.ts` reliable.
+
 ### Every ring, in this order
 
+0. **List the sights first** (user, 2026-12-28): `docs/sights-by-district.md` gets every sight, church and point of interest of the new districts, by municipal district (Praha 1, 2, 3 …), in three
+   categories: 1 crucial (needs a new model, at most ten a district), 2 important (may be left out when time is short), 3 curiosities. The user adds photos. Check there too which **new sounds** the
+   districts need.
 1. **Make room first:** network, timetable, flows and people are single files for the whole area today. They must load by district before the area grows, or the first visit and the simulation step
    grow with every ring.
 2. **Build** the area with the same stages; facts for its sights, stops, fire and police stations, projects, events.

@@ -61,9 +61,8 @@ St Castulus (sv. Haštal), St Michael (Old Town). They have the plain shape from
 | U Hybernů, Czech National Bank, Nová scéna | 557, 11; 526, 97; -478, 702 | nearly all sizes |
 | Žofín Palace | -603, 943 | front and roof |
 
-### C. Coming with the new districts (useful early)
-Břevnov Monastery, Hvězda Summer Palace, Troja Château, Villa Müller, Nusle Bridge and Congress Centre, Podolí waterworks, Hotel International,
-the Baba housing estate, Libeň Château, the National Technical Library, Strahov Stadium, O2 arena, the chapels of Olšany Cemetery.
+### C. All sights, old and new, in three categories
+Since 2026-12-28: `docs/sights-by-district.md`, by district, with the sounds the new districts need. Please use that list first.
 
 > Your additions:
 

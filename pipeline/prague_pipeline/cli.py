@@ -242,6 +242,12 @@ def _cmd_calibration(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_rings(args: argparse.Namespace) -> int:
+    from .city_rings import report
+
+    return report(_ctx(args), args.points, args.out)
+
+
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
     problems = validate_dir()
     for p in problems:
@@ -395,6 +401,14 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("--area", choices=areas, default="pilot")
     rs.add_argument("--out", type=Path, help="write rail_signals.json here")
     rs.set_defaults(func=_cmd_rail_signals)
+
+    ri = sub.add_parser("rings", help="the rings of cadastral areas the city grows by, round a built area")
+    ri.add_argument("--area", choices=areas, default="pilot")
+    ri.add_argument(
+        "--points", type=Path, help="JSON list of places (lat, lon): adds ring, ku and mc to each"
+    )
+    ri.add_argument("--out", type=Path, help="write the places here instead of over the list")
+    ri.set_defaults(func=_cmd_rings)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

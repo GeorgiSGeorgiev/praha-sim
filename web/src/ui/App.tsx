@@ -21,6 +21,7 @@ import { FolkCard } from './FolkCard';
 import { PersonCard } from './PersonCard';
 import { VehicleCard } from './VehicleCard';
 import { AnimalCard } from './AnimalCard';
+import { FilmCamView } from './film-cam';
 import { FlyoverWords } from './flyover';
 import { FollowBar, FollowButton } from './follow';
 import { showHome } from './show-home';
@@ -250,6 +251,7 @@ export function App({ state, tier }: Props) {
       {app && <WorldMarkers app={app} />}
       {app && <Captions />}
       {app && <FollowBar app={app} />}
+      {app && <FilmCamView app={app} chosen={selection?.cast ?? null} />}
       {app && <FlyoverWords app={app} />}
       <div class="column right">
         {app && <IncidentTracker app={app} announce={setAnnounce} />}
@@ -309,6 +311,7 @@ export function App({ state, tier }: Props) {
             id={selection.cast}
             events={app.streetEvents()}
             onWatch={(id) => app.filmView(id)}
+            onPick={(cast) => app.interaction.select({ id: -1, tx: 0, tz: 0, cast })}
             onClose={() => {
               app.interaction.select(null);
               document.getElementById('scene')?.focus();

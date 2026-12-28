@@ -36,6 +36,8 @@ export interface Interaction {
   setAnimals(pick: Picker['animals']): void;
   setCast(pick: Picker['cast']): void;
   setFolk(pick: Picker['folk']): void;
+  /** While this says something else than undefined a press means only that (null: nothing happens). */
+  setOnly(pick: (clientX: number, clientY: number) => Selection | null | undefined): void;
   dispose(): void;
 }
 
@@ -87,6 +89,12 @@ export function createInteraction(
   const onDown = (e: PointerEvent) => {
     if (e.button === 0 || e.button === 2) down = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: e.button };
   };
+  let only: (cx: number, cy: number) => Selection | null | undefined = () => undefined;
+  const press = (cx: number, cy: number): void => {
+    const sel = only(cx, cy);
+    if (sel === undefined) choose(picker.pick(...toNdc(cx, cy)));
+    else if (sel) choose(sel);
+  };
   const onUp = (e: PointerEvent) => {
     if (!down || e.button !== down.b) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -94,14 +102,14 @@ export function createInteraction(
     const quick = e.timeStamp - down.t < CLICK_MS;
     down = null;
     if (moved > CLICK_PX || !quick) return; // a drag pans (left) or turns (right) the camera
-    const [x, y] = toNdc(e.clientX, e.clientY);
-    if (e.button === 0) choose(picker.pick(x, y));
-    else emitPoint(pointNdc(x, y));
+    if (e.button === 0) press(e.clientX, e.clientY);
+    else emitPoint(pointNdc(...toNdc(e.clientX, e.clientY)));
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      choose(picker.pick(0, 0));
+      const r = canvas.getBoundingClientRect();
+      press(r.left + r.width / 2, r.top + r.height / 2);
     } else if (e.key === 'Escape') {
       choose(null);
     } else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -170,6 +178,9 @@ export function createInteraction(
     },
     setFolk(pick) {
       picker.folk = pick;
+    },
+    setOnly(pick) {
+      only = pick;
     },
     setPeople(pick, vehicles) {
       picker.people = pick;

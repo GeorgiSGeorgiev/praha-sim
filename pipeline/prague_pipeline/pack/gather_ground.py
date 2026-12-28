@@ -45,6 +45,7 @@ class Place:
         self.closed = shapely.union_all(shapely.buffer(g.roads[i[own]], lanes[own])) if own.any() else None
         deck = [k for k, n in enumerate(g.names) if n in shut and g.deck[k] and g.named[k].intersects(disc)]
         self.deck = None
+        self.shut_deck = deck or None  # which of `g.named`
         if deck:
             self.deck = shapely.union_all(shapely.buffer(g.named[deck], DECK_HALF_M, cap_style="flat"))
         parked = None

@@ -55,7 +55,8 @@ describe('the pictures on the sets', () => {
     const { at, high } = sheet();
     const known = new Set(at.map((q) => q.id));
     for (const [piece, faces] of Object.entries(FACES)) {
-      expect(FILM_PIECES[piece], piece).toBeDefined();
+      // (the boards on the barriers round a set: street/venue.ts)
+      if (piece !== 'noentry') expect(FILM_PIECES[piece], piece).toBeDefined();
       for (const f of faces) if (f.art) expect(known.has(f.art), f.art).toBe(true);
     }
     expect(Object.keys(POSTERS).length).toBeGreaterThanOrEqual(10);

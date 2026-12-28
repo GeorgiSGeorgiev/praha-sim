@@ -2,10 +2,11 @@
 // two of a fight are set to the right distance, the fist to the spot it hits, the soles to the ground, the barrel to
 // what it shoots at. Drawing then only reads it, so a pause, a second take and a test all see the same thing.
 import { ACT, type Spot, spotAt } from '../film-take';
+import { HELD, MUZZLE } from './held';
 import { type Ahead, type Foot, newFoot, place, step } from './feet';
 import { MOVES, type Reply, takeIt, throwBody } from './moves';
 import * as pose from './poses';
-import { carryHands, HIP_Y, LEG_M, mix, newRig, R, RIG, type Rig, type V3, within } from './rig'; // prettier-ignore
+import { carryHands, HIP_Y, lower, mix, newRig, R, RIG, type Rig, type V3, within } from './rig'; // prettier-ignore
 import { land } from './blows';
 import { type Baked, clamp, DT, type Ground, HZ, type Part, type Play, type Size, toWorld, wrap } from './scene'; // prettier-ignore
 import { aimAt, overShoulder, shotOf, target } from './shots';
@@ -13,10 +14,51 @@ import { aloft, downSince, fightWays, soften } from './ways';
 
 const FADE_S = 0.24;
 const TURN = 7.5;
-/** Before the hand: the end of the barrel. */
-const BARREL = 0.3;
 const RISER = 0.16;
+/** A step in the ground under one sole (m). */
+const EDGE_M = 0.07;
 export const RISE_S = 1.7;
+
+/** The left hand on the thing the right one holds. */
+function both(r: Rig, [a, u, o]: readonly [number, number, number]): void {
+  const [e, w] = [r[R.aimUp]!, r[R.aimTo]!];
+  const x = a * Math.cos(e) - u * Math.sin(e);
+  r[R.handL] = r[R.handR]! + x * Math.cos(w) - o * Math.sin(w);
+  r[R.handL + 1] = r[R.handR + 1]! + a * Math.sin(e) + u * Math.cos(e);
+  r[R.handL + 2] = r[R.handR + 2]! + x * Math.sin(w) + o * Math.cos(w);
+}
+
+/** From (x, z) along the way to the middle of a tread, if an edge is under the sole there (m). */
+function tread(ground: Ground, x: number, z: number, dx: number, dz: number): number {
+  const at = (d: number): number => ground(x + dx * d, z + dz * d);
+  const flat = (d: number): boolean =>
+    Math.abs(at(d + 0.1) - at(d)) < EDGE_M && Math.abs(at(d - 0.08) - at(d)) < EDGE_M;
+  if (flat(0)) return 0;
+  for (let d = 0.04; d < 0.2; d += 0.04) {
+    if (flat(d)) return d;
+    if (flat(-d)) return -d;
+  }
+  return 0;
+}
+
+/** The ground a foot goes by: in the air from where it was to where it comes down, up early and down late (stairs). */
+function under1(q: Foot, ground: Ground): number {
+  if (!q.of) return ground(q.x, q.z);
+  const [a, b] = [ground(q.x0, q.z0), ground(q.x1, q.z1)];
+  const u = q.s / q.of;
+  const at = (t: number): number => {
+    const k = b > a ? clamp(t * 1.7) : clamp((t - 0.4) / 0.6);
+    return a + (b - a) * k * k * (3 - 2 * k);
+  };
+  if (Math.abs(b - a) < 0.05) return at(u);
+  // (and over the edge of each tread between)
+  let over = 0;
+  for (let t = 0.15; t < 0.9; t += 0.1) {
+    const k = t * t * (3 - 2 * t);
+    over = Math.max(over, ground(q.x0 + (q.x1 - q.x0) * k, q.z0 + (q.z1 - q.z0) * k) - at(t));
+  }
+  return at(u) + over * clamp(Math.min(u, 1 - u) * 6);
+}
 
 export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: Ground | null = null): Baked {
   const acts = play.acts ?? [];
@@ -100,6 +142,10 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
     if (p.steps.length < 2 && !mine[i]!.length) return;
     const at = root[i]!;
     const seed = i * 1.7 + 0.6;
+    const has = (name: string): boolean => (p.items ?? []).some((q) => q[2] === name);
+    // (field glasses go up to the eyes slowly, and come down again)
+    const glasses = has('binoculars');
+    const fade = glasses ? 0.7 : FADE_S;
     const armed = (p.items ?? []).some((q) => q[2] === 'gun') || shots.some((s) => s[1] === i);
     const feet: [Foot, Foot] = [newFoot(), newFoot()];
     const base = [0, 0];
@@ -130,7 +176,7 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
           case ACT.sit:
             return pose.sitting(r, t, seed);
           case ACT.look:
-            return pose.pointing(r, t, seed, 0.25);
+            return glasses ? pose.glassing(r, t, seed, true) : pose.pointing(r, t, seed, 0.25);
           case ACT.duck:
             return pose.ducked(r, t, seed, armed);
           case ACT.ride:
@@ -142,17 +188,17 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
           case ACT.drop:
             return pose.toppling(r, s);
           default:
-            return pose.standing(r, t, seed);
+            return glasses ? pose.glassing(r, t, seed, false) : pose.standing(r, t, seed);
         }
       };
       const what = act[i]![f]!;
       const s = since[i]![f]!;
       make(now, what, s);
-      if (s < FADE_S && f > 0) {
+      if (s < fade && f > 0) {
         const k = Math.round((t - s) * HZ) - 1;
         if (k >= 0 && act[i]![k] !== what) {
           make(old, act[i]![k]!, since[i]![k]! + s);
-          mix(old, now, pose.ease(s / FADE_S), now);
+          mix(old, now, pose.ease(s / fade), now);
         }
       }
       const hold = sizes[i]!.hold;
@@ -161,6 +207,12 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
         now[R.handR] = hx;
         now[R.handR + 1] = hy;
         now[R.handR + 2] = hz;
+      }
+      const bag = sizes[i]!.bag;
+      // (seated, a bag stands on the ground beside, the hand on it)
+      if (bag && what === ACT.sit) {
+        const k = bag === 'left' ? R.handL : R.handR;
+        [now[k], now[k + 1], now[k + 2]] = [0.06, 0.93, bag === 'left' ? -0.3 : 0.3];
       }
       if (what === ACT.jump) landed = t;
       if (t - landed > 0 && t - landed < 0.8) {
@@ -244,7 +296,7 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
         for (const right of [false, true]) {
           const q = feet[right ? 1 : 0];
           const before = q.of;
-          step(q, feet[right ? 0 : 1], right, DT, v, dx, dz, own);
+          step(q, feet[right ? 0 : 1], right, DT, v, dx, dz, own, (hx, hz) => tread(ground, hx, hz, dx, dz));
           if (before === 0 && q.of > 0) {
             // (on stairs a foot comes down on a step)
             const to = lift + slope * (Math.hypot(q.x1 - x, q.z1 - z) + v * q.of);
@@ -263,7 +315,6 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
       } else was = 1;
       at[o + 2] = y;
       const walk = v > 0.4 ? clamp(v / 1.1) : 0;
-      let low = Infinity;
       let plants = 0;
       for (const right of [false, true]) {
         const q = feet[right ? 1 : 0];
@@ -279,24 +330,23 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
         now[j] = (wx * c + wz * si) / wide;
         now[j + 2] = clamp((-wx * si + wz * c) / wide, -0.6, 0.6);
         const lifted = now[j + 1]!;
-        now[j + 1] = (ground(q.x, q.z) + base[right ? 1 : 0]! + q.up - y) / high + lifted;
+        now[j + 1] = (under1(q, ground) + base[right ? 1 : 0]! + q.up - y) / high + lifted;
         now[toeAt] = now[toeAt]! + q.toe;
-        const reach = LEG_M - 0.004;
-        const dxl = now[j]! - now[R.hipX]!;
-        low = Math.min(low, now[j + 1]! + Math.sqrt(Math.max(0.05, reach * reach - dxl * dxl)));
         if (q.of === 0) plants |= right ? 2 : 1;
       }
       stands[i]![f] = free && what !== ACT.fall ? 0 : plants;
-      if (now[R.hipY]! > low) now[R.hipY] = low;
+      if (!free) lower(now);
       if (walk && !free && !hold) {
         // the arms go against the legs
         const sw = clamp((now[R.footR]! - now[R.footL]!) / 0.62, -1.2, 1.2) * walk;
         const run = clamp((v - 1.9) / 1.3);
         const far = 0.17 + 0.09 * run;
-        now[R.handL] = now[R.handL]! + far * sw;
-        now[R.handR] = now[R.handR]! - far * sw;
-        now[R.handL + 1] = now[R.handL + 1]! + 0.12 * run * sw;
-        now[R.handR + 1] = now[R.handR + 1]! - 0.12 * run * sw;
+        // (an arm with a bag hangs, and swings little)
+        const [fl, fr] = [bag === 'left' ? 0.25 * far : far, bag === 'right' ? 0.25 * far : far];
+        now[R.handL] = now[R.handL]! + fl * sw;
+        now[R.handR] = now[R.handR]! - fr * sw;
+        now[R.handL + 1] = now[R.handL + 1]! + 0.12 * run * sw * (bag ? 0.25 : 1);
+        now[R.handR + 1] = now[R.handR + 1]! - 0.12 * run * sw * (bag ? 0.25 : 1);
         now[R.twist] = now[R.twist]! + 0.11 * sw;
       }
       if (what !== ACT.aim && !((what === ACT.duck || what === ACT.skid) && armed))
@@ -316,12 +366,15 @@ export function bake(play: Play, sizes: readonly Size[], ground: Ground, rail: G
       const s = act[i]![f] === ACT.aim ? shotOf(shots, i, t) : null;
       if (s) aimAt(r, i, f, s, shots, root, rig, sizes);
       if (act[i]![f] === ACT.skid) overShoulder(r, i, f, shots, root, rig, sizes);
+      if (stands[i]![f]) lower(r);
+      const two = (acts[i]!.items ?? []).find((q) => HELD[q[2]]?.left && t >= q[0] && t < q[1]);
+      if (two && act[i]![f] !== ACT.fall) both(r, HELD[two[2]]!.left!);
       within(r);
       fired.forEach((q) => {
         if (q.from !== i || Math.round(q.t * HZ) !== f) return;
         const [e, a] = [r[R.aimUp]!, r[R.aimTo]!];
         const d: V3 = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)];
-        toWorld(root[i]!, f, sizes[i]!, [r[R.handR]! + d[0] * BARREL, r[R.handR + 1]! + d[1] * BARREL + 0.045, r[R.handR + 2]! + d[2] * BARREL], q.muzzle); // prettier-ignore
+        toWorld(root[i]!, f, sizes[i]!, [r[R.handR]! + d[0] * MUZZLE.ahead, r[R.handR + 1]! + d[1] * MUZZLE.ahead + MUZZLE.over, r[R.handR + 2]! + d[2] * MUZZLE.ahead], q.muzzle); // prettier-ignore
         const row = shots.find((k) => k[0] === q.t && k[1] === i)!;
         target(row, f, root, rig, sizes, q.hit);
       });

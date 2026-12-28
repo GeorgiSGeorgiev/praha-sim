@@ -41,6 +41,8 @@ const SHOULDER_Z = 0.205;
 /** How far a hand and a foot reach from the shoulder and the hip (m). */
 export const ARM_M = 0.55;
 export const LEG_M = 0.755;
+/** As low as the hips go for a foot that stands far away, before the foot has to come nearer (m). */
+const LOW_M = 0.5;
 
 export type Rig = Float32Array;
 export type V3 = [number, number, number];
@@ -116,10 +118,42 @@ export function within(r: Rig): Rig {
     // prettier-ignore
     p[0] = r[R.hipX]!;
     p[1] = r[R.hipY]!;
-    // (a leg is solved in its own plane; to the side it just goes)
-    p[2] = r[k + 2]!;
+    p[2] = r[R.hipZ]! + s * LEG_Z;
     pull(r, k, p, LEG_M);
-    r[k + 2] = Math.max(-0.75, Math.min(0.75, r[k + 2]!)) || s * LEG_Z;
+  }
+  return r;
+}
+/** How long the leg to that foot is, as the shader draws it (m). */
+export function legOf(r: Rig, right: boolean, at = 0): number {
+  const k = at + (right ? R.footR : R.footL);
+  const z = r[at + R.hipZ]! + (right ? LEG_Z : -LEG_Z);
+  return Math.hypot(r[k]! - r[at + R.hipX]!, r[k + 1]! - r[at + R.hipY]!, r[k + 2]! - z);
+}
+
+/**
+ * The hips as low as the feet need it (user 2026-12-28: a bone keeps its length): on stairs, in a lunge, on a slope the
+ * hips come down and the knees bend; nothing gets longer.
+ */
+export function lower(r: Rig): Rig {
+  const reach = LEG_M - 0.004;
+  for (let k = 0; k < 6; k++) {
+    let far = false;
+    for (const right of [false, true]) {
+      const f = right ? R.footR : R.footL;
+      const x = r[f]! - r[R.hipX]!;
+      const z = r[f + 2]! - r[R.hipZ]! - (right ? LEG_Z : -LEG_Z);
+      const flat = Math.hypot(x, z);
+      const top = r[f + 1]! + Math.sqrt(Math.max(0, reach * reach - flat * flat));
+      if (r[R.hipY]! <= top + 1e-4) continue;
+      r[R.hipY] = Math.max(top, Math.min(r[R.hipY]!, r[f + 1]! + LOW_M));
+      // (in a long lunge the hips come after the foot, too)
+      const over = flat - Math.sqrt(Math.max(0, reach * reach - (r[R.hipY]! - r[f + 1]!) ** 2));
+      if (over <= 1e-4) continue;
+      far = true;
+      r[R.hipX] = r[R.hipX]! + (x / flat) * over;
+      r[R.hipZ] = r[R.hipZ]! + (z / flat) * over;
+    }
+    if (!far) break;
   }
   return r;
 }

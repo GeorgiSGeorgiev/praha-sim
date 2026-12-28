@@ -73,7 +73,7 @@
       stunts: "A side-on crash, the cars slide on locked together, a gunfight."
       crew_facts:
         - { en: "Divadelní was closed from 24 November 2022 at 19:00 to 26 November at 12:00; equipment stood in Ostrovní, Krocínova, Karolíny Světlé and Konviktská.", cs: "Divadelní byla uzavřena od 24. 11. 2022 19:00 do 26. 11. 12:00; technika stála v Ostrovní, Krocínově, Karolíny Světlé a Konviktské." }
-        - { en: "New York was added by computer afterwards. The blue cloth on its frame, the yellow taxis, the street signs, the hydrant and the fist fight at the end are our own; no source shows them.", cs: "New York se doplnil až v počítači. Modré plátno v rámu, žlutá taxi, uliční cedule, hydrant a závěrečná rvačka jsou naše vlastní, žádný zdroj je neukazuje." }
+        - { en: "New York was added by computer afterwards. The blue cloth on its frame, the yellow taxis, the street signs, the hydrant and the fight with the lid of a dustbin at the end are our own; no source shows them.", cs: "New York se doplnil až v počítači. Modré plátno v rámu, žlutá taxi, uliční cedule, hydrant a závěrečná rvačka s víkem popelnice jsou naše vlastní, žádný zdroj je neukazuje." }
       easter_eggs: ["yellow cab and New York style street signs (our idea)", "leaking carrier bag", "X mark on a wrist"]
       sources:
         - *ba_p1

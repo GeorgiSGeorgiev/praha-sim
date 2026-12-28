@@ -10,6 +10,7 @@ import { loadRandom, randomCommand } from '../data/random-setting';
 import { loadShoots } from '../data/shoot-setting';
 import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './tiles/tree-look';
+import { FilmCam } from './follow/film-cam';
 import { Follow } from './follow/follow';
 import { RoofField } from './follow/roof-field';
 import { Wild } from './follow/wild';
@@ -430,6 +431,20 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     (x, z) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ,
     canvas,
   );
+  const filmCam = new FilmCam(
+    rig,
+    (id) => street.viewOf(id),
+    (id) => street.onSet(id),
+    canvas,
+  );
+  interaction.setOnly((x, y) => {
+    if (!filmCam.on) return undefined;
+    const m = filmCam.near(x, y);
+    if (m) return { id: -1, tx: 0, tz: 0, cast: m.id };
+    // (who looks on from behind the barriers has a card too)
+    const sel = interaction.pickAt(x, y);
+    return sel?.person || sel?.folk || sel?.animal ? sel : null;
+  });
   const flyover = new Flyover({
     rig,
     roofs,
@@ -510,6 +525,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt, liftAt);
     follow.update(now, dt);
+    filmCam.update(dt);
     agents.keep = follow.on ? [follow.at.x, follow.at.z] : null;
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     ladderLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
@@ -687,8 +703,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
     filmView: (id, animate = true) => {
-      const v = street.viewOf(id);
-      if (v) rig.close(v.pos, v.at, animate);
+      filmCam.start(id, animate);
     },
     closeUp: (x, z, up, ax, az, aup) => {
       const g = (qx: number, qz: number): number => tiles.streetAt(qx, qz) || 0;
@@ -702,6 +717,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     setReducedMotion: (on) => {
       rig.setReducedMotion(on);
       follow.reducedMotion = on;
+      filmCam.reducedMotion = on;
       flyover.reducedMotion = on;
       weather.reducedMotion = on;
       if (siteLayer) siteLayer.still = on;
@@ -722,6 +738,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     interaction,
     agents,
     follow,
+    filmCam,
     flyover,
     animalAt: wild.at,
     folkAt: fairsLayer.folkAt,
@@ -768,6 +785,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       follow.dispose();
+      filmCam.dispose();
       rig.dispose();
       interaction.dispose();
       pool.dispose();

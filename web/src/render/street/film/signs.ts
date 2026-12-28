@@ -25,10 +25,12 @@ interface Face {
   first?: string;
 }
 
-const both = (f: Face): Face[] => [f, { ...f, x: -f.x, z: -f.z, turn: Math.PI }];
+/** On both sides of one board. */
+const both = (f: Face): Face[] => [f, { ...f, x: -f.x, turn: Math.PI }];
 
 /** What is written on which piece. */
 export const FACES: Record<string, Face[]> = {
+  noentry: both({ art: 'noentry', x: 0.05, y: 0.62, z: 0, w: 0.8, h: 0.45, day: 0.1, night: 0.3 }),
   swanscreen: [{ art: 'swanlake', x: 0.085, y: 1.5, z: 0, w: 9.68, h: 2.68, day: 0.55, night: 0.95 }],
   postercase: [
     { art: null, first: 'swan', x: 0.105, y: 1.55, z: 0, w: 1.0, h: 1.86, day: 0.35, night: 0.85 },
@@ -69,8 +71,8 @@ export const FACES: Record<string, Face[]> = {
   yellowcab: [
     { art: 'nyplate', x: 2.7, y: 0.45, z: 0, w: 0.31, h: 0.16, day: 0.1, night: 0.25 },
     { art: 'nyplate', x: -2.7, y: 0.6, z: 0, w: 0.31, h: 0.16, turn: Math.PI, day: 0.1, night: 0.4 },
-    { art: 'taxi', x: 0.03, y: 1.545, z: 0, w: 0.5, h: 0.15, day: 0.3, night: 1.1 },
-    { art: 'taxi', x: -0.23, y: 1.545, z: 0, w: 0.5, h: 0.15, turn: Math.PI, day: 0.3, night: 1.1 },
+    { art: 'taxi', x: -0.09, y: 1.545, z: 0, w: 0.5, h: 0.15, day: 0.3, night: 1.1 },
+    { art: 'taxi', x: -0.43, y: 1.545, z: 0, w: 0.5, h: 0.15, turn: Math.PI, day: 0.3, night: 1.1 },
   ],
 };
 

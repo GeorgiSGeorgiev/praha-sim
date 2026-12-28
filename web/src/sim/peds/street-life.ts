@@ -4,6 +4,7 @@
 // people who have had a drink walk home from the bars at night, a little slower and not quite straight;
 // people without a home walk, sit on benches and wait at stops like anybody, with their things in a bag,
 // as many as the city's mean gives. Nobody's mood changes because of any of them.
+import { CLOSE_PED } from '../closures';
 import { SPOT, WALK, type PedData } from '../data/peds';
 import type { BuskerPlace, StreetLifeData } from '../data/street-life';
 import { FLAG_SOURCE } from '../protocol';
@@ -144,7 +145,10 @@ export class StreetLife {
       const p = this.pitches[k]!;
       const id = BUSKER_ID - k;
       if (p.i >= 0 && (!P.alive[p.i] || P.roleEv[p.i] !== id || P.role[p.i] !== ROLE.busker)) p.i = -1;
-      const on = this.playing(p.place) && !(this.month <= 2 && p.place[4] >= 0); // (nobody on the quays in deep winter)
+      const on =
+        !w.closures.shuts(CLOSE_PED, p.x, p.z) &&
+        this.playing(p.place) &&
+        !(this.month <= 2 && p.place[4] >= 0); // (nobody on the quays in deep winter)
       if (p.i >= 0) {
         if (on) this.listen(w, h, p);
         else {

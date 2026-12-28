@@ -13,6 +13,9 @@ const CARRY_MPS = 1.15;
 const REST_S = 7;
 const LOOK_AFTER_MPS = 1.9;
 
+/** What somebody on a set is there for. */
+export type Part = 'actor' | 'crew' | 'director' | 'slate' | 'medic' | 'carrier' | 'extra';
+
 export type PutOne = (
   w: Dress,
   x: number,
@@ -24,6 +27,7 @@ export type PutOne = (
   step: number | null,
   pose?: number,
   style?: number,
+  part?: Part,
 ) => void;
 
 export class Crew {
@@ -70,7 +74,18 @@ export class Crew {
       // (turned round slowly before they set off again)
       const turn = clamp01((v - go - REST_S + 1.2) / 1.1);
       const step = v < go ? (v * CARRY_MPS * STRIDE) % (Math.PI * 2) : null;
-      put(this.walkers[i]!, x0 + (x1 - x0) * g, z0 + (z1 - z0) * g, way + Math.PI * turn, i + 70, -1, step);
+      put(
+        this.walkers[i]!,
+        x0 + (x1 - x0) * g,
+        z0 + (z1 - z0) * g,
+        way + Math.PI * turn,
+        i + 70,
+        -1,
+        step,
+        undefined,
+        0,
+        i % 3 === 2 ? 'extra' : 'carrier',
+      );
     });
   }
 
@@ -97,7 +112,7 @@ export class Crew {
       h = way + Math.PI * clamp01(b / 0.4);
       step = f > 0 ? b * LOOK_AFTER_MPS * STRIDE : null;
     }
-    put(this.medic, ax + (x - ax) * f * (stop / far), az + (z - az) * f * (stop / far), h, 8, -1, step === null ? null : step % (Math.PI * 2), pose); // prettier-ignore
+    put(this.medic, ax + (x - ax) * f * (stop / far), az + (z - az) * f * (stop / far), h, 8, -1, step === null ? null : step % (Math.PI * 2), pose, 0, 'medic'); // prettier-ignore
   }
 
   /** Walks over to the actors and shows them what to do, goes back, starts it, stops it. */
@@ -142,7 +157,7 @@ export class Crew {
       style = 0.9;
     }
     const [x, z] = [ax + (bx - ax) * f, az + (bz - az) * f];
-    put(this.boss, x, z, h, 3, q.card, step === null ? null : step % (Math.PI * 2), pose, style);
+    put(this.boss, x, z, h, 3, q.card, step === null ? null : step % (Math.PI * 2), pose, style, 'director');
   }
 
   /** Before the lens with the board, the bar falls, and off again. */
@@ -171,6 +186,9 @@ export class Crew {
       5,
       -1,
       going ? (u * 1.3 * STRIDE) % (Math.PI * 2) : null,
+      undefined,
+      0,
+      'slate',
     );
   }
 }

@@ -8,6 +8,9 @@ import { ACT, type Step } from '../../src/core/film-take';
 const ONE: Size = { wide: 1, high: 1, hold: 0 };
 const flat = (x: number): number => x * 0;
 const slope = (x: number): number => -0.2 * x;
+/** Treads of 30 cm, 16 cm each, down along x from 0. */
+const stairs = (x: number): number => -0.16 * Math.min(14, Math.max(0, Math.floor(x / 0.3) + 1));
+const up = (x: number): number => stairs(5 - x);
 const player = (...steps: Step[]) => ({ card: -1, look: 'suit', steps });
 const run = (play: Play, ground = flat) => {
   const sizes = play.acts!.map(() => ONE);
@@ -26,6 +29,8 @@ describe('those who play a scene', () => {
   it.each([
     ['level', flat],
     ['down a slope', slope],
+    ['down stairs', stairs],
+    ['up stairs', up],
   ] as const)('walk, turn, run and stop with feet that stand (%s)', (_, ground) => {
     const { b, bad } = run(
       { len: 16, acts: [player([0, 0, 0, 0, ACT.stand], [1, 0, 0, null, ACT.walk], [5, 5, 0, null, ACT.walk], [8, 5, 4, null, ACT.run], [11, -4, 6, null, ACT.stand])] }, // prettier-ignore

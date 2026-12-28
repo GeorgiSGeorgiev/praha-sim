@@ -83,8 +83,9 @@ SCENES = {
         "needs": {"night": 1},
         "view": (25.0, 7.0, 2.4, 0.0, -0.5, 5.6),
         "things": [
-            ("bodybanner", 1.2, 0, 0, {"y": 4.4}),
-            ("tallbanner", 1.3, 8.6, 0, {"y": 3.0}),
+            # (they hang from the edges of the sun shades, which stand out from the wall)
+            ("bodybanner", 1.2, 0, 0, {"y": 4.4, "out": 1.2}),
+            ("tallbanner", 1.3, 8.6, 0, {"y": 3.0, "out": 1.2}),
             ("longbanner", 6.8, -8.6, 0),
             ("palm", 8.4, 4.9, 0),
             ("palm", 8.4, -3.4, 60),

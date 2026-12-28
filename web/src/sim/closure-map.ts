@@ -2,7 +2,7 @@
 // car network (traffic/closed.ts) and the walkway network (peds/closed.ts) share it. Run once per
 // change of the closures, never per tick: links near the band's box are sampled every SAMPLE_M.
 import { insideRing } from '../edits/houses';
-import { distToLine2, LEVEL } from './closures';
+import { type Closure, covers, LEVEL } from './closures';
 import { EDGE_BRIDGE, EDGE_TUNNEL, type NetworkData } from './data/network';
 import { linkPoint, type Links } from './traffic/links';
 
@@ -13,18 +13,17 @@ export const SAMPLE_M = 2;
 type EdgeGeometry = Pick<NetworkData, 'edgeFrom' | 'edgeFlags' | 'vertStart' | 'vx' | 'vz'>;
 
 /**
- * Calls `out(l, s0, s1)` for every valid link whose centreline runs within `hw` of `line`, with the
- * stretch [s0, s1] (m along l) that does. `pt` is scratch (3 numbers). `level`: only links on that level.
+ * Calls `out(l, s0, s1)` for every valid link whose centreline runs through the band or the ring of `c`, with the
+ * stretch [s0, s1] (m along l) that does. `pt` is scratch (3 numbers). Only links on its level.
  */
 export function bandStretches(
   net: EdgeGeometry,
   L: Links,
-  line: readonly number[],
-  hw: number,
+  c: Pick<Closure, 'line' | 'hw' | 'ring' | 'level'>,
   pt: Float64Array,
   out: (l: number, s0: number, s1: number) => void,
-  level: number = LEVEL.any,
 ): void {
+  const { line, hw, level } = c;
   let x0 = Infinity;
   let z0 = Infinity;
   let x1 = -Infinity;
@@ -35,7 +34,6 @@ export function bandStretches(
     z0 = Math.min(z0, line[k + 1]! - hw);
     z1 = Math.max(z1, line[k + 1]! + hw);
   }
-  const hw2 = hw * hw;
   for (let e = 0; e < net.edgeFrom.length; e++) {
     if (level !== LEVEL.any && levelOf(net.edgeFlags[e]!) !== level) continue;
     // an edge with no vertex near the box (or a vertex beyond it on each side: a long straight edge)
@@ -63,7 +61,7 @@ export function bandStretches(
       for (let s = 0; s <= len + SAMPLE_M - 1e-6; s += SAMPLE_M) {
         const sc = Math.min(s, len);
         linkPoint(net as NetworkData, L, l, sc, 0, 0, pt);
-        if (distToLine2(line, pt[0]!, pt[2]!) <= hw2) {
+        if (covers(c, pt[0]!, pt[2]!)) {
           s0 = Math.min(s0, sc);
           s1 = Math.max(s1, sc);
         }

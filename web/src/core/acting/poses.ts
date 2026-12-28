@@ -264,6 +264,21 @@ export function pointing(r: Rig, t: number, seed: number, to: number): Rig {
   return r;
 }
 
+/** Field glasses in both hands: at the eyes (`up`), or lowered before the chest, ready. */
+export function glassing(r: Rig, t: number, seed: number, up: boolean): Rig {
+  standing(r, t, seed);
+  const s = 0.006 * Math.sin(t * 0.9 + seed);
+  r[R.look] = 0;
+  r[R.aimUp] = 0.7; // (level: bake.ts turns down what is only carried)
+  if (up) {
+    r[R.nod] = -0.02;
+    r[R.twist] = 0.12 * Math.sin(t * 0.35 + seed);
+    return hands(r, 0.174, 1.6 + s, -0.0985, 0.174, 1.6 + s, 0.0985);
+  }
+  r[R.nod] = 0.06;
+  return hands(r, 0.24, 1.14 + s, -0.0985, 0.24, 1.14 + s, 0.0985);
+}
+
 export function cheering(r: Rig, t: number, seed: number): Rig {
   standing(r, t, seed);
   const s = Math.sin(t * 3 + seed);

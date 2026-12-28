@@ -1,4 +1,5 @@
 // Arms, eyes and barrel on what is shot at, the kick after the shot.
+import { MUZZLE } from './held';
 import { ease } from './poses';
 import { onTrunk, R, RIG, type Rig, type V3 } from './rig';
 import { clamp, DT, HZ, type ShotRow, type Size, toBody, toWorld } from './scene';
@@ -71,7 +72,7 @@ export function aimAt(
   }
   r[R.handL]! -= 0.02;
   // along the line from the hand to what it hits, the muzzle up for a moment after it
-  const d = [p[0] - r[R.handR]!, p[1] - r[R.handR + 1]! - 0.045, p[2] - r[R.handR + 2]!] as const;
+  const d = [p[0] - r[R.handR]!, p[1] - r[R.handR + 1]! - MUZZLE.over, p[2] - r[R.handR + 2]!] as const;
   const calm = f * DT - s[0] >= -0.01 && kick > 0.98 ? 0 : kick;
   r[R.aimUp] = Math.atan2(d[1], Math.hypot(d[0], d[2])) + 0.3 * calm;
   r[R.aimTo] = Math.atan2(d[2], d[0]);
@@ -123,7 +124,7 @@ export function overShoulder(
   ];
   for (let q = 0; q < 3; q++) r[j + q] = r[j + q]! + (at[q]! - r[j + q]!) * k;
   const to = Math.atan2(d[2], d[0]);
-  const up = Math.atan2(p[1] - at[1]! - 0.045, Math.hypot(p[0] - at[0]!, p[2] - at[2]!));
+  const up = Math.atan2(p[1] - at[1]! - MUZZLE.over, Math.hypot(p[0] - at[0]!, p[2] - at[2]!));
   r[R.aimUp] = r[R.aimUp]! + (up + (kick > 0.98 ? 0 : 0.3 * kick) - r[R.aimUp]!) * k;
   r[R.aimTo] = to * k;
   r[R.look] = Math.min(1.25, to - a) * k;

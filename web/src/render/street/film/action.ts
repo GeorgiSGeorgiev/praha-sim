@@ -62,6 +62,7 @@ export const ACTION: Record<string, Draw> = {
       b.box(0.8, 1.7, 0.02, 0.1, s * 1.7 - 0.3, s * 1.7 + 0.3);
     }
     for (const s of [-1, 1]) {
+      for (const x of [-1.2, 0.3]) b.beam([x, 1.3, s * 0.62], [x + 0.1, 1.76, s * 0.66], 0.07);
       b.set(1, INK.white);
       b.beam([-1.8, 1.72, s * 0.66], [0.9, 1.9, s * 0.66], 0.24);
       b.set(1, INK.red);

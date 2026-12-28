@@ -78,8 +78,10 @@ SCENES = {
         "movers": [boat((0, 95, 44), (4, 95, 44), (17, -60, 40), (24, -140, 38))],
         "acts": [
             a("Augustus Gibbons", "gibbons",
-              (0, 2.2, -2.6, 90, STAND), (1.4, 2.2, -2.6, None, WALK), (3, 2.6, -0.2, 60, STAND), (9, 2.6, -0.2, 90, STAND),
-              (15, 2.6, -0.2, 120, STAND), (20, 2.6, -0.2, 120, POINT)),
+              (0, 2.2, -2.6, 90, STAND), (1.4, 2.2, -2.6, None, WALK), (3, 2.6, -0.2, 80, STAND), (4.5, 2.6, -0.2, 90, POINT),
+              (10, 2.6, -0.2, 90, STAND), (13, 2.6, -0.2, 110, POINT), (20.5, 2.6, -0.2, 120, STAND),
+              # (field glasses in both hands: with them POINT is a look through them)
+              items=((0, 60, "binoculars"),)),
             a(None, "soldier", (0, 3.8, -0.5, 80, STAND), (7, 3.8, -0.5, 80, POINT), (11, 3.8, -0.5, 100, STAND)),
             still("soldier", 1.2, -0.8, 100),
             still("soldier", 7.0, -1.0, 80),

@@ -31,6 +31,8 @@ BOX = {
 }
 FLAT = {"litter"}
 ENTERED = {"noodles"}
+# the shell of glass blocks from the first floor up stands before the ground floor (landmark_models.I.yaml: proud)
+SHELL = 0.5
 ON_WALL = {"tiles", "signtall", "signfish", "signlong", "signrooms", "signgear", "skyscreen"}
 
 
@@ -50,12 +52,12 @@ SCENES = {
         "needs": RAIN_NIGHT,
         "view": (17.5, 2.6, 1.75, 0.0, -1.4, 4.6),
         "things": [
-            ("skyscreen", 0.9, 0.4, 0, {"y": 5.4}),
-            ("signtall", 0.9, -5.2, 0, {"y": 4.0}),
-            ("signlong", 0.9, 0.6, 0, {"y": 3.7}),
-            ("signfish", 0.9, 6.4, 0, {"y": 4.6}),
-            ("signgear", 0.9, 10.2, 0, {"y": 3.7}),
-            ("signrooms", 0.9, -8.4, 0, {"y": 3.7}),
+            ("skyscreen", 0.9, 0.4, 0, {"y": 6.0, "out": SHELL}),
+            ("signtall", 0.9, -5.2, 0, {"y": 4.7, "out": SHELL}),
+            ("signlong", 0.9, 0.6, 0, {"y": 4.7, "out": SHELL}),
+            ("signfish", 0.9, 6.4, 0, {"y": 4.7, "out": SHELL}),
+            ("signgear", 0.9, 10.2, 0, {"y": 4.7, "out": SHELL}),
+            ("signrooms", 0.9, -8.4, 0, {"y": 4.7, "out": SHELL}),
             ("tiles", 0.9, 0.6, 0),
             ("noodles", 5.4, -7.0, 32),
             ("junction", 1.6, 5.6, 0),

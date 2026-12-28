@@ -57,8 +57,30 @@ export class ClosedWalks {
     private readonly spots: PedSpots,
   ) {
     this.mark = new Uint8Array(d.net.edgeFrom.length);
+    this.from = new Float32Array(this.mark.length).fill(Infinity);
+    this.to = new Float32Array(this.mark.length).fill(-Infinity);
     this.far = new Float32Array(d.net.nodeX.length).fill(Infinity);
     this.way = new Int32Array(d.net.nodeX.length).fill(-1);
+  }
+
+  /** Per shut edge: the stretch itself (m along its even link; the whole of it when under water). */
+  private readonly from: Float32Array;
+  private readonly to: Float32Array;
+
+  private readonly band = (l: number, s0: number, s1: number): void => {
+    this.add(l);
+    const [e, len] = [l >> 1, this.L.length[l]!];
+    this.from[e] = Math.min(this.from[e]!, l & 1 ? len - s1 : s0);
+    this.to[e] = Math.max(this.to[e]!, l & 1 ? len - s0 : s1);
+  };
+
+  /** Which way someone at s on link l has to go so as not to walk through what is shut: 1 on, -1 back, 0 either. */
+  private side(l: number, s: number): number {
+    const [e, len] = [l >> 1, this.L.length[l]!];
+    if (this.from[e] === Infinity) return 0;
+    const u = l & 1 ? len - s : s;
+    const d = u < this.from[e]! ? -1 : u > this.to[e]! ? 1 : 0;
+    return l & 1 ? -d : d;
   }
 
   private readonly add = (l: number): void => {
@@ -144,7 +166,10 @@ export class ClosedWalks {
         const m = L.outList[k]!;
         if (!this.mark[m >> 1] || !L.valid[m ^ 1]) continue;
         const b = L.to[m]!;
-        const d = far[a]! + L.length[m]!;
+        // (rather a longer way than through the middle of what is shut)
+        const e = m >> 1;
+        const d =
+          far[a]! + L.length[m]! + (this.to[e]! > this.from[e]! ? 2 * (this.to[e]! - this.from[e]!) : 0);
         if (d >= far[b]! || d > 2 * EXIT_MAX_M) continue;
         far[b] = d;
         way[b] = m ^ 1;
@@ -182,12 +207,13 @@ export class ClosedWalks {
     for (let k = 0; k < this.shut.length; k++) {
       this.spots.dens[this.shut[k]!] = this.was[k]!;
       this.mark[this.shut[k]!] = 0;
+      this.from[this.shut[k]!] = Infinity;
+      this.to[this.shut[k]!] = -Infinity;
     }
     this.shut.length = 0;
     this.was.length = 0;
     for (const c of w.closures.list) {
-      if (c.modes & CLOSE_PED && c.line.length)
-        bandStretches(this.d.net, this.L, c.line, c.hw, this.pt, this.add, c.level);
+      if (c.modes & CLOSE_PED && c.line.length) bandStretches(this.d.net, this.L, c, this.pt, this.band);
     }
     // the new houses of construction projects stand on some walkways
     if (w.built.rings.length) ringLinks(this.d.net, this.L, w.built.rings, this.pt, this.add);
@@ -208,7 +234,8 @@ export class ClosedWalks {
         // the shorter way out; on or back (they are drawn following the path point: a turn, not a jump)
         const s = P.s[i]!;
         const back = Math.max(0, L.length[l]! - s);
-        if (this.ahead(l ^ 1, back) + TURN_GAIN_M < this.ahead(l, s)) {
+        const go = this.side(l, s);
+        if (go < 0 || (!go && this.ahead(l ^ 1, back) + TURN_GAIN_M < this.ahead(l, s))) {
           P.link[i] = l ^ 1;
           P.s[i] = back;
           P.sign[i] = -P.sign[i]!;

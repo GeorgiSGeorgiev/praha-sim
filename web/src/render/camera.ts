@@ -14,6 +14,12 @@ const NEAR_M = 2;
 const NEAR_FAR_M = 20;
 const NEAR_HELD_M = 0.6;
 const ROOFS_M = 110;
+/** As flat as the view gets by hand (rad from straight up). */
+const MOST_POLAR = 86 * DEG;
+/** The ground may be grasped this many times as far as what is looked at. */
+const GRASP = 14;
+/** The camera is given back over this long (s). */
+const SOFT_S = 2.5;
 
 export interface Bounds {
   minX: number;
@@ -44,9 +50,13 @@ export class CameraRig {
   /** Dev street view (window.__praha.eye): the camera at eye height, clamps off until the user moves. */
   private eyeMode = false;
   held = false;
+  /** Tells who holds the camera that somebody else takes it. */
+  private taken: (() => void) | null = null;
   /** What is left of the motion after `release` (m/s). */
   private readonly drift = new THREE.Vector3();
   private clearance = MIN_CLEARANCE;
+  /** 0 – 1 since it was given back. */
+  private soft = 1;
   /** Nearer and lower than usual until the user moves (see `close`). */
   private near = false;
   private readonly tmp = new THREE.Vector3();
@@ -67,16 +77,46 @@ export class CameraRig {
     c.screenSpacePanning = false;
     c.minDistance = MIN_DISTANCE;
     c.maxDistance = MAX_DISTANCE;
-    c.maxPolarAngle = 86 * DEG;
+    c.maxPolarAngle = MOST_POLAR;
     c.zoomToCursor = true;
     c.addEventListener('start', () => {
       this.leaveEye();
       this.near = false;
     });
+    canvas.addEventListener('pointerdown', this.onGrasp, true);
+    canvas.addEventListener('pointermove', this.onDrag, true);
     canvas.addEventListener('keydown', this.onKey);
     canvas.addEventListener('keyup', this.onKeyUp);
     canvas.addEventListener('blur', () => this.keys.clear());
   }
+
+  /** How far along the view the ground under the pointer is, against what is looked at; Infinity: the sky. */
+  private grasp(e: PointerEvent): number {
+    const r = this.canvas.getBoundingClientRect();
+    const c = this.camera;
+    const at = this.tmp.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2, 0.5).unproject(c); // prettier-ignore
+    const down = -at.sub(c.position).normalize().y;
+    const high = c.position.y - this.controls.target.y;
+    if (down <= 1e-3 || high <= 0) return Infinity;
+    return high / down / Math.max(1, c.position.distanceTo(this.controls.target));
+  }
+
+  /**
+   * Whoever takes hold of the sky turns the view. (To pull the ground the controls look for the point under the pointer;
+   * over the horizon there is none, and the camera flew off across the city: user 2026-12-28.)
+   */
+  private readonly onGrasp = (e: PointerEvent): void => {
+    if (this.held) return;
+    this.turns = this.grasp(e) > GRASP;
+    const c = this.controls;
+    c.mouseButtons.LEFT = this.turns ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    c.touches.ONE = this.turns ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+  };
+  private turns = false;
+  private readonly onDrag = (e: PointerEvent): void => {
+    if (this.held || this.turns || !(e.buttons & 1) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (this.grasp(e) > GRASP) e.stopImmediatePropagation();
+  };
 
   setReducedMotion(on: boolean): void {
     this.reducedMotion = on;
@@ -90,6 +130,7 @@ export class CameraRig {
 
   /** Place the camera looking at (x, z) on the ground from `distance` with heading/pitch in degrees. */
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate = false): void {
+    this.letGo();
     this.near = false;
     const target = new THREE.Vector3(x, this.ground(x, z), z);
     const p = pitch * DEG;
@@ -106,6 +147,7 @@ export class CameraRig {
    * camera, which hands back an ordinary view (tests/e2e/tools/street.mjs).
    */
   eye(x: number, z: number, eyeH: number, heading: number, pitch: number, base?: number): void {
+    this.letGo();
     const p = pitch * DEG;
     const h = heading * DEG;
     const pos = new THREE.Vector3(x, (base ?? this.ground(x, z)) + eyeH, z);
@@ -126,6 +168,7 @@ export class CameraRig {
 
   /** Goes to `pos` and looks at `at`, nearer and lower than usual (the view of a film camera), and stays until moved. */
   close(pos: readonly [number, number, number], at: readonly [number, number, number], animate = true): void {
+    this.letGo();
     this.eyeMode = false;
     const [p, t] = [new THREE.Vector3(...pos), new THREE.Vector3(...at)];
     this.near = true;
@@ -136,6 +179,7 @@ export class CameraRig {
 
   /** Apply a URL bookmark (camera position + heading + pitch). */
   fromState(s: CamState): void {
+    this.letGo();
     const p = Math.max(s.pitch, 5) * DEG;
     const h = s.heading * DEG;
     const dir = new THREE.Vector3(Math.sin(h) * Math.cos(p), -Math.sin(p), -Math.cos(h) * Math.cos(p));
@@ -256,8 +300,13 @@ export class CameraRig {
     return this.last;
   }
 
-  /** Something else moves the camera from now on (render/follow, flyovers): where it is and looks now. */
-  hold(): { x: number; y: number; z: number; tx: number; ty: number; tz: number } {
+  /**
+   * Something else moves the camera from now on (render/follow, flyovers): where it is and looks now. `taken`: called
+   * when another one takes it, or a view is asked for (search, a button); it then lets go.
+   */
+  hold(taken: () => void): { x: number; y: number; z: number; tx: number; ty: number; tz: number } {
+    this.letGo();
+    this.taken = taken;
     this.held = true;
     this.eyeMode = false;
     this.flight = null;
@@ -266,6 +315,12 @@ export class CameraRig {
     const { position: p } = this.camera;
     const { target: t } = this.controls;
     return { x: p.x, y: p.y, z: p.z, tx: t.x, ty: t.y, tz: t.z };
+  }
+
+  private letGo(): void {
+    const f = this.taken;
+    this.taken = null;
+    if (this.held) f?.();
   }
 
   /** The camera at `pos` looking at `at`, while it is held. */
@@ -278,10 +333,18 @@ export class CameraRig {
   /** Back into the user's hand, from right here: nearer and lower than usual if need be, then easing out of it. */
   release(vx = 0, vz = 0): void {
     if (!this.held) return;
+    this.taken = null;
     this.drift.set(vx, 0, vz);
     this.held = false;
     this.controls.enabled = true;
     const { position: p } = this.camera;
+    // (somebody may look up: the view comes down from there, not at once)
+    const far = p.distanceTo(this.controls.target);
+    this.controls.maxPolarAngle = Math.max(
+      MOST_POLAR,
+      Math.acos((p.y - this.controls.target.y) / far) + 1e-3,
+    );
+    this.soft = 0;
     this.controls.minDistance = Math.min(MIN_DISTANCE, p.distanceTo(this.controls.target));
     this.clearance = Math.min(MIN_CLEARANCE, Math.max(1, p.y - this.ground(p.x, p.z)));
     this.controls.update();
@@ -297,9 +360,14 @@ export class CameraRig {
       c.target.addScaledVector(this.drift, dt);
       this.drift.multiplyScalar(Math.exp(-4 * dt));
     }
+    this.soft = Math.min(1, this.soft + dt / SOFT_S);
+    if (c.maxPolarAngle > MOST_POLAR)
+      c.maxPolarAngle = Math.max(MOST_POLAR, c.maxPolarAngle - 0.5 * this.soft * dt);
     if (this.near) return;
-    if (c.minDistance < MIN_DISTANCE) c.minDistance = Math.min(MIN_DISTANCE, c.minDistance + 9 * dt);
-    if (this.clearance < MIN_CLEARANCE) this.clearance = Math.min(MIN_CLEARANCE, this.clearance + 4 * dt);
+    if (c.minDistance < MIN_DISTANCE)
+      c.minDistance = Math.min(MIN_DISTANCE, c.minDistance + 9 * this.soft * dt);
+    if (this.clearance < MIN_CLEARANCE)
+      this.clearance = Math.min(MIN_CLEARANCE, this.clearance + 4 * this.soft * dt);
   }
 
   update(dt: number): void {
@@ -327,7 +395,7 @@ export class CameraRig {
     const dx = tx - c.target.x;
     const dz = tz - c.target.z;
     const gy = this.ground(tx, tz);
-    const dy = this.flight || this.near ? 0 : (gy - c.target.y) * 0.25;
+    const dy = this.flight || this.near ? 0 : (gy - c.target.y) * 0.25 * this.soft ** 3;
     if (dx || dz || dy) {
       c.target.x += dx;
       c.target.z += dz;
@@ -361,6 +429,8 @@ export class CameraRig {
   }
 
   dispose(): void {
+    this.canvas.removeEventListener('pointerdown', this.onGrasp, true);
+    this.canvas.removeEventListener('pointermove', this.onDrag, true);
     this.canvas.removeEventListener('keydown', this.onKey);
     this.canvas.removeEventListener('keyup', this.onKeyUp);
     this.controls.dispose();

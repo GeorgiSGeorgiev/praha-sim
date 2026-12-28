@@ -20,6 +20,7 @@ import type { CameraRig } from './camera';
 import type { Agents } from './agents';
 import type { AnimalNow } from '../core/animal-profiles';
 import type { Flyover } from './follow/flyover';
+import type { FilmCam } from './follow/film-cam';
 import type { Follow } from './follow/follow';
 import type { RoofField } from './follow/roof-field';
 import type { Interaction } from './interaction';
@@ -119,6 +120,8 @@ export interface AppHandle {
   readonly agents: Agents;
   /** Goes with a person, a vehicle or an animal. */
   readonly follow: Follow;
+  /** The view from beside the camera of a film set. */
+  readonly filmCam: FilmCam;
   /** Flights over the city for their own sake. */
   readonly flyover: Flyover;
   /** Where an animal is and what it does (null: not there now). */

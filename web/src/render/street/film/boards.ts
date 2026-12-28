@@ -71,6 +71,17 @@ function neon(
 const FORK = '#f2f4f6';
 
 export const BOARDS: Record<string, Art> = {
+  // (on the barriers at the ways into a set: nobody but the cast and the crew, venue.ts)
+  noentry: {
+    w: 256,
+    h: 144,
+    draw(g) {
+      plate(g, 256, 144, '#f2f0e6', '#b3202a', 6);
+      const f = { x: 128, w: 236, h: 62, colour: '#1b1b1d', margin: 0.08 };
+      write(g, 'board:noentry1', 'NATÁČENÍ', { ...f, y: 46 });
+      write(g, 'board:noentry2', 'FILMING · NO ENTRY', { ...f, y: 102, h: 46, colour: '#b3202a' });
+    },
+  },
   /** The screen over the entrance (9.7 × 2.7 m). */
   swanlake: {
     w: 1536,

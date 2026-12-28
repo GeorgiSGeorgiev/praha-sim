@@ -3,6 +3,7 @@
 // something else goes on; yearly events begin by themselves on their day. The streets they need are shut: a
 // square until the crowd has gone, the way of a march in stretches ahead of its front, and each opens again
 // behind its last row. The people are only drawn (render/street); walkers of the simulation keep off them.
+import { inCordon } from '../../core/cordon';
 import { apart, APART_M } from '../../core/event-ground';
 import { fairAt, heldOn, settle, type Fair, type FairsFile, type FairState } from '../../core/fairs';
 import {
@@ -22,8 +23,9 @@ import { pragueParts } from '../../core/clock';
 import { firstTalk, takeStart } from '../../core/film-take';
 import type { Rng } from '../../core/rng';
 import { fetchJson } from '../../data/decode';
-import { CLOSE_BUS, CLOSE_CAR, CLOSE_PED, CLOSE_TRAM, LEVEL, REASON } from '../closures';
-import { EVENT, FLAG_PARKED, STAGE, type MainToSim, type SimEvent } from '../protocol';
+import { isSignalKind, isUnitKind } from '../kinds';
+import { CLOSE_ALL, CLOSE_BUS, CLOSE_CAR, CLOSE_PED, CLOSE_TRAM, LEVEL, REASON } from '../closures';
+import { EVENT, FLAG_DRAPE, FLAG_PARKED, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
 import { Chase, isRoadVehicle, Script } from './chase';
 import { RiverScript } from './river-run';
@@ -38,7 +40,11 @@ const CLEAR_S = 60;
 /** People come when no vehicle stands on their ground any more, and a column halts before one: at most so long (s). */
 const PATIENCE_S = 150;
 /** One started by hand waits this long for them (s), and a set that makes room for it is gone after so long. */
-const HURRY_S = 40;
+const HURRY_S = 120;
+/** The ways into a film set are shut this far before its barriers (m). */
+const CORDON_HW_M = 1.5;
+/** The talk before the slate goes on for so long after an ambulance has passed (s). */
+const PAUSE_S = 2;
 const ROOM_S = 6;
 const BEFORE_M = 24;
 const CAR_M = 3.4;
@@ -82,8 +88,6 @@ export interface Running {
   manual: boolean;
   /** The chase is to run once more. */
   again?: boolean;
-  /** Closure of the rails under a chase; 0: open. */
-  rails?: number;
 }
 
 export class GatheringSystem implements SimSystem {
@@ -243,9 +247,8 @@ export class GatheringSystem implements SimSystem {
     if (def.track) {
       r.chase = this.chaseOf(def);
       r.last = Infinity;
-      // (trams go on until the cars line up, and again once they are through: Chase.wantsTrack)
-      shut(def.lines[0]!, CLOSE_CAR | CLOSE_BUS, STREET_HW_M);
-      shut(def.lines[0]!, CLOSE_PED, 4);
+      // (its streets are the film's from wall to wall, the rails too: trams wait or turn back, transit/closed.ts)
+      shut(def.lines[0]!, CLOSE_ALL, STREET_HW_M);
     } else for (const line of def.lines) shut(line, TRAFFIC, STREET_HW_M);
     const s = def.stage;
     if (s && def.stand?.length) {
@@ -263,7 +266,13 @@ export class GatheringSystem implements SimSystem {
       const line = [s[0], s[1], s[0] - Math.cos(s[2]) * far, s[1] - Math.sin(s[2]) * far];
       shut(line, CLOSE_PED, Math.max(3, wide));
     }
-    if (def.kind === 'film' && def.ground?.length) {
+    if (def.cordon) {
+      // nobody but the cast and the crew, whatever way leads in (docs/film-shoots.md 6)
+      const level = def.y === undefined ? LEVEL.ground : LEVEL.bridge;
+      r.closures.push(
+        w.closures.addRing(REASON.demonstration, CLOSE_ALL, def.cordon, CORDON_HW_M, now, level),
+      );
+    } else if (def.kind === 'film' && def.ground?.length) {
       const g = def.ground;
       let rad = 0;
       for (let k = 0; k < g.length; k += 2) rad += Math.hypot(g[k]! - def.x, g[k + 1]! - def.z);
@@ -281,18 +290,32 @@ export class GatheringSystem implements SimSystem {
 
   private chaseOf(def: StreetEventDef): Chase {
     const script = def.open ? new RiverScript(def.track!, def.river ?? 0) : new Script(def.track!);
-    return new Chase(script, this.owner);
+    return new Chase(script, this.owner, (w) => !this.outsiders(w, def) && !this.tramComes(w, def));
   }
 
-  /** The rails under a chase are shut only while it needs them. */
-  private track(w: SimWorld, r: Running, want: boolean): void {
-    if (want === !!r.rails) return;
-    if (want)
-      r.rails = w.closures.add(REASON.demonstration, CLOSE_TRAM, r.def.lines[0]!, STREET_HW_M, w.calls.now);
-    else {
-      w.closures.remove(r.rails!);
-      r.rails = 0;
+  /** A tram past its last stop is still on its way through. */
+  private tramComes(w: SimWorld, d: StreetEventDef): boolean {
+    const r = this.running.find((q) => q.def === d);
+    return !!r?.closures.some((id) => (w.closures.coming.get(id) ?? -Infinity) > w.calls.now - 1);
+  }
+
+  /** People and vehicles on a film set who do not belong to it (parked cars are towed: traffic/parked-flood.ts). */
+  private outsiders(w: SimWorld, d: StreetEventDef, units = false): number {
+    const A = w.agents;
+    let n = 0;
+    for (let s = 0; s < A.count; s++) {
+      const kind = A.kind[s]!;
+      if (!A.owner[s] || A.owner[s] === this.owner + 1 || A.level[s] || A.high[s]) continue;
+      if (A.flags[s]! & FLAG_PARKED || isSignalKind(kind) || isUnitKind(kind) !== units) continue;
+      const y = A.flags[s]! & FLAG_DRAPE ? undefined : A.pos[s * 4 + 1]!;
+      if (inCordon(d, A.pos[s * 4]!, A.pos[s * 4 + 2]!, y)) n++;
     }
+    return n;
+  }
+
+  /** An ambulance, an engine or the police on a call come through: everybody back to the marks until they have passed. */
+  private makeWay(r: Running): void {
+    if (r.open === Infinity && r.def.scene?.at) r.t = takeStart(r.def, r.t) - PAUSE_S;
   }
 
   /** "Once more from the start": the take that runs, from the slate; a chase from its line-up. */
@@ -321,10 +344,7 @@ export class GatheringSystem implements SimSystem {
         r.chase = this.chaseOf(r.def);
         r.again = false;
       }
-      if (r.chase) {
-        r.chase.tick(w, dt);
-        this.track(w, r, r.chase.wantsTrack && r.open === Infinity);
-      }
+      r.chase?.tick(w, dt);
       if (r.open === Infinity) {
         const through = r.chase
           ? r.chase.over
@@ -339,6 +359,7 @@ export class GatheringSystem implements SimSystem {
       }
       if (w.tick % EVERY !== 0) continue;
       this.roll(w, r);
+      if (r.t > 0 && r.def.cordon && this.outsiders(w, r.def, true)) this.makeWay(r);
       r.halt = !r.chase && r.waited < (r.manual ? HURRY_S : PATIENCE_S) && this.inTheirWay(w, r);
       this.board(w, r);
     }
@@ -355,6 +376,7 @@ export class GatheringSystem implements SimSystem {
       return this.vehicleNear(w, c, 4, from, to, CAR_M + 1.5);
     }
     if (r.t > 0) return false;
+    if (r.def.cordon) return this.outsiders(w, r.def) > 0 || this.tramComes(w, r.def);
     const s = r.def.kind === 'film' ? r.def.ground : r.def.stand;
     return !!s && this.vehicleNear(w, s, 2, 0, s.length / 2 - 1, CAR_M);
   }
@@ -454,7 +476,6 @@ export class GatheringSystem implements SimSystem {
 
   private stop(w: SimWorld, r: Running): void {
     for (const id of r.closures) w.closures.remove(id);
-    if (r.rails) w.closures.remove(r.rails);
     for (const p of r.pieces) {
       if (p.cars) w.closures.remove(p.cars);
       if (p.people) w.closures.remove(p.people);

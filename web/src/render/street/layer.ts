@@ -225,10 +225,15 @@ export class StreetLayer {
       if (!e.live || !e.venue) continue;
       for (const c of e.venue.cast) {
         const d = near(ray, c);
-        if (d !== null && (!best || d < best.distance)) best = { id: `${e.def.id}|${c.card}`, distance: d };
+        if (d !== null && (!best || d < best.distance)) best = { id: cardId(e.def.id, c), distance: d };
       }
     }
     return best;
+  }
+
+  /** Everybody of a set as the film camera's view asks for them. */
+  onSet(id: string): { id: string; x: number; y: number; z: number }[] {
+    return this.castOf(id).map((c) => ({ id: cardId(id, c), x: c.x, y: c.y, z: c.z }));
   }
 
   /** From beside the main camera of a film set, a little higher: where its eye is, and what it looks at. */
@@ -292,6 +297,8 @@ export class StreetLayer {
   }
 }
 
+const cardId = (event: string, c: Cast): string =>
+  `${event}|${c.card}${c.card < 0 && c.part ? `|${c.part}` : ''}`;
 const A = new THREE.Vector3();
 const B = new THREE.Vector3();
 const C = new THREE.Vector3();

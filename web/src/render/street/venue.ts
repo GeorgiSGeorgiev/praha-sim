@@ -1,6 +1,7 @@
 // What stands still at a street event (M9 parts 13 and 14): the crowd of a protest before its speaker with police and
 // barriers, people at a yearly gathering, a film set with its cast, crew, things and onlookers.
 import * as THREE from 'three';
+import { inCordon } from '../../core/cordon';
 import type { StreetEventDef } from '../../core/street-events';
 import { POSE } from '../fx/crowd-props';
 import { FENCE_M, stageShape } from '../fx/crowd-shapes';
@@ -19,6 +20,9 @@ const WALK_MPS = 1.3;
 export class Venue {
   private readonly who: Dress[] = [];
   private readonly folk: Dress[] = [];
+  /** Who keeps the ways into a film set: the row (x, z, direction), and where they stand and look. */
+  private readonly guards: number[][] = [];
+  private readonly keepers: Dress[] = [];
   private big: THREE.Mesh | null = null;
   readonly film: FilmSet | null;
   private readonly crew: Cast[] = [];
@@ -36,6 +40,15 @@ export class Venue {
     const n = (d.stand?.length ?? 0) / 2;
     for (let i = 0; i < n; i++) this.who.push(film ? onlooker(i) : dress(d.theme, i));
     this.film = d.kind === 'film' && d.scene ? new FilmSet(d) : null;
+    for (const [k, [x, z, h, half]] of (d.ways_in ?? []).entries()) {
+      const [nx, nz] = [-Math.sin(h), Math.cos(h)];
+      const inside = inCordon(d, x + nx * 1.5, z + nz * 1.5, d.y ?? d.floor) ? 1 : -1;
+      const along = Math.min(half - 0.5, 1.4) * (k % 2 ? 1 : -1);
+      const at = [x + nx * inside * 0.8 + Math.cos(h) * along, z + nz * inside * 0.8 + Math.sin(h) * along];
+      // (a wide way in is a street: the police stand there, elsewhere one of the crew)
+      this.keepers.push(half > 3 ? officer(k) : crewman(k + 11, false));
+      this.guards.push([x, z, h, at[0]!, at[1]!, Math.atan2(-nz * inside, -nx * inside)]);
+    }
     (d.folk ?? []).forEach((_, i) => this.folk.push(crewman(i, i % 2 === 0)));
   }
 
@@ -50,15 +63,25 @@ export class Venue {
     const up = clamp01(t / 3) * clamp01(1 - (over - 4) / 3);
     for (const [k, p] of (d.police ?? []).entries()) this.stand(S, officer(k), p[0], p[1], p[2], k, up);
     for (const p of d.vans ?? []) S.kit.put('police', p[0], S.ground(p[0], p[1], d.y), p[1], p[2], 0, up);
-    for (const [x, z, h, half] of d.gates ?? []) {
+    for (const [x, z, h, half] of [...(d.gates ?? []), ...(d.ways_in ?? [])]) {
       for (let s = -half + FENCE_M / 2; s <= half - FENCE_M / 2 + 0.6; s += FENCE_M + 0.05) {
         const [gx, gz] = [x + Math.cos(h) * s, z + Math.sin(h) * s];
         const y = S.ground(gx, gz, d.y);
         if (!Number.isNaN(y)) S.fence(gx, y, gz, h, up);
       }
     }
+    this.guards.forEach((q, k) => this.guard(S, q, k, up));
     if (d.stage) this.speaker(S, t, up);
     if (d.things) this.set(S, t, over, up);
+  }
+
+  /** At a way into a film set: somebody just inside the barriers who turns people back, and a sign on them. */
+  private guard(S: Stage, [x, z, h, gx, gz, look]: number[], k: number, up: number): void {
+    this.stand(S, this.keepers[k]!, gx!, gz!, look!, k + 90, up);
+    const y = S.ground(x!, z!, this.d.y);
+    if (Number.isNaN(y)) return;
+    const hi = up * shownAt(Math.hypot(x! - S.eye.x, z! - S.eye.z, S.eye.y - S.at.y), 0.3);
+    S.signs.on('noentry', x!, y, z!, h! + Math.PI / 2, hi, S.glow.night);
   }
 
   private crowd(S: Stage, t: number, over: number): void {

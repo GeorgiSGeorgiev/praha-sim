@@ -71,7 +71,7 @@ export const BOURNE: Record<string, Draw> = {
     for (const s of [-1, 1])
       for (const [y0, y1] of [[0.25, 1.0], [1.15, 2.3], [2.45, 3.4]] as const) b.box(0.08, 0.13, y0, y1, s * 0.56 - 0.38, s * 0.56 + 0.38); // prettier-ignore
     b.set(1, INK.gold);
-    b.box(0.13, 0.19, 1.05, 1.11, 0.08, 0.2);
+    b.box(0.08, 0.19, 1.04, 1.12, 0.08, 0.2);
   },
   /** On the old red car: one wing of another colour, the black roof hatch, snow. */
   minitrim(b) {

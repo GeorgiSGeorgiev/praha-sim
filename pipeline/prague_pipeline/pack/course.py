@@ -42,8 +42,12 @@ class Ways:
         ids: dict[tuple[int, int], int] = {}
         self.xz: list[tuple[float, float]] = []
         a, b, way = [], [], []
+        # (no race runs there, but people come out of them: film sets close them, cordon.py)
+        self.stairs: list[np.ndarray] = []
         for w, line in enumerate(lines):
             if line is None or len(line) < 2 or highway[w] in SKIP:
+                if line is not None and len(line) > 1 and highway[w] in ("steps", "corridor"):
+                    self.stairs.append(np.asarray(line, dtype=float))
                 continue
             prev = -1
             for x, z in line:

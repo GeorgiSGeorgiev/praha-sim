@@ -57,7 +57,7 @@ const ROLES: Record<string, (i: number) => Dress> = {
   redjacket: (i) => him(of(i, C.darkred, C.slate)),
   marie: (i) => her(of(i, C.black, C.dark, SKIRT | TIGHTS)),
   marine: (i) => him(of(i, C.olive, C.olive, ACC_HELMET)),
-  gibbons: (i) => him(wear(coat(i, C.black), ['shirtfront', C.pale, 0], ['glasses', 0, 0])),
+  gibbons: (i) => him(wear(coat(i, C.black), ['shirtfront', C.pale, 0])),
   soldier: (i) => him(wear(of(i, C.olive, C.olive), ['camo', 0, 0], ['beret', C.burgundy, 0])),
   fur: (i) => him(coat(i, C.fur, C.black)),
   yelena: (i) => her(coat(i, C.sand)),

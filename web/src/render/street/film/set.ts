@@ -24,7 +24,7 @@ import { drawActor } from './acts';
 import { filmDress } from './dress';
 import { air, sceneFx } from './fx';
 import { type Mood, MOODS } from './mood';
-import { Crew, type PutOne } from './crew';
+import { Crew, type Part, type PutOne } from './crew';
 import { DENT_LEFT, DENT_RIGHT } from '../../agents/batch';
 import { Footing, type Gap } from './footing';
 import { aloft, heights, Players } from './players';
@@ -95,6 +95,8 @@ export interface Cast {
   y: number;
   z: number;
   card: number;
+  /** What somebody without a name there does (i18n cast.part.…). */
+  part?: Part;
 }
 
 export class FilmSet {
@@ -192,7 +194,7 @@ export class FilmSet {
     ) {
       const u = k.phase === PHASE.action ? -1 : k.phase === PHASE.cut ? k.u : 9;
       const at = this.players.draw(S, i, k.phase === PHASE.action ? k.a : k.end, u, hi, y0, t);
-      if (hi > 0.5) this.cast.push({ x: at.x, y: at.y + y0, z: at.z, card: p.card });
+      if (hi > 0.5) this.cast.push({ x: at.x, y: at.y + y0, z: at.z, card: p.card, part: 'actor' });
       return;
     }
     if (p.gone && k.phase === PHASE.rehearse) spotAt(p.steps, 0, q);
@@ -212,7 +214,7 @@ export class FilmSet {
         ? aloft(p.steps, 0, ...heights(S, this.footing, y0)) + y0
         : this.footing.level(S, q.x, q.z, y0) + q.y;
     drawActor(S, this.dress[i]!, q, y, i + 11, hi);
-    if (hi > 0.5) this.cast.push({ x: q.x, y, z: q.z, card: p.card });
+    if (hi > 0.5) this.cast.push({ x: q.x, y, z: q.z, card: p.card, part: 'actor' });
   }
   private readonly other: Spot = { x: 0, y: 0, z: 0, h: 0, act: 0, since: 0, way: 0, speed: 0 };
 
@@ -353,12 +355,12 @@ export class FilmSet {
   }
 
   private putter(S: Stage, y0: number, hi: number): PutOne {
-    return (w, x, z, h, seed, card, step, pose = w.pose, style = 0) => {
+    return (w, x, z, h, seed, card, step, pose = w.pose, style = 0, part = 'crew') => {
       const y = this.footing.level(S, x, z, y0);
       const seen = hi * shownAt(Math.hypot(x - S.eye.x, z - S.eye.z, S.eye.y - y), hash(seed, 18) * 0.4);
       if (pose >= 15) S.kit.actor(w, x, y, z, h, seed, seen, pose, seed, 1, style);
       else S.kit.person(w, x, y, z, h, seed, seen, pose, step);
-      if (seen > 0.5) this.cast.push({ x, y, z, card });
+      if (seen > 0.5) this.cast.push({ x, y, z, card, part });
     };
   }
 

@@ -122,7 +122,7 @@ SCENES = {
         "view": (15.0, -7.0, 4.6, 1.0, 0.4, 2.3),
         "things": [
             ("brassplate", 2.0, 2.3, 0),
-            ("brassplate", 2.0, -2.3, 0),
+            ("brassplate", 2.0, -0.4, 0),
             ("walllantern", 0.9, 5.2, 0),
             ("crossign", 5.0, 5.2, -20),
             ("saloon", 7.4, 9.4, 90, {"color": RED}),

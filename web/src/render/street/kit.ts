@@ -1,6 +1,7 @@
 // The instanced batches of the street events: people, and one batch for each piece that is in play (made when it is
 // first needed, so a parade costs a draw for each kind of costume and nothing else does).
 import * as THREE from 'three';
+import { GRIP, HELD, hangsFrom } from '../../core/acting/held';
 import { womanOf } from '../../core/skin';
 import { type AgentKind, KIND, type KindLook, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { LIGHTS_DAY, ModelBatch } from '../agents/batch';
@@ -16,7 +17,7 @@ import { OPT_CARGO, OPT_POLICE, policeParts, rigidShape } from '../agents/servic
 import { busShape, vanShape } from '../agents/vehicle-shapes';
 import { CARRIED } from './carried';
 import { COSTUMES } from './costumes';
-import { type Dress, HEX, HOLD } from './looks';
+import { type Dress, HEX, HOLD, RAISE } from './looks';
 import { BEASTS, OWN } from './parade-pieces';
 import { ARMS } from './film/arms';
 import { FILM_PIECES } from './film/pieces';
@@ -80,7 +81,12 @@ export class Kit {
     if (v) b = new ModelBatch(FEW, `street-${name}`, v[1]());
     else {
       const g = new GeoBuilder();
-      (beast ? beast[1] : DRAW[name]!)(g);
+      const draw = beast ? beast[1] : DRAW[name]!;
+      const h = HELD[name];
+      // (what is held is built round the fist)
+      if (h)
+        g.within([GRIP[0] - h.grip[0], GRIP[1] - h.grip[1], (h.group === 9 ? -1 : 1) * GRIP[2] - h.grip[2]], h.group, draw); // prettier-ignore
+      else draw(g);
       b = new ModelBatch(
         name === 'puff' ? PUFFS : MANY.has(name) ? MOST : FEW,
         `street-${name}`,
@@ -169,12 +175,15 @@ export class Kit {
     step: number | null,
   ): void {
     const chest = d.hold === HOLD.chest;
+    const style = chest ? 2 : hangsFrom(d.worn.map((w) => w[0])) === 'right' ? 4 : 0;
+    // (a loudhailer in one hand, not a phone in both)
+    const say = d.raise === RAISE.horn ? 1 : 0;
     if (d.hold === HOLD.up)
       this.actor(d, x, y, z, h, seed, hi, POSE_UP, step ?? seed * 1.7, 0, step === null ? 0 : 1);
-    else if (step !== null) this.actor(d, x, y, z, h, seed, hi, 0, step, seed, chest ? 2 : 0);
+    else if (step !== null) this.actor(d, x, y, z, h, seed, hi, 0, step, seed, style);
     else {
       const rate = 3.5 + (seed % 5) * 0.4;
-      this.actor(d, x, y, z, h, seed, hi, chest ? POSE_STAND : pose, seed * 1.7, rate, chest ? 2 : 0);
+      this.actor(d, x, y, z, h, seed, hi, style ? POSE_STAND : pose, seed * 1.7, rate, style || say);
     }
   }
 

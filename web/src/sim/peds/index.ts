@@ -176,9 +176,10 @@ export class PedSystem extends PedPlacing implements SimSystem {
   private closed: ClosedWalks | null = null;
 
   /** Whether walkway edge e is shut by a closure (tests, tools). */
-  shut(e: number): boolean {
+  override shut(e: number): boolean {
     return this.closed?.isShut(e) ?? false;
   }
+  private readonly shutW = (e: number): boolean => this.shut(e);
   private readonly leaveW = (i: number): void => this.remove(this.w!, i, true);
   private readonly goalW = (i: number): void => this.nextGoal(this.w!, i);
   private w: SimWorld | null = null;
@@ -258,7 +259,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
   }
 
   private choose(w: SimWorld, i: number, l: number): number {
-    if (this.P!.arch[i] === ARCH.cyclist && this.bikes) return this.bikes.chooseNext(w, l);
+    if (this.P!.arch[i] === ARCH.cyclist && this.bikes) return this.bikes.chooseNext(w, l, this.shutW);
     if (this.school?.has(i)) return this.school.way(i, l, () => this.spots!.chooseNext(w, this.P!, i, l));
     return this.spots!.chooseNext(w, this.P!, i, l);
   }

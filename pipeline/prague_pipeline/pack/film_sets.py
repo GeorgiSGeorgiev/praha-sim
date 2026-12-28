@@ -15,6 +15,7 @@ import numpy as np
 import shapely
 
 from ..era.build import load_curated
+from . import cordon
 from . import course as cs
 from . import film_layout as fl
 from .film_places import frame
@@ -129,7 +130,7 @@ def cards_of(rec: dict, scenes: dict) -> list[dict]:
 
 
 def one(
-    g, rec: dict, spot: dict, theme: str, shut: list[str], notes: dict, lines_of
+    g, rec: dict, spot: dict, theme: str, shut: list[str], notes: dict, lines_of, ways: cs.Ways
 ) -> tuple[dict | None, dict]:
     x, z = _at(spot)
     s = SCENES[f"{rec['id']}@{spot['id']}"]
@@ -219,10 +220,15 @@ def one(
     about = fl.walks(p, mid, dots, 9, len(things))
     core = shapely.union_all([*taken, *scene["ways"], *[shapely.LineString([w[:2], w[2:]]) for w in about]])
     ground = core.convex_hull.buffer(2.0)
-    edge = _ring(p, ground)
-    out_of = p.grid[~shapely.contains_xy(ground.buffer(1.0), p.grid[:, 0], p.grid[:, 1])]
-    d = shapely.distance(ground, shapely.points(out_of)) if len(out_of) else np.empty(0)
-    fans = out_of[(d < 4.5) & (np.random.default_rng(5).random(len(d)) < 0.4)][:90]
+    # (all of it closed: what the camera sees of the street too, and a guard at every way in)
+    closed = cordon.ring(g, ground, main, mid, p.shut_deck)
+    ways_in = cordon.ways_in(g, ways, closed, p.deck is not None)
+    edge = _ring(p, closed)
+    rows_in = shapely.union_all([_row(q) for q in ways_in]) if ways_in else shapely.Point()
+    edge = [q for q in edge if rows_in.distance(shapely.Point(q[:2])) > 1.3]
+    look = _outside(g, p, closed, ways_in)
+    d = shapely.distance(closed, shapely.points(look)) if len(look) else np.empty(0)
+    fans = look[(d < 4.8) & (np.random.default_rng(5).random(len(d)) < 0.4)][:90]
     # (a bridge for people on foot has no traffic to shut out)
     lines = lines_of(shut, ground.buffer(25.0)) if shut and p.deck is None else []
     told = next((q for q in notes.get("scenes", []) if _id(q["place"]) == spot["id"]), {})
@@ -247,6 +253,10 @@ def one(
         "folk": folk,
         "things": things,
         "fence": edge,
+        "cordon": [round(float(v), 1) for v in shapely.get_coordinates(closed)[:-1].reshape(-1)],
+        "ways_in": ways_in,
+        "floor": cordon.floor(g, closed),
+        "rails": cordon.shuts(g, ways, closed)["rail_m"] > 0,
         "stand": [round(float(v), 1) for v in fans.reshape(-1)],
         "ground": [round(float(v), 1) for v in shapely.get_coordinates(ground.simplify(1.0)).reshape(-1)],
         "scene": {
@@ -284,7 +294,10 @@ def one(
         "director": bool(director and director["at"] != director["to"]),
         "onlookers": len(fans),
         "fence": len(edge),
+        "ways_in": len(ways_in),
+        **cordon.shuts(g, ways, closed),
         "misfits": scene["misfits"],
+        "hung": scene["hung"],
         **found,
     }
     return out, note
@@ -292,6 +305,38 @@ def one(
 
 def _id(place) -> str | None:
     return place["id"] if isinstance(place, dict) else place
+
+
+def _row(q: list) -> shapely.LineString:
+    """The row of barriers at a way in."""
+    u = np.array([np.cos(q[2]), np.sin(q[2])]) * q[3]
+    return shapely.LineString([np.array(q[:2]) - u, np.array(q[:2]) + u])
+
+
+def _outside(g, p: Place, closed, ways_in: list) -> np.ndarray:
+    """Places to look on from: outside the barriers, on free ground and in the streets beyond."""
+    out = [p.grid]
+    for q in ways_in:
+        # (the street goes on behind the row: people stand there, a little uneven)
+        a = np.arange(-q[3] + 0.6, q[3] - 0.5, 0.8)
+        n = np.array([-np.sin(q[2]), np.cos(q[2])])
+        if closed.contains(shapely.Point(np.array(q[:2]) + n * 1.5)):
+            n = -n
+        u = np.array([np.cos(q[2]), np.sin(q[2])])
+        for back in (0.9, 1.8):
+            out.append(np.array(q[:2]) + a[:, None] * u + n * back + (back - 0.9) * 0.4 * u)
+    s = np.vstack(out)
+    s = s[~shapely.contains_xy(closed.buffer(0.7), s[:, 0], s[:, 1])]
+    dots = shapely.points(s)
+    keep = np.ones(len(s), bool)
+    for tree, far in ((g.t_house, 0.4), (g.t_tree, 0.6), (g.t_water, 0.6)):
+        keep[tree.query(dots, predicate="dwithin", distance=far)[0]] = False
+    s, taken = s[keep], []
+    # (nobody in somebody else)
+    for q in s:
+        if not taken or np.hypot(*(np.array(taken) - q).T).min() > 0.55:
+            taken.append(q)
+    return np.array(taken).reshape(-1, 2)
 
 
 def _ring(p: Place, ground) -> list:
@@ -542,7 +587,7 @@ def rows(g, fairs, names, geoms, ways, houses, heights, norm) -> tuple[list[dict
         for spot in spots:
             if spot["id"] not in places:
                 continue
-            row, note = one(g, rec, spot, theme, places[spot["id"]], notes, lines_of)
+            row, note = one(g, rec, spot, theme, places[spot["id"]], notes, lines_of, ways)
             if row:
                 ring = np.array(row["ground"]).reshape(-1, 2)
                 row["clash"] = note["clash"] = clashes(fairs, shapely.polygons(ring))

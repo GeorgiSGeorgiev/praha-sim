@@ -30,6 +30,7 @@ export const NEON: Record<string, Draw> = {
     b.set(1, fixed(0x0f1720));
     b.prism([[1.35, Y + 0.76], [0.45, Y + 1.32], [-0.9, Y + 1.36], [-1.7, Y + 0.83]], -0.68, 0.68); // prettier-ignore
     b.set(1, HULL);
+    for (const x of [-1.7, 1.5]) b.box(x - 0.2, x + 0.2, Y + 0.28, Y + 0.42, -1.05, 1.05);
     for (const s of [-1, 1]) {
       b.prism([[0.9, Y + 0.1], [2.3, Y + 0.1], [2.5, Y + 0.5], [0.9, Y + 0.62]], s * 1.22 - 0.24, s * 1.22 + 0.24); // prettier-ignore
       b.prism([[-2.3, Y + 0.1], [-1.1, Y + 0.1], [-1.1, Y + 0.62], [-2.3, Y + 0.72]], s * 1.22 - 0.24, s * 1.22 + 0.24); // prettier-ignore
@@ -64,13 +65,16 @@ export const NEON: Record<string, Draw> = {
       b.box(1.0, 1.03, 2.35, 2.9, -2.6 + k * 0.76, -1.98 + k * 0.76);
     }
     b.set(1, lamp(0xff5a2a));
-    for (let k = 0; k < 6; k++) b.lathe(1.35, -2.4 + k * 0.96, 0.17, 0.17, [[0.5, 2.3], [1, 2.42], [1, 2.6], [0.5, 2.72]], 8); // prettier-ignore
-    // the bowl of light on the roof
+    for (let k = 0; k < 6; k++) b.lathe(1.22, -2.4 + k * 0.96, 0.17, 0.17, [[0.5, 2.3], [1, 2.42], [1, 2.6], [0.5, 2.72]], 8); // prettier-ignore
+    b.set(1, INK.black);
+    for (let k = 0; k < 6; k++) b.beam([1.22, 2.7, -2.4 + k * 0.96], [1.22, 2.92, -2.4 + k * 0.96], 0.02);
+    // the bowl of light on the roof, and the posts of it and of the boards beside it
+    for (const z of [-2.6, -1.4, -0.4, 0.4, 1.4, 2.6]) b.beam([0.86, 3.0, z], [0.86, 3.7, z], 0.05);
     b.set(1, CYAN);
-    slab(b, [[-1, 3.9], [1, 3.9], [0.6, 3.25], [-0.6, 3.25]], 0.9, 0.96); // prettier-ignore
+    slab(b, [[-1, 3.9], [1, 3.9], [0.6, 3.25], [-0.6, 3.25]], 0.88, 0.98); // prettier-ignore
     b.set(1, AMBER);
-    for (const z of [-0.5, 0, 0.5]) b.beam([0.93, 4.0, z], [0.93, 4.65, z + 0.2], 0.06);
-    b.beam([0.93, 3.95, 0.5], [0.93, 5.0, 1.4], 0.05);
+    for (const z of [-0.5, 0, 0.5]) b.beam([0.93, 3.85, z], [0.93, 4.65, z + 0.2], 0.05);
+    b.beam([0.93, 3.85, 0.5], [0.93, 5.0, 1.4], 0.045);
     // (boards beside it: the words are in film/signs.ts)
     b.set(1, INK.black);
     for (const s of [-1, 1]) b.box(0.88, 0.94, 3.2, 3.95, s * 2.0 - 0.82, s * 2.0 + 0.82);

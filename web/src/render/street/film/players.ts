@@ -9,6 +9,7 @@ import {
   type Seen,
   type Size,
 } from '../../../core/acting/bake';
+import { hangsFrom } from '../../../core/acting/held';
 import { ease, rising, standing } from '../../../core/acting/poses';
 import { mix, newRig, R, type Rig } from '../../../core/acting/rig';
 import { faults } from '../../../core/acting/check';
@@ -72,6 +73,7 @@ export class Players {
     const sizes: Size[] = (this.sizes = this.dress.map((d, i) => ({
       ...S.kit.sizeOf(d, i + 11),
       hold: d.hold === 1 ? 1 : d.hold === 2 ? 2 : 0,
+      bag: hangsFrom([...d.worn.map((w) => w[0]), ...(this.s.acts![i]!.items ?? []).map((q) => q[2])]),
     })));
     const [ground, rail] = heights(S, F, y0);
     return (this.baked = bake(this.s, sizes, ground, F.rails.length ? rail : null));

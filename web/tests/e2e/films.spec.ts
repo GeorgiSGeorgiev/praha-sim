@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { sharedPage } from './shared';
+import { buildLimbs } from './tools/limbs/build.mjs';
+import type { Limb } from './tools/limbs/main';
 
 // The Film shoots drawer (docs/film-shoots.md 4): it tells what a scene waits for, a start by hand brings its fog and its
 // night, the take can begin again, and the weather and the hour from before come back when it is stopped.
@@ -9,6 +11,9 @@ type App = {
       clock: { time: number; season: string };
       weather: { choice: string };
       contacts(): { id: string; things: { what: string; over: number; under: number }[]; people: string[] }[];
+      state(): { x: number; y: number; z: number };
+      filmView(id: string, animate?: boolean): unknown;
+      filmCam: { state: { id: string | null; left: string | null } };
       lettering(): { where: string; text: string; wide: number; high: number }[];
     };
   };
@@ -51,6 +56,34 @@ test.describe('film shoots', () => {
     const signs = await page.evaluate(() => (window as unknown as App).__praha.app.lettering());
     expect(signs.length).toBeGreaterThan(40);
     expect(signs.filter((q) => q.wide > 0.97 || q.high > 0.97)).toEqual([]);
+    // its camera holds whatever is pressed; a drag hands over without a jump, and there is a way back (user 2026-12-28)
+    const at = () =>
+      page.evaluate(() => {
+        const { app } = (window as unknown as App).__praha;
+        return { ...app.state(), ...app.filmCam.state };
+      });
+    const off = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+      Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    await page.evaluate((id) => (window as unknown as App).__praha.app.filmView(id, false), STAIRS);
+    await expect.poll(async () => (await at()).id, { timeout: 60_000 }).toBe(STAIRS);
+    const held = await at();
+    await page.mouse.click(640, 600);
+    await page.mouse.wheel(0, -900);
+    await page.mouse.wheel(0, 2400);
+    await page.locator('canvas#scene').focus();
+    for (const k of ['+', '-', 'PageDown', 'Enter']) await page.keyboard.press(k);
+    expect(off(await at(), held)).toBeLessThan(0.5);
+    expect((await at()).id).toBe(STAIRS);
+    await page.mouse.move(400, 420);
+    await page.mouse.down();
+    for (let k = 1; k <= 5; k++) await page.mouse.move(400 + 12 * k, 420);
+    await page.mouse.up();
+    await expect.poll(async () => (await at()).left).toBe(STAIRS);
+    expect(off(await at(), held)).toBeLessThan(60);
+    await page.getByTestId('film-cam-back').getByRole('button').first().click();
+    await expect.poll(async () => (await at()).id).toBe(STAIRS);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await at()).id).toBe(null);
     // its card at the right fits the window, with every button of it
     const over = await page.$$eval('#incidents .incident button', (l) =>
       l.map((b) => b.getBoundingClientRect().right).filter((r) => r > innerWidth),
@@ -62,4 +95,10 @@ test.describe('film shoots', () => {
     expect((await city()).h).toBeLessThan(16);
     await expect(row).toHaveAttribute('data-status', 'finished', { timeout: 180_000 });
   });
+});
+
+test('nobody has rubber limbs, and what is carried is in the fist', async ({ page }) => {
+  await page.addScriptTag({ content: await buildLimbs() });
+  const limbs = await page.evaluate(() => (window as unknown as { limbs: () => Limb[] }).limbs());
+  expect(limbs.filter((q) => q.off > (/held|hangs/.test(q.what) ? 0.002 : 0.03))).toEqual([]);
 });

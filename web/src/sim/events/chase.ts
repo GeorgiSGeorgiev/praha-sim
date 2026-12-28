@@ -388,6 +388,8 @@ export class Chase {
   constructor(
     readonly script: ActScript,
     private readonly owner: number,
+    /** Whether everybody who does not belong to it has left its streets. */
+    private readonly empty: (w: SimWorld) => boolean = () => true,
   ) {
     this.tows = new Tows(script, owner);
     this.after = script.lost.length ? TOW_S + 4 : 25;
@@ -400,11 +402,11 @@ export class Chase {
     if (!this.slots.length) {
       this.t = -1;
       if (this.wait < READY_S * 0.5) return;
-      if (w.tick % 10 === 0 && (this.clear(w) || this.wait > CLEAR_MAX_S)) this.come(w);
+      if (w.tick % 10 === 0 && ((this.clear(w) && this.empty(w)) || this.wait > CLEAR_MAX_S)) this.come(w);
       return;
     }
     if (this.t < 0) {
-      if (this.wait < READY_S || (w.tick % 10 === 0 ? !this.clear(w) : true)) {
+      if (this.wait < READY_S || (w.tick % 10 === 0 ? !(this.clear(w) && this.empty(w)) : true)) {
         if (this.wait < CLEAR_MAX_S) return;
       }
       this.t = 0;
@@ -459,11 +461,6 @@ export class Chase {
       const p = this.script.pose(k, 0, this.P);
       w.agents.set(slot, p.x, 0, p.z, p.h);
     }
-  }
-
-  /** Whether trams have to wait now: a little before the cars line up, until they are through. */
-  get wantsTrack(): boolean {
-    return !this.over && this.wait > READY_S * 0.3 && this.t < this.script.time + 3;
   }
 
   /** No vehicle of the traffic on the loop any more (parked ones stand beside it). */

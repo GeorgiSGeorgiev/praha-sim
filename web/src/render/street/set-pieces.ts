@@ -223,6 +223,7 @@ export const SET_PIECES: Record<string, Draw> = {
     b.set(1, lamp(0x35e0ff));
     b.box(1.1, 1.13, 0.3, 0.36, -1.2, 1.2);
     b.box(1.1, 1.13, 0.55, 0.61, -1.2, 1.2);
+    for (const z of [-0.8, 0, 0.8]) b.beam([0.4, 2.18, z], [0.4, 2.36, z], 0.02);
     b.set(1, lamp(0xffa040));
     for (const z of [-0.8, 0, 0.8])
       b.lathe(

@@ -163,6 +163,13 @@ export interface StreetEventDef {
   things?: [string, number, number, number, number?, number?, number?, number?][];
   fence?: [number, number, number][];
   ground?: number[];
+  /** The ring (x, z) nobody else may enter while it films, and the barriers at the ways in: x, z, direction, half width. */
+  cordon?: number[];
+  /** Height of its ground (m): who is on a bridge over it is not on the set. */
+  floor?: number;
+  /** Tram rails lead through it: trams wait before it or turn back. */
+  rails?: boolean;
+  ways_in?: [number, number, number, number][];
   /** Height of the bridge it stands on (m). */
   y?: number;
   scene?: FilmScene;

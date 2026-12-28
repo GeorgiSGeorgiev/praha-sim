@@ -56,6 +56,8 @@ export function step(
   dx: number,
   dz: number,
   ahead: Ahead,
+  /** How far along the way from a place there is a tread to stand on (m; 0: right there). */
+  hold: (x: number, z: number) => number = () => 0,
 ): void {
   const run = Math.min(1, Math.max(0, (v - 1.9) / 1.3));
   const half = v < 0.5 ? 0.02 : Math.min(0.31, 0.2 + 0.1 * v) + 0.14 * run;
@@ -65,8 +67,11 @@ export function step(
     // (the end of the step moves with the body, less and less)
     const [ex, ez] = ahead(Math.max(0, f.of - f.s), right);
     const w = t < 0.75 ? 0.35 : 0;
-    f.x1 += (ex + dx * half - f.x1) * w;
-    f.z1 += (ez + dz * half - f.z1) * w;
+    if (w) {
+      const go = half + hold(ex + dx * half, ez + dz * half);
+      f.x1 += (ex + dx * go - f.x1) * w;
+      f.z1 += (ez + dz * go - f.z1) * w;
+    }
     const u = smooth(t);
     f.x = f.x0 + (f.x1 - f.x0) * u;
     f.z = f.z0 + (f.z1 - f.z0) * u;
@@ -98,6 +103,7 @@ export function step(
   f.of = v < 0.5 ? 0.24 + 0.2 * Math.min(1, off) : Math.min(0.5, Math.max(0.17, (half * 2 * (1 + 0.45 * run)) / v * 0.92)); // prettier-ignore
   [f.x0, f.z0] = [f.x, f.z];
   const [ex, ez] = ahead(f.of, right);
-  f.x1 = ex + dx * half;
-  f.z1 = ez + dz * half;
+  const long = half + hold(ex + dx * half, ez + dz * half);
+  f.x1 = ex + dx * long;
+  f.z1 = ez + dz * long;
 }

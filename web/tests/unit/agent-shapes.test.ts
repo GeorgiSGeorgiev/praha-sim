@@ -30,9 +30,9 @@ import {
 // parts collapse in the vertex shader), so people, drawn by the thousand, must stay small.
 const BUDGET: [string, () => { getAttribute(n: string): { count: number } }, number][] = [
   // (with knees, elbows, skirts and coats; as batch.ts draws it: every corner of a panel once)
-  ['person', () => mergeVertices(personShape(0.5, 0.5)), 1950],
+  ['person', () => mergeVertices(personShape(0.5, 0.5)), 2000],
   ['person farther off', () => mergeVertices(plainPersonShape(0.5, 0.5)), 1050],
-  ['person who dresses up', () => mergeVertices(personShape(0.5, 0.5, false, null, true)), 2150],
+  ['person who dresses up', () => mergeVertices(personShape(0.5, 0.5, false, null, true)), 2230],
   ['guitar', () => personShape(0.5, 0.5, true), 600],
   ['dog', () => dogShape(), 600],
   ['pram', () => pramShape(), 640],

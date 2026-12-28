@@ -27,6 +27,8 @@ export interface Size {
   wide: number;
   high: number;
   hold: 0 | 1 | 2;
+  /** A bag that hangs from that hand. */
+  bag?: 'left' | 'right' | null;
 }
 export interface Shot {
   t: number;

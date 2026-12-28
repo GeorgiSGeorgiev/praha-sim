@@ -26,14 +26,34 @@ export const ARMS: Record<string, Draw> = {
     b.beam([X - 0.1, Y - 0.02, Z], [X + 0.46, Y - 0.02, Z], 0.034);
     b.beam([X + 0.06, Y - 0.02, Z], [X + 0.06, Y - 0.02, Z + 0.1], 0.03);
   },
+  /** Field glasses, round their middle, the eyepieces at −x. */
+  binoculars(b) {
+    b.set(1, GUN, 0, 6);
+    for (const s of [-1, 1]) {
+      b.beam([-0.085, 0, s * 0.033], [0.02, 0, s * 0.036], 0.036);
+      b.beam([0.01, 0, s * 0.036], [0.085, 0, s * 0.044], 0.058);
+    }
+    b.beam([0, 0.004, -0.04], [0, 0.004, 0.04], 0.026);
+  },
   /** The lid of a dustbin, held by its grip: a shield and a blow. */
   binlid(b) {
     b.set(1, INK.steel, 0, 6);
     for (let k = 0; k < 10; k++) {
       const [a, c] = [(k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2];
       const at = (w: number, r: number, x: number): [number, number, number] => [X + x, Y - 0.03 + Math.sin(w) * r, Z + Math.cos(w) * r]; // prettier-ignore
-      b.quad(at(a, 0.27, 0.06), at(c, 0.27, 0.06), at(c, 0.12, 0.11), at(a, 0.12, 0.11), [-1, Y, Z]);
-      b.tri(at(a, 0.12, 0.11), at(c, 0.12, 0.11), [X + 0.12, Y - 0.03, Z], [-1, Y, Z]);
+      // (both sides: one sees into it as she swings it)
+      for (const away of [X - 1, X + 1] as const) {
+        const o = away < X ? 0 : -0.012;
+        const from: [number, number, number] = [away, Y - 0.03, Z];
+        b.quad(
+          at(a, 0.27, 0.06 + o),
+          at(c, 0.27, 0.06 + o),
+          at(c, 0.12, 0.11 + o),
+          at(a, 0.12, 0.11 + o),
+          from,
+        );
+        b.tri(at(a, 0.12, 0.11 + o), at(c, 0.12, 0.11 + o), [X + 0.12 + o, Y - 0.03, Z], from);
+      }
       b.beam(at(a, 0.27, 0.06), at(c, 0.27, 0.06), 0.022);
     }
   },

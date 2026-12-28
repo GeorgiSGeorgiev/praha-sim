@@ -128,3 +128,70 @@ def test_the_run_along_the_river_has_the_water_beside_it():
     assert t[:, 2].min() >= 1.5
     # (it passes outside the boats that are moored there)
     assert 12 < abs(e["river"]) < 60
+
+
+@pytest.mark.data
+def test_a_film_set_is_closed_all_round():
+    """Its things and its onlookers are on the right side of the barriers, and every row spans its way."""
+    sets = [e for e in _events() if e["kind"] == "film"]
+    assert len(sets) >= 22
+    for e in sets:
+        ring = shapely.Polygon(np.array(e["cordon"], float).reshape(-1, 2))
+        assert ring.is_valid and 400 < ring.area < 4000, (e["id"], ring.area)
+        # (what stands there; the boat for safety lies on the river)
+        out = [t[0] for t in e["things"] if t[0] != "safeboat" and ring.distance(shapely.Point(t[1:3])) > 6.0]
+        assert not out, (e["id"], out)
+        # (what is played is inside)
+        for q in e["scene"]["acts"]:
+            for s in q["steps"]:
+                if len(s) < 6 or not s[5]:
+                    assert ring.distance(shapely.Point(s[1:3])) < 1.0, (e["id"], q["look"], s)
+        for x, z in np.array(e["stand"], float).reshape(-1, 2):
+            assert ring.distance(shapely.Point(x, z)) > 0.4, (e["id"], x, z)
+        edge = shapely.get_exterior_ring(ring)
+        for x, z, _, half in e["ways_in"]:
+            assert edge.distance(shapely.Point(x, z)) < 9.5 and 0.3 < half <= 9.0, e["id"]
+
+
+def test_a_ring_has_a_row_of_barriers_on_every_way():
+    from types import SimpleNamespace
+
+    from prague_pipeline.pack import cordon
+
+    line = lambda *p: np.array(p, float)  # noqa: E731
+    ways = cs.Ways(
+        [line([-60, 0], [60, 0]), line([0, -60], [0, 60]), line([5, 5], [5, 60])],
+        ["a", "b", ""],
+        ["residential", "footway", "steps"],
+        np.zeros(3, bool),
+        np.zeros(3, bool),
+        np.array([6.0, 2.0, 2.0]),
+        np.array([True, False, False]),
+    )
+    houses = shapely.box([10, -40], [4.0, -40.0], [60, -4.0], [40.0, -4.0])
+    g = SimpleNamespace(houses=houses, t_house=shapely.STRtree(houses))
+    ring = shapely.box(-20, -20, 20, 20)
+    rows = cordon.ways_in(g, ways, ring)
+    for p in ([20, 0], [-20, 0], [0, 20], [0, -20], [5, 20]):
+        near = min(abs(shapely.Point(p).distance(film_sets._row(q))) for q in rows)
+        assert near < 0.3, p
+    # (a row ends at the wall of a house)
+    assert all(film_sets._row(q).intersection(shapely.union_all(houses)).length < 0.1 for q in rows)
+
+
+def test_what_hangs_on_a_wall_is_put_on_it():
+    """Signs, plates and lanterns hung in the air before the house (user 2026-12-28)."""
+    from types import SimpleNamespace
+
+    from prague_pipeline.pack import film_layout
+
+    house = shapely.Polygon([(0, 0), (20, 2), (19, 12), (-1, 10)])
+    g = SimpleNamespace(t_house=shapely.STRtree([house]))
+    # before its lower side, which looks to -z and a little to +x
+    x, z, h, off = film_layout.on_wall(g, 10.0, -1.0, np.radians(-90), 0.0)
+    assert house.exterior.distance(shapely.Point(x, z)) < 1e-6
+    assert abs(off - 2.0 * np.cos(np.arctan(0.1))) < 0.01
+    assert abs(np.degrees(h) + 90 - np.degrees(np.arctan(0.1))) < 0.1
+    # nothing behind it, or a wall that looks away: no place
+    assert film_layout.on_wall(g, 10.0, -9.0, np.radians(-90), 0.0) is None
+    assert film_layout.on_wall(g, 10.0, -1.0, np.radians(90), 0.0) is None

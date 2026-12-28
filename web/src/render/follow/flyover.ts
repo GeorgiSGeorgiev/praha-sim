@@ -94,7 +94,7 @@ export class Flyover {
   start(mode: FlyoverMode): void {
     if (this.on) this.stop();
     const { h } = this;
-    const at = h.rig.hold();
+    const at = h.rig.hold(() => this.stop());
     this.t = this.since = 0;
     this.begun = h.time();
     this.rng = new Rng(Math.floor(this.begun / 1000));

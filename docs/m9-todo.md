@@ -39,9 +39,9 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 
 ## Film shoots (`docs/film-shoots.md`)
 
-- **Trams on 17. listopadu** (Bourne) go another way for the whole shoot (4 hours of the clock): the set stands on the rails. All others leave the trams alone, the road race and the
-  chase hold them only while the cars run.
-- **Charles Bridge** stays open: people walk through the sets there.
+- **Trams on 17. listopadu** (Bourne) go another way for the whole shoot (4 hours of the clock): the set stands on the rails. Hradčanská
+  touches a siding (15 m). The road race and the chase close their rails for the whole shoot.
+- **Charles Bridge** is closed over its whole width while they film there (since 2026-12-28): who wants to cross waits or takes another bridge.
 - **Radnické schody** is a smooth slope in our terrain; the steps and the handrail stand only while the set does.
 - **Hradčanská:** the real set was on the platform, 43 m down. One sees only the crew.
 - **Not built:** Háje, St Gabriel, Koh-i-noor and the Žižkov tunnel (nothing published on what was filmed there, or under ground).

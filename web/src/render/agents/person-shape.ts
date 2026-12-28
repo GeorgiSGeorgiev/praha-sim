@@ -3,6 +3,7 @@
 // police cap). Animation groups (aPart, see person-pose.ts): 0 body, 1–2 legs, 3–4 arms, 5 head,
 // 6 a tool in the right hand. Accessories hide unless the instance's mask (aPose.z) has their bit.
 import type * as THREE from 'three';
+import { GRIP } from '../../core/acting/held';
 import { fixed, GeoBuilder } from './geo-builder';
 import { COAT, DRESS, GOWN, LONG_HAIR, SKIRT, TIED_HAIR } from './wardrobe';
 
@@ -261,12 +262,22 @@ function carried(b: GeoBuilder, plain = false): void {
   b.quad([-0.52, 1.4, -0.22], [-0.52, 1.4, 0.22], [-0.12, 1.4, 0.22], [-0.12, 1.4, -0.22], c);
   for (const z of [-0.22, 0.22])
     b.quad([-0.52, 0.96, z], [-0.12, 0.96, z], [-0.12, 1.4, z], [-0.52, 1.4, z], c);
-  b.set(1, BAG_A, ACC_BAGS, 3);
-  b.box(-0.08, 0.1, 0.42, 0.74, -0.26, -0.19);
-  b.set(1, BAG_B, ACC_BAGS, 4);
-  b.box(-0.07, 0.09, 0.46, 0.74, 0.19, 0.26);
-  b.set(1, LEATHER, ACC_BRIEFCASE, 4);
-  b.box(-0.17, 0.17, 0.46, 0.73, 0.195, 0.255);
+  // (these hang from the fist, their handles in it: person-pose.ts GRIP)
+  const [gx, gy, gz] = GRIP;
+  b.set(1, BAG_A, ACC_BAGS, 9);
+  b.box(gx - 0.12, gx + 0.12, gy - 0.41, gy - 0.12, -gz - 0.04, -gz + 0.04);
+  if (!plain) b.beam([gx, gy - 0.13, -gz], [gx, gy + 0.01, -gz], 0.03);
+  b.set(1, BAG_B, ACC_BAGS, 7);
+  b.box(gx - 0.11, gx + 0.11, gy - 0.38, gy - 0.12, gz - 0.04, gz + 0.04);
+  if (!plain) b.beam([gx, gy - 0.13, gz], [gx, gy + 0.01, gz], 0.03);
+  b.set(1, LEATHER, ACC_BRIEFCASE, 7);
+  b.box(gx - 0.19, gx + 0.19, gy - 0.34, gy - 0.045, gz - 0.035, gz + 0.035);
+  if (!plain) {
+    b.box(gx - 0.07, gx + 0.07, gy - 0.047, gy + 0.01, gz - 0.011, gz + 0.011);
+    // a phone, while they take a picture
+    b.set(1, fixed(0x101114), 0, 10);
+    b.box(gx - 0.006, gx + 0.006, gy - 0.04, gy + 0.04, gz - 0.08, gz + 0.08);
+  }
   if (!plain) {
     b.set(1, fixed(0x111111), ACC_CAMERA, 0);
     b.box(0.11, 0.18, 1.12, 1.22, -0.07, 0.07);

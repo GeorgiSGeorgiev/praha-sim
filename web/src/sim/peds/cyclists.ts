@@ -69,7 +69,7 @@ export class Cyclists {
   }
 
   /** The next link at the end of l: on along the cycle paths, else towards the nearest one. */
-  chooseNext(w: SimWorld, l: number): number {
+  chooseNext(w: SimWorld, l: number, shut: (e: number) => boolean = () => false): number {
     const L = this.L;
     let best = -1;
     let score = -Infinity;
@@ -77,6 +77,7 @@ export class Cyclists {
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
       const m = L.outList[k]!;
       if (m === (l ^ 1) || !L.valid[m] || this.d.net.edgeCls[m >> 1] === WALK.steps) continue;
+      if (shut(m >> 1)) continue;
       const sc = this.reach(m, DEEP) + w.rng.next();
       if (sc > score) {
         score = sc;

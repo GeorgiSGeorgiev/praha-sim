@@ -105,7 +105,12 @@ export class Follow {
         ? BIRD
         : ANIMAL
       : styleOf(ref.folk ? KIND.ped : this.sim.kind[this.slot]!);
-    this.chase = new Chase(style, this.f, this.rig.hold(), this.reducedMotion);
+    this.chase = new Chase(
+      style,
+      this.f,
+      this.rig.hold(() => this.stop()),
+      this.reducedMotion,
+    );
     this.tell({ ref, lost: null });
     return true;
   }

@@ -1,6 +1,6 @@
 // What makes the street by the National Theatre a street of New York for a night (docs/film-shoots.md F): things the crew
 // can carry there. The walls stay those of Prague.
-import { fixed, type GeoBuilder } from '../../agents/geo-builder';
+import { fixed, type GeoBuilder, type P } from '../../agents/geo-builder';
 import { type Draw, INK } from './shapes';
 
 const CHROMA = fixed(0x1f6fd6);
@@ -69,6 +69,9 @@ export const NEWYORK: Record<string, Draw> = {
     b.set(1, INK.dark);
     b.box(-0.018, 0.018, 3.19, 3.45, 0.1, 1.14);
     b.box(0.1, 1.14, 3.49, 3.75, -0.018, 0.018);
+    // (the clamps that hold them to the post)
+    for (const y of [3.24, 3.4]) b.beam([0, y, 0], [0, y, 0.14], 0.035);
+    for (const y of [3.54, 3.7]) b.beam([0, y, 0], [0.14, y, 0], 0.035);
     b.box(0.02, 0.05, 2.56, 2.88, -0.46, 0.46);
     b.box(0.02, 0.05, 2.02, 2.54, -0.18, 0.18);
   },
@@ -101,6 +104,23 @@ export const NEWYORK: Record<string, Draw> = {
     b.lathe(0, 0, 0.27, 0.27, [[0.86, 0], [0.9, 0.05], [0.98, 0.6], [1.06, 0.62], [1.06, 0.66], [0.96, 0.66], [0.8, 0.3]], 12); // prettier-ignore
     for (const y of [0.2, 0.42]) b.lathe(0, 0, 0.27, 0.27, [[0.95, y], [1.02, y + 0.02], [0.96, y + 0.04]], 12); // prettier-ignore
     bag(b, 0, 0, 0.24, 0.8);
+  },
+  /** The lid of a dustbin, leaning against it (arms.ts binlid is the same one in the hand). */
+  canlid(b) {
+    b.set(1, INK.steel);
+    const at = (w: number, r: number, x: number): P => {
+      const up = 0.28 + Math.sin(w) * r;
+      return [x + 0.13 - up * 0.3, up, Math.cos(w) * r];
+    };
+    for (let k = 0; k < 10; k++) {
+      const [a, c] = [(k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2];
+      for (const away of [-1, 1]) {
+        const o = away < 0 ? 0 : -0.012;
+        b.quad(at(a, 0.27, o), at(c, 0.27, o), at(c, 0.12, 0.05 + o), at(a, 0.12, 0.05 + o), [away, 0.3, 0]);
+        b.tri(at(a, 0.12, 0.05 + o), at(c, 0.12, 0.05 + o), at(0, 0, 0.06 + o), [away, 0.3, 0]);
+      }
+      b.beam(at(a, 0.27, 0), at(c, 0.27, 0), 0.022);
+    }
   },
   /** A cover in the road that steams, an orange striped pipe over it. */
   steampipe(b) {

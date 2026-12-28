@@ -1,5 +1,6 @@
 // The pedestrian window (split out of peds/index.ts): the edges in reach, the fill to the hour's
 // density (hidden in the buffer, or at doors in view dissolving in) and the thinning over budget.
+import { CLOSE_PED } from '../closures';
 import { FLAG_DRAPE, FLAG_SOURCE } from '../protocol';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import { collectLinks, linkPoint } from '../traffic/links';
@@ -8,6 +9,11 @@ import { ARCH, archKind, GOALS, HOURLY, sampleArch, sampleArchAt, SPEED } from '
 import { DOOR_EVERY_S, STREET_S, FILL_HEADROOM, PedState } from './state';
 
 export abstract class PedPopulate extends PedState {
+  /** Whether walkway edge e is shut by a closure. */
+  shut(e: number): boolean {
+    return e < 0;
+  }
+
   protected collect(w: SimWorld): void {
     if (w.window.rev === this.listRev) return;
     this.listRev = w.window.rev;
@@ -77,7 +83,7 @@ export abstract class PedPopulate extends PedState {
     const l = own >= 0 && w.rng.next() < 0.5 ? l0 ^ 1 : l0;
     const L = this.links!;
     const d = this.data!;
-    if (!L.valid[l]) return false;
+    if (!L.valid[l] || this.shut(l >> 1)) return false;
     const e = l >> 1;
     const s = w.rng.next() * L.length[l]!;
     const sign = this.sideOf(l, w.rng.next() < 0.5 ? 1 : -1);
@@ -109,11 +115,13 @@ export abstract class PedPopulate extends PedState {
     const P = this.P!;
     const d = this.data!;
     const e = l >> 1;
-    const i = P.add();
-    if (i < 0) return -1;
     linkPoint(d.net, this.links!, l, s, d.side[e]! * sign + off * d.width[e]!, 0, this.pt);
     const x = this.pt[0]!;
     const z = this.pt[2]!;
+    // (nobody comes out of a door on a film set)
+    if (w.closures.shuts(CLOSE_PED, x, z)) return -1;
+    const i = P.add();
+    if (i < 0) return -1;
     const slot = w.agents.spawn(this.owner, archKind(a), flags);
     if (slot < 0) {
       P.remove(i);

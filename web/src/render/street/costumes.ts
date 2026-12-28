@@ -53,11 +53,6 @@ export const COSTUMES: Record<string, Draw> = {
         b.box(s * 0.135 - 0.012, s * 0.135 + 0.012, y - 0.04, y + 0.045, z - 0.055, z + 0.05);
     });
   },
-  /** Field glasses before the eyes. */
-  glasses(b) {
-    b.set(1, DARK);
-    for (const s of [-1, 1]) b.beam([0.1, 1.635, s * 0.034], [0.27, 1.635, s * 0.042], 0.055);
-  },
   /** Shoulders of a padded jacket, and its hem. */
   padded(b) {
     b.set(1);

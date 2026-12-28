@@ -20,6 +20,9 @@ BODY_M = 0.38
 WAY_M = 0.32
 TRY = 420
 CROWN_M = 2.5
+WALL_M = 4.0
+# (the quay wall, the boat: no house behind them)
+NO_HOUSE = {"hoop", "goldpane", "safeboat"}
 
 
 def _frame(x: float, z: float, h: float) -> list[float]:
@@ -30,6 +33,34 @@ def _frame(x: float, z: float, h: float) -> list[float]:
 def _boxed(name: str, x: float, z: float, turn: float):
     x0, x1, z0, z1 = BOX[name]
     return affine_transform(shapely.box(x0, z0, x1, z1), _frame(x, z, np.radians(turn)))
+
+
+def on_wall(g, x: float, z: float, h: float, back: float) -> tuple[float, float, float, float] | None:
+    """Where on the house wall behind a piece at (x, z), looking along h, it goes, which way, how far it was.
+
+    Signs, lanterns and plates hung in the air before the wall, or half in it (user 2026-12-28)."""
+    best = None
+    look = np.array([np.cos(h), np.sin(h)])
+    here = shapely.Point(x, z)
+    for i in g.t_house.query(here, predicate="dwithin", distance=WALL_M):
+        for part in shapely.get_parts(g.t_house.geometries[i]):
+            c = shapely.get_coordinates(shapely.get_exterior_ring(shapely.normalize(part)))
+            for p, q in zip(c[:-1], c[1:], strict=True):
+                along = q - p
+                n = float(np.hypot(*along))
+                if n < 1.0:
+                    continue
+                along = along / n
+                out = np.array([-along[1], along[0]])  # (the ring of a normalized polygon runs clockwise)
+                if out @ look < 0.8:
+                    continue
+                t = float(np.clip((np.array([x, z]) - p) @ along, 0.0, n))
+                foot = p + along * t
+                d = float(np.hypot(*(foot - [x, z])))
+                if d < WALL_M and (best is None or d < best[3]):
+                    at = foot - out * back
+                    best = (float(at[0]), float(at[1]), float(np.arctan2(out[1], out[0])), d)
+    return best
 
 
 def _way(steps: list) -> shapely.Geometry | None:
@@ -106,7 +137,7 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
     def way(t) -> float | None:
         return None if t is None else round(float(np.arctan2(*_dir(np.radians(t) + h0))), 3)
 
-    things, taken, misfits = [], [], []
+    things, taken, misfits, moved = [], [], [], []
     left = 0
     for name, x, z, turn, req, *more in s["things"]:
         opts = more[0] if more else {}
@@ -121,7 +152,16 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
         if any(name == q[2] for q in s.get("swaps", [])):
             continue  # (it is there only after its moment)
         rest = [opts.get("y", 0), opts.get("color", -1), opts.get("mask", -1), opts.get("size", 1)]
-        things.append([name, *to(x, z), way(turn), *([round(float(v), 2) for v in rest] if opts else [])])
+        place = [*to(x, z), way(turn)]
+        if name in ON_WALL and name not in NO_HOUSE:
+            # (`out`: so far the front of the model stands before the outline of the house)
+            hung = on_wall(p.g, *place, BOX[name][0] - opts.get("out", 0.0))
+            if hung is None:
+                misfits.append(f"{name} {x:g},{z:g}: no wall behind it")
+            else:
+                place = [round(hung[0], 2), round(hung[1], 2), round(hung[2], 3)]
+                moved.append((name, round(hung[3], 2)))
+        things.append([name, *place, *([round(float(v), 2) for v in rest] if opts else [])])
     ways = []
 
     def steps(rows: list) -> list:
@@ -140,6 +180,7 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
         "taken": taken,
         "ways": ways,
         "left": left,
+        "hung": moved,
         "misfits": misfits
         + driven(p.g, s, best)
         + [f"{q['look']}: way" for q in s["acts"] if fixed and _blocked(p.g, q, best)],

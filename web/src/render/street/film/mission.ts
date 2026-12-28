@@ -118,7 +118,7 @@ export const MISSION: Record<string, Draw> = {
     b.set(1, lamp(0xfff2d0));
     b.box(-1.86, -1.78, 1.92, 2.08, -0.22, 0.22);
     b.set(1, lamp(0x3a7cff));
-    b.box(-1.95, -1.88, 2.0, 2.12, 0.28, 0.42);
+    b.box(-1.95, -1.88, 1.92, 2.08, 0.28, 0.42);
     // two rescuers in it
     for (const [x, z] of [
       [-1.2, 0.25],

@@ -44,6 +44,7 @@ export const WRECKS: Record<string, Draw> = {
     // the engine and what is left of the seats
     b.set(1, ASH);
     b.box(1.15, 1.75, 0.3, 0.66, -0.34, 0.3);
+    for (const x of [1.3, 1.6]) b.box(x - 0.04, x + 0.04, 0.32, 0.42, -0.8, 0.8);
     b.box(1.25, 1.6, 0.66, 0.76, -0.2, 0.12);
     for (const z of [-0.4, 0.4]) {
       b.box(-0.35, 0.15, 0.24, 0.42, z - 0.2, z + 0.2);

@@ -108,6 +108,7 @@ export const CASINO: Record<string, Draw> = {
       for (const x of [-1, 1]) b.beam([x, 5.2, s * 0.6], [x, 6.2, s * 0.6], 0.05);
     }
     b.set(1, INK.dark);
+    for (const s of [-1, 1]) b.beam([0.5, 5.2, s * 0.55], [0.5, 6.0, s * 0.55], 0.06);
     b.box(0.25, 0.75, 5.5, 6.5, -0.5, 0.5);
     b.set(1, lamp(0xf2f5ff));
     b.box(0.75, 0.8, 5.58, 6.42, -0.44, 0.44);

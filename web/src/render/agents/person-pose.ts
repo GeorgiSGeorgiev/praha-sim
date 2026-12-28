@@ -1,11 +1,15 @@
 // How a person moves: the joints of each pose, solved in the vertex shader in metres (x ahead, y up, z to the right, feet
 // at the origin). Every leg has a hip, a knee and a foot that stands on the ground, every arm a shoulder, an elbow and a
 // hand, so nothing comes off and nothing slides. Groups (aPart): 0 body, 1–2 left and right leg and between them the
-// cloth over both, 3–4 arms, 5 head, 6 a tool in the right hand; the dog's (companions.ts) 1, 2, 5 and 8.
+// cloth over both, 3–4 arms, 5 head, 6 what the right hand holds, turned where it points, 7 what hangs from it, 9 from the
+// left one (each built round GRIP: the fist closes there in every pose), 10 a phone between both hands, while one takes a
+// photo; the dog's (companions.ts) 1, 2, 5 and 8.
 // aPose: pose, phase, style, rate. Poses: 0 walking … 1 standing and all between, 2 sits, 3 takes a photo, 4 braced on a
 // hose, 5 at work, 6 runs, 7 cheers, 8 holds something up, 9 … 10 beside and on two wheels (riders.ts), 11 plays the
 // guitar, 12 aims, 13 fights, 14 goes down (style: how far), 15 points (style: how high), 16 crouches, 17 a dog,
-// 18 picks grapes, 20 as worked out ahead (rig-table.ts), 19 a costume lying by itself: as it was built. Styles of 0 … 1: 1 after a drink, 2 holds something before the chest, 3 both hands on a pram.
+// 18 picks grapes, 20 as worked out ahead (rig-table.ts), 19 a costume lying by itself: as it was built. Styles of 0 … 1: 1 after a drink, 2 holds something before the chest, 3 both hands on a pram,
+// 4 something heavy in the right hand; of 3: 1 with a loudhailer in the right hand.
+import { GRIP } from '../../core/acting/held';
 import { COAT, DRESS, GOWN, LOOK_SHIFT, SKIRT, TIGHTS, WOMAN } from './wardrobe';
 
 export const POSE_RUN = 6;
@@ -19,18 +23,28 @@ export const STRIDE = Math.PI / (2 * STEP_M);
 /** The same of a runner. */
 export const RUN_M = 0.42;
 
+/** The hand with a dog's lead, and how far its fist is from there (companions.ts). */
+export const LEAD_HAND = [0.14, 0.92, 0.26] as const;
+const [BAGS, CASE, DOG] = [8, 16, 1]; // (person-shape.ts ACC_…)
+
 /** Before main(): the joints. */
 export const POSE_FUNCTIONS = /* glsl */ `
 const float THIGH = 0.38;
 const float HIP_Y = 0.84;
 const float ANKLE_Y = 0.08;
+const float LEG2 = 0.576; // (a stretched leg, squared)
 struct Body { vec2 hip; float lean; vec3 footL; vec3 footR; float wide; };
-// a point y high on a leg whose hip and foot (x, y, toe down) are given, x0 before its middle line
-vec2 legAt(float y, float x0, vec2 hip, vec3 foot) {
+// a point y high on a leg whose hip and foot (x, y, toe down) are given, x0 before its middle line; side: how far the
+// foot is beside the hip. Thigh and shin are THIGH long whatever is asked: a foot too far away is not reached.
+vec2 legAt(float y, float x0, vec2 hip, vec3 foot, float side) {
   if (y >= HIP_Y) return hip + vec2(x0, y - HIP_Y);
   vec2 way = foot.xy - hip;
   float len = max(length(way), 0.01);
-  float bend = sqrt(max(THIGH * THIGH - 0.25 * len * len, 0.0));
+  float far = sqrt(max(4.0 * THIGH * THIGH - side * side, 0.01));
+  way *= min(1.0, far / len);
+  len = min(len, far);
+  foot.xy = hip + way;
+  float bend = 0.5 * sqrt(max(far * far - len * len, 0.0));
   vec2 knee = 0.5 * (hip + foot.xy) + vec2(-way.y, way.x) / len * bend;
   if (y > 0.46) {
     vec2 d = normalize(knee - hip);
@@ -73,6 +87,7 @@ vec3 armAt(vec3 o, float y, vec3 sh, vec3 hand, vec3 hint) {
   vec3 n = normalize(cross(vec3(0.0, 0.0, 1.0), d) + vec3(1e-4, 0.0, 0.0));
   return a + (b - a) * t + n * o.x + cross(d, n) * o.z;
 }
+vec2 turned(vec2 q, float a) { return vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); }
 // (the same joints in TypeScript: core/acting/rig.ts)
 vec3 onTrunk(vec3 q, vec4 r0, vec4 r1) {
   q.y -= HIP_Y;
@@ -106,8 +121,10 @@ if (pose > 16.5 && pose < 17.5) {
   vec3 p = vec3(transformed.x * 0.45, transformed.y * 1.72, transformed.z * 0.5);
   bool leg = part > 0.5 && part < 2.5;
   bool arm = part > 2.5 && part < 4.5;
-  bool tool = part > 5.5 && part < 6.5;
-  float sd = part < 3.5 ? -1.0 : 1.0; // left, right
+  bool phone = part > 9.5;
+  bool hangs = part > 6.5 && part < 9.5;
+  bool tool = part > 5.5;
+  float sd = part < 3.5 || (part > 8.5 && !phone) ? -1.0 : 1.0; // left, right
   float broad = 0.212;
   if (lady) {
     // narrower shoulders, a waist, wider hips
@@ -129,7 +146,8 @@ if (pose > 16.5 && pose < 17.5) {
   vec3 sway = vec3(0.0);
   float down = 0.0;
   float hop = 0.0;
-  bool right = part > 3.5;
+  vec2 beside = vec2(0.0); // the foot beside the hip; all of them beside where they are
+  bool right = sd > 0.0;
   bool rig = pose > 19.5;
   vec4 r0, r1, r6;
   float aimUp = 0.0;
@@ -155,7 +173,9 @@ if (pose > 16.5 && pose < 17.5) {
     if (leg) {
       float w = part - 1.0;
       float foot = mix(r4.z + 0.1, r5.z - 0.1, w);
-      sway.z = mix(foot, r0.z, clamp(p.y / 0.84, 0.0, 1.0));
+      // (half of it at the knee: both bones lean alike)
+      sway.z = mix(foot, r0.z, 0.5 * (clamp((p.y - ANKLE_Y) / 0.38, 0.0, 1.0) + clamp((p.y - 0.46) / 0.38, 0.0, 1.0)));
+      beside.x = foot - r0.z;
     }
   } else if (pose < 1.01) {
     // 0 walking (aPose.y: where in a step, gait.ts) … 1 standing (aPose.w: each in their own time), and between
@@ -165,11 +185,15 @@ if (pose > 16.5 && pose < 17.5) {
     B.hip.y -= go * (0.034 + 0.016 * cos(2.0 * aPose.y));
     B.lean = 0.03 * go;
     float sw = cos(aPose.y) * go;
-    hand += vec3(0.2 * sw * sd + 0.05 * go, 0.035 * go, -0.02 * go * sd);
+    // (an arm with something heavy hangs, and swings little; the one with a lead is held out)
+    bool heavy = (wears & ${BAGS}) != 0 || (right && ((wears & ${CASE}) != 0 || aPose.z > 3.5));
+    float loose = heavy ? 0.25 : 1.0;
+    hand += vec3(0.2 * sw * sd * loose + 0.05 * go, (heavy ? 0.0 : 0.035) * go, -0.02 * go * sd);
+    if (right && (wears & ${DOG}) != 0) hand = vec3(${LEAD_HAND.join(', ')});
     // standing: the weight goes from leg to leg, and now and then a hand comes up (a word, a sip)
     float ph = uTime * 0.8 + aPose.w;
     sway = vec3(0.009 * sin(ph * 0.63), 0.0, 0.017 * sin(ph)) * pose;
-    if (arm && right && aPose.z < 0.5) {
+    if (right && aPose.z < 0.5 && (wears & ${DOG | BAGS | CASE}) == 0) {
       float k = smoothstep(0.35, 0.85, sin(ph * 0.45 + aPose.w * 3.0)) * pose * pose;
       hand = mix(hand, vec3(0.27, 1.2, 0.13), k);
       hint = mix(hint, vec3(-0.5, -1.0, 0.4), k);
@@ -178,10 +202,10 @@ if (pose > 16.5 && pose < 17.5) {
       // after a drink: a slow lean from side to side
       float l = 0.13 * sin(uTime * 1.1 + aPose.w) + 0.05 * sin(uTime * 0.43 + aPose.w * 3.0);
       sway += vec3(0.055, 0.0, 0.5 * l) * p.y / 1.72;
-    } else if (arm && aPose.z > 2.5) {
-      hand = vec3(0.24, 1.0, sd * 0.21);
+    } else if (aPose.z > 2.5 && aPose.z < 3.5) {
+      hand = vec3(0.28, 1.01, sd * 0.21);
       hint = vec3(-0.4, -1.0, 0.5 * sd);
-    } else if (arm && right && aPose.z > 1.5) {
+    } else if (right && aPose.z > 1.5 && aPose.z < 2.5) {
       hand = vec3(0.21, 1.1, 0.15);
       hint = vec3(-0.5, -1.0, 0.5);
     }
@@ -194,6 +218,7 @@ if (pose > 16.5 && pose < 17.5) {
   } else if (pose < 3.5) {
     hand = vec3(0.3, 1.5, sd * 0.075);
     hint = vec3(-0.2, -1.0, 0.7 * sd);
+    if (aPose.z > 0.5) hand = right ? vec3(0.2, 1.46, 0.07) : vec3(0.03, 0.84, -0.24);
   } else if (pose < 4.5) {
     // giving with the push of the water
     float s = sin(t) + 0.5 * sin(uTime * aPose.w * 2.3 + aPose.y * 3.0);
@@ -244,22 +269,21 @@ if (pose > 16.5 && pose < 17.5) {
     // on two wheels: 9 walks beside it, 10 rides; metres from the vehicle's middle at the ground
     float on = pose - 9.0;
     float st = aPose.z;
-    vec2 hip = st < 0.5 ? vec2(-0.24, 0.93) : st < 1.5 ? vec2(-0.28, 0.84) : st < 2.5 ? vec2(-0.42, 0.84) : vec2(-0.1, 0.92);
+    vec2 hip = st < 0.5 ? vec2(-0.24, 0.93) : st < 1.5 ? vec2(-0.25, 0.84) : st < 2.5 ? vec2(-0.3, 0.84) : vec2(-0.1, 0.92);
     vec2 grip = st < 0.5 ? vec2(0.32, 1.03) : st < 1.5 ? vec2(0.38, 1.0) : st < 2.5 ? vec2(0.38, 1.07) : vec2(0.33, 1.1);
-    float lean = st < 0.5 ? 0.42 : st < 1.5 ? 0.3 : st < 2.5 ? 0.08 : 0.04;
+    float lean = st < 0.5 ? 0.42 : st < 1.5 ? 0.34 : st < 2.5 ? 0.26 : 0.08;
     vec3 fl = st < 0.5 ? vec3(-0.08 + 0.17 * cos(aPose.y), 0.3 + 0.17 * sin(aPose.y), 0.0)
       : st < 1.5 ? vec3(-0.12, 0.32, 0.0) : st < 2.5 ? vec3(0.06, 0.38, 0.0) : vec3(0.05, 0.22, 0.0);
     vec3 fr = st < 0.5 ? vec3(-0.08 - 0.17 * cos(aPose.y), 0.3 - 0.17 * sin(aPose.y), 0.0) : st > 2.5 ? vec3(-0.21, 0.22, 0.0) : fl;
-    float beside = (1.0 - on);
     B.footL = mix(footAt(aPose.y, 0.24, 0.5, 0.05) - vec3(0.1, 0.0, 0.0), fl, on);
     B.footR = mix(footAt(aPose.y + 3.14159, 0.24, 0.5, 0.05) - vec3(0.1, 0.0, 0.0), fr, on);
     B.hip = mix(vec2(-0.1, HIP_Y - 0.03), hip, on);
     B.lean = lean * on;
     B.wide = mix(1.0, st > 0.5 && st < 2.5 ? 1.5 : 1.0, on);
-    sway.z = -0.42 * beside;
+    beside.y = -0.42 * (1.0 - on);
     // (the hand on the bar: seen from the body, which leans)
     float gy = grip.y - hip.y + HIP_Y;
-    vec3 bar = vec3(grip.x - hip.x - (gy - HIP_Y) * lean, gy, sd * 0.25);
+    vec3 bar = vec3(grip.x - 0.045 - hip.x - (gy - HIP_Y) * lean, gy, sd * 0.25);
     vec3 side = right ? vec3(0.45, 1.0, 0.28) : vec3(0.03 - 0.1 * cos(aPose.y), 0.86, sd * 0.25);
     hand = mix(side, bar, on);
     hint = vec3(-0.3, -1.0, 0.6 * sd);
@@ -312,21 +336,30 @@ if (pose > 16.5 && pose < 17.5) {
     hint = vec3(-0.3, -1.0, 0.6 * sd);
   }
   B.hip.y -= down;
+  // the hips come down as far as both feet need it
+  if (!rig) {
+    vec2 l = B.footL.xy - B.hip;
+    vec2 r = B.footR.xy - B.hip;
+    B.hip.y = min(B.hip.y, min(B.footL.y + sqrt(max(LEG2 - l.x * l.x, 0.0)), B.footR.y + sqrt(max(LEG2 - r.x * r.x, 0.0))));
+  }
   if (leg) {
     // cloth between the legs goes with both; what hangs lower than a crouching knee lies on it
     float w = part - 1.0;
-    vec2 q = w < 0.001 ? legAt(p.y, p.x, B.hip, B.footL) : w > 0.999 ? legAt(p.y, p.x, B.hip, B.footR)
-      : mix(legAt(p.y, p.x, B.hip, B.footL), legAt(p.y, p.x, B.hip, B.footR), w);
+    vec2 q = w < 0.001 ? legAt(p.y, p.x, B.hip, B.footL, beside.x) : w > 0.999 ? legAt(p.y, p.x, B.hip, B.footR, beside.x)
+      : mix(legAt(p.y, p.x, B.hip, B.footL, beside.x), legAt(p.y, p.x, B.hip, B.footR, beside.x), w);
     p.xy = q;
     p.z *= mix(B.wide, 1.0, clamp((p.y - 0.1) / 0.7, 0.0, 1.0));
     p.xz += sway.xz * (rig ? 1.0 : clamp(p.y / 0.84, 0.0, 1.0));
   } else if (rig) {
     if (arm) p = armAt(vec3(p.x, 0.0, p.z - sd * 0.225), p.y, onTrunk(vec3(0.0, 1.4, sd * broad), r0, r1), hand, hint);
     else if (tool) {
-      vec3 q = p - vec3(0.03, 0.84, 0.225);
-      q.xy = vec2(q.x * cos(aimUp) - q.y * sin(aimUp), q.x * sin(aimUp) + q.y * cos(aimUp));
-      q.xz = vec2(q.x * cos(aimTo) - q.z * sin(aimTo), q.x * sin(aimTo) + q.z * cos(aimTo));
-      p = q + hand;
+      vec3 q = p - vec3(${GRIP[0]}, ${GRIP[1]}, sd * ${GRIP[2]});
+      if (hangs) q.xy = turned(q.xy, 0.35 * (B.footL.x - B.footR.x) * sd * 0.5);
+      else {
+        q.xy = turned(q.xy, aimUp);
+        q.xz = vec2(q.x * cos(aimTo) - q.z * sin(aimTo), q.x * sin(aimTo) + q.z * cos(aimTo));
+      }
+      p = q + armAt(vec3(0.0), ${GRIP[1]}, onTrunk(vec3(0.0, 1.4, sd * broad), r0, r1), hand, hint);
     } else {
       if (part > 4.5 && part < 5.5) {
         vec2 q = vec2(p.x, p.y - 1.46);
@@ -337,13 +370,26 @@ if (pose > 16.5 && pose < 17.5) {
     }
   } else {
     if (arm) p = armAt(vec3(p.x, 0.0, p.z - sd * 0.225), p.y, vec3(0.0, 1.4, sd * broad), hand, hint);
-    else if (tool) p += hand - vec3(0.03, 0.84, 0.225);
     float up = p.y - HIP_Y;
+    if (tool) {
+      // the fist, and what it holds round it (what hangs swings a little as one walks)
+      vec3 fist = armAt(vec3(0.0), ${GRIP[1]}, vec3(0.0, 1.4, sd * broad), hand, hint);
+      vec3 q = p - vec3(${GRIP[0]}, ${GRIP[1]}, sd * ${GRIP[2]});
+      if (hangs) q.xy = turned(q.xy, 0.35 * (B.footL.x - B.footR.x) * sd * 0.5);
+      if (phone) {
+        // (between both hands, before the eyes; not there in any other pose)
+        fist = vec3(0.35, 1.52, 0.0);
+        q *= pose > 2.5 && pose < 3.5 && aPose.z < 0.5 ? 1.0 : 0.0;
+      }
+      up = fist.y - HIP_Y;
+      p = q + fist;
+    }
     p.x += up * B.lean + B.hip.x;
     p.y += B.hip.y - HIP_Y - 0.4 * abs(B.lean * B.lean * up);
     p += sway;
   }
   p.y += hop;
+  p.z += beside.y;
   if (rig && r6.x != 0.0) {
     vec2 q = p.xy - r0.xy;
     p.xy = r0.xy + vec2(q.x * cos(r6.x) + q.y * sin(r6.x), q.y * cos(r6.x) - q.x * sin(r6.x));

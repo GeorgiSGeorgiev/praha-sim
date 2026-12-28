@@ -22,7 +22,7 @@ export function lamp(hex: number): Fixed {
   return [c.r, c.g, c.b, 2];
 }
 
-type P = readonly [number, number, number];
+export type P = readonly [number, number, number];
 /** A ring of a loft: height, half depth (x), half width (z), and how far forward its middle is. */
 export type Ring = readonly [number, number, number, number?];
 
@@ -39,6 +39,16 @@ export class GeoBuilder {
   optional = 0;
   /** The animation group of a vertex, when one part belongs to several (cloth between two legs). */
   groupAt: ((x: number, y: number, z: number) => number) | null = null;
+  /** Everything built now is moved by this (m), and belongs to one group whatever `set` says. */
+  private moved: P = [0, 0, 0];
+  private only: number | null = null;
+
+  /** Builds `draw` moved by `by`, all of it in `group`. */
+  within(by: P, group: number | null, draw: (b: GeoBuilder) => void): void {
+    [this.moved, this.only] = [by, group];
+    draw(this);
+    [this.moved, this.only] = [[0, 0, 0], null];
+  }
 
   set(shade: number, color: Fixed = null, optional = this.optional, group = this.group): this {
     this.shade = shade;
@@ -64,12 +74,12 @@ export class GeoBuilder {
     const mz = (a[2] + b[2] + d[2]) / 3 - c[2];
     const flip = nx * mx + ny * my + nz * mz < 0;
     for (const p of flip ? [a, d, b] : [a, b, d]) {
-      this.pos.push(p[0], p[1], p[2]);
+      this.pos.push(p[0] + this.moved[0], p[1] + this.moved[1], p[2] + this.moved[2]);
       this.col.push(this.shade, this.shade, this.shade);
       const f = this.color;
       if (f) this.fix.push(f[0], f[1], f[2], f.length > 3 ? f[3]! : 1);
       else this.fix.push(0, 0, 0, 0);
-      this.part.push(this.groupAt ? this.groupAt(p[0], p[1], p[2]) : this.group);
+      this.part.push(this.only ?? (this.groupAt ? this.groupAt(p[0], p[1], p[2]) : this.group));
       this.opt.push(this.optional);
     }
   }

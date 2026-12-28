@@ -92,6 +92,9 @@ function sidestep(c: StepCtx, i: number, l: number): void {
   }
 }
 
+/** A stop at the end of a link `len` m long for one at s on it, unless it is over the line already. */
+const endStop = (len: number, s: number): number => (s <= len - 1 ? len - 1.5 : Infinity);
+
 export interface StepCtx {
   net: NetworkData;
   L: Links;
@@ -292,6 +295,12 @@ export class Stepper {
       ) {
         const at = Math.max(L.length[l]! - NEXT_BACK_M, 0);
         if (V.s[i]! <= at + 0.5) cs = at;
+        // (nobody drives onto a film set or into a race: also from a short link they stop at its end)
+        else if (c.closed.bare[nx]) cs = endStop(L.length[l]!, V.s[i]!);
+      } else if (cs === Infinity && nx >= 0 && L.length[nx]! < NEXT_BACK_M && !isUnitKind(V.kind[i]!)) {
+        const n2 = V.next2[i]!;
+        if (n2 >= 0 && c.closed.bare[n2] && c.closed.closedAtStart(n2) && !c.closed.caughtIn(l, V.s[i]!))
+          cs = endStop(L.length[l]!, V.s[i]!);
       }
       if (cs - V.s[i]! < gap) {
         gap = Math.max(cs - V.s[i]!, 0);

@@ -5,6 +5,8 @@
 // people to walkway edges. A closure is a polyline with a half-width (a street, a square) or one car
 // link's stretch (a crash blocking its own direction only).
 
+import { insideRing } from '../edits/houses';
+
 export const CLOSE_CAR = 1;
 export const CLOSE_TRAM = 2;
 export const CLOSE_BUS = 4;
@@ -34,6 +36,8 @@ export interface Closure {
   readonly modes: number;
   /** Scene x, z pairs of the closed line (one point: a spot), or empty with `link`. */
   readonly line: readonly number[];
+  /** The ground inside is shut too: `line` is its edge, once round (a film set). */
+  readonly ring?: boolean;
   /** Half-width of the closed band around the line (m). */
   readonly hw: number;
   /**
@@ -60,6 +64,9 @@ export class Closures {
    */
   readonly busAsks: number[] = [];
 
+  /** Closure id → when (agent s) a tram or bus was last seen on its way into it, past the stop it could wait at. */
+  readonly coming = new Map<number, number>();
+
   /** Asks for a replacement bus from (ax, az) to (bx, bz); false when too many are waiting. */
   askBus(ax: number, az: number, bx: number, bz: number): boolean {
     if (this.busAsks.length >= 4 * 16) return false;
@@ -82,6 +89,30 @@ export class Closures {
     return id;
   }
 
+  /** Closes the ground inside `ring` (x, z pairs) and `hw` metres round it. */
+  addRing(
+    reason: number,
+    modes: number,
+    ring: readonly number[],
+    hw: number,
+    t0: number,
+    level: number,
+  ): number {
+    const id = this.nextId++;
+    const line = [...ring, ring[0]!, ring[1]!];
+    this.list.push({ id, reason, modes, line, ring: true, hw, level, link: -1, s0: 0, s1: 0, t0 });
+    this.rings++;
+    this.rev++;
+    return id;
+  }
+
+  private rings = 0;
+  /** Whether (x, z) lies in a ground shut to `mode`: for those who are bound to no way (people put down somewhere). */
+  shuts(mode: number, x: number, z: number): boolean {
+    if (this.rings) for (const c of this.list) if (c.ring && c.modes & mode && covers(c, x, z)) return true;
+    return false;
+  }
+
   /** Closes car link `link` over [s0, s1] (one direction only); returns the closure's id. */
   addLink(reason: number, link: number, s0: number, s1: number, t0: number): number {
     const id = this.nextId++;
@@ -93,7 +124,9 @@ export class Closures {
   remove(id: number): boolean {
     const k = this.list.findIndex((c) => c.id === id);
     if (k < 0) return false;
+    if (this.list[k]!.ring) this.rings--;
     this.list.splice(k, 1);
+    this.coming.delete(id);
     this.rev++;
     return true;
   }
@@ -102,6 +135,11 @@ export class Closures {
   rows(): number[][] {
     return this.list.map((c) => [c.id, c.reason, c.modes, c.line[0] ?? NaN, c.line[1] ?? NaN, c.link]);
   }
+}
+
+/** Whether closure c (a band or a ring) covers (x, z). */
+export function covers(c: Pick<Closure, 'line' | 'hw' | 'ring'>, x: number, z: number): boolean {
+  return (!!c.ring && insideRing(c.line, x, z)) || distToLine2(c.line, x, z) <= c.hw * c.hw;
 }
 
 /** Squared distance from (x, z) to the polyline `line` (x, z pairs; one point is a spot). */

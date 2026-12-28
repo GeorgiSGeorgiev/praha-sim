@@ -38,15 +38,31 @@ function Now({ d }: { d: StreetEventDef }) {
   );
 }
 
-function People({ title, who, l }: { title: Key; who: Credit[]; l: 'cs' | 'en' }) {
+/** Their names; a press on one of them marks who that is in the view of the film camera. */
+function People({
+  title,
+  who,
+  l,
+  chosen,
+  onPick,
+}: {
+  title: Key;
+  who: [number, Credit][];
+  l: 'cs' | 'en';
+  chosen: number;
+  onPick: (k: number) => void;
+}) {
   if (!who.length) return null;
   return (
     <>
       <h3>{t(title)}</h3>
       <ul class="small credits">
-        {who.map((c) => (
-          <li key={`${c.name}${c.role ?? ''}`}>
-            <span>{c.name}</span> <span class="label">{c.role ?? c.job?.[l]}</span>
+        {who.map(([k, c]) => (
+          <li key={k}>
+            <button type="button" class="link" aria-pressed={k === chosen} onClick={() => onPick(k)}>
+              {c.name}
+            </button>{' '}
+            <span class="label">{c.role ?? c.job?.[l]}</span>
           </li>
         ))}
       </ul>
@@ -65,6 +81,7 @@ export function FilmCard({
   id,
   events,
   onWatch,
+  onPick,
   onClose,
 }: {
   /** Event and card (render/street/layer.ts pick); card "film": opened for the film itself. */
@@ -72,11 +89,13 @@ export function FilmCard({
   events: readonly StreetEventDef[];
   /** The view through the camera of the set (null: there is none, or it is not on). */
   onWatch: (event: string) => void;
+  /** Another one of the set (event and card). */
+  onPick: (cast: string) => void;
   onClose: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [id]);
-  const [event, k] = id.split('|');
+  const [event, k, part] = id.split('|');
   const d = events.find((e) => e.id === event);
   if (!d) return null;
   const l = lang.value;
@@ -84,6 +103,9 @@ export function FilmCard({
   const who = whole ? undefined : d.cards?.[Number(k)];
   const title = d.year ? `${d.name[l]} (${d.year})` : d.name[l];
   const s = d.scene;
+  const cards = (d.cards ?? []).map((c, i): [number, Credit] => [i, c]);
+  const chosen = whole ? -1 : Number(k);
+  const pick = (i: number): void => onPick(`${d.id}|${i}`);
   const invented = d.kind === 'chase' && !d.year;
   return (
     <aside
@@ -97,12 +119,13 @@ export function FilmCard({
     >
       <header>
         <h2 tabIndex={-1} ref={heading} data-testid="cast-name">
-          {whole ? title : (who?.name ?? t('cast.crew'))}
+          {whole ? title : (who?.name ?? t(part ? (`cast.part.${part}` as Key) : 'cast.crew'))}
         </h2>
         <button type="button" class="icon" aria-label={t('info.close')} onClick={onClose}>
           <Icon name="close" size={16} />
         </button>
       </header>
+      {!who && part && <p class="label">{t('cast.unnamed')}</p>}
       {who && <p class="label">{who.role ? fill(t('cast.plays'), { role: who.role }) : who.job?.[l]}</p>}
       <p>
         {!whole && <strong>{title}</strong>}
@@ -111,6 +134,11 @@ export function FilmCard({
         {s?.key === 'gto' && <Estimate why="film.gto" />}
       </p>
       <Now d={d} />
+      {(d.cordon || d.track) && (
+        <p class="small">
+          {t('film.closed')} {(d.rails || d.track) && t('film.trams')}
+        </p>
+      )}
       {s?.at && (
         <button type="button" data-testid="film-watch" onClick={() => onWatch(d.id)}>
           <Icon name="film" size={16} /> {t('film.watch')}
@@ -141,8 +169,8 @@ export function FilmCard({
           )}
         </Part>
       )}
-      <People title="film.cast" who={d.cards?.filter((c) => c.role) ?? []} l={l} />
-      <People title="film.crew" who={d.cards?.filter((c) => c.job) ?? []} l={l} />
+      <People title="film.cast" who={cards.filter(([, c]) => c.role)} {...{ l, chosen, onPick: pick }} />
+      <People title="film.crew" who={cards.filter(([, c]) => c.job)} {...{ l, chosen, onPick: pick }} />
       {!invented && <p class="small">{t('cast.note')}</p>}
     </aside>
   );

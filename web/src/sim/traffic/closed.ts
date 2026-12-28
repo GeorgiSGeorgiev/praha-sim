@@ -177,7 +177,7 @@ export class ClosedLinks {
       this.clears =
         c.reason === REASON.waterMain || c.reason === REASON.marathon || c.reason === REASON.demonstration;
       if (c.link >= 0) this.mark(c.link, c.s0, c.s1);
-      else bandStretches(this.net, this.L, c.line, c.hw, this.pt, this.markB, c.level);
+      else bandStretches(this.net, this.L, c, this.pt, this.markB);
     }
     for (const l of this.closedList) win.block(l, true);
     leadIn(this.net, this.L, this.J, win, this.closedList, this.backList);

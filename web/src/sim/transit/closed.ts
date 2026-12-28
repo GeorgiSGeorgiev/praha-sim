@@ -8,7 +8,7 @@
 // film (it used to stop dead where it was, in the middle of a junction, and nobody got out of the closed street);
 // people come when it is through (events/gatherings.ts). Timetabled vehicles cannot leave their shape, so a bus
 // diverts the same way as a tram (its replacement drives round on the road network).
-import { CLOSE_BUS, CLOSE_TRAM, distToLine2, LEVEL, REASON, type Closure } from '../closures';
+import { CLOSE_BUS, CLOSE_TRAM, covers, LEVEL, REASON, type Closure } from '../closures';
 import { MODE, SVF_DECK, SVF_UNDER, type TransitData } from '../data/transit';
 import type { SimWorld } from '../world';
 import { SegmentGrid } from './segment-grid';
@@ -19,6 +19,8 @@ export const DIVERT_S = 300;
 const STOP_CLEAR_M = 15;
 /** Its front this far past its last stop (m): it is on its way. */
 const PAST_M = 4;
+/** ... and out of the closed stretch once its front is this far beyond (m): its length. */
+const THROUGH_M = 45;
 /** Shapes are sampled every this many metres against the closure bands. */
 const SAMPLE_M = 4;
 
@@ -72,6 +74,8 @@ export class TransitClosed {
 
   /** Remaps the shapes on a change of the closures; only closures not seen before are compared with them. */
   sync(w: SimWorld): void {
+    this.C = w.closures;
+    this.now = w.calls.now;
     if (w.closures.rev === this.rev) return;
     this.rev = w.closures.rev;
     for (const s of this.cutShapes) {
@@ -99,6 +103,15 @@ export class TransitClosed {
     this.cutN = this.cutShapes.length;
   }
 
+  private C: SimWorld['closures'] | null = null;
+  private now = 0;
+
+  /** Tells the closures on shape s that something still comes through. */
+  private comes(s: number): void {
+    for (const [id, cut] of this.cuts)
+      for (let k = 0; k < cut.length; k += 3) if (cut[k] === s) this.C?.coming.set(id, this.now);
+  }
+
   /** The stretches closure c covers: shape, from, to (m along it) each. */
   private cutBy(c: Closure): number[] {
     const d = this.d;
@@ -114,7 +127,6 @@ export class TransitClosed {
       z0 = Math.min(z0, c.line[k + 1]! - c.hw);
       z1 = Math.max(z1, c.line[k + 1]! + c.hw);
     }
-    const hw2 = c.hw * c.hw;
     const from = new Map<number, number>();
     const to = new Map<number, number>();
     grid.near(x0, z0, x1, z1, (v) => {
@@ -131,7 +143,7 @@ export class TransitClosed {
       const len = d.sd[v + 1]! - da;
       for (let u = 0; u <= len; u += SAMPLE_M) {
         const f = len > 0 ? u / len : 0;
-        if (distToLine2(c.line, ax + ex * f, az + ez * f) > hw2) continue;
+        if (!covers(c, ax + ex * f, az + ez * f)) continue;
         from.set(s, Math.min(from.get(s) ?? Infinity, da + u));
         to.set(s, Math.max(to.get(s) ?? -Infinity, da + u));
       }
@@ -157,12 +169,18 @@ export class TransitClosed {
     const first = d.patStart[p]!;
     const end = d.patStart[p + 1]!;
     // the closure lies before its first stop, or the trip is at or past it already: it drives on
-    if (c0 <= d.patDist[first]! || front >= c0 - 1) return this.release(key, dist);
+    if (c0 <= d.patDist[first]! || front >= c0 - 1) {
+      if (front < this.cut1[shape]! + THROUGH_M) this.comes(shape);
+      return this.release(key, dist);
+    }
     let a = -1;
     for (let k = first; k < end && d.patDist[k]! <= c0 - STOP_CLEAR_M; k++) a = k;
     const stop = a >= 0 ? d.patDist[a]! : c0 - STOP_CLEAR_M;
     if (Number.isNaN(front) && dist > stop + 1) return -1; // not drawn and already past it: stuck too
-    if (this.planned[shape] && front > stop + PAST_M) return this.release(key, dist);
+    if (this.planned[shape] && front > stop + PAST_M) {
+      this.comes(shape);
+      return this.release(key, dist);
+    }
     this.capped[key] = 1;
     this.stopA = a;
     for (let k = first; k < end; k++) {

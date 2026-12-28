@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { KIND, kindLook, type KindLook } from '../../sim/kinds';
 import { ModelBatch } from './batch';
-import { POSE_DOG } from './person-pose';
+import { LEAD_HAND, POSE_DOG } from './person-pose';
 import { Followers } from './followers';
 import { fixed, GeoBuilder } from './geo-builder';
 import { palette } from './ped-look';
@@ -18,8 +18,8 @@ const PRAM: KindLook = { length: 1, width: 0.6, height: 1.05, lift: 0, color: 0,
 /** Coats (estimate). */
 const COATS = palette([0x5b4128, 0x2a2320, 0xb08d5c, 0xe6dccb, 0x7a5a3a, 0x3a3a3e, 0xc7a372]);
 const HOODS = palette([0x23272d, 0x3d4f63, 0x6b3038, 0x4c5a45, 0x23272d, 0x8a8378]);
-/** The hand that holds the lead: beside and a little before the owner (m). */
-const HAND = { ahead: 0.12, side: 0.27, y: 0.8 };
+/** The fist that holds the lead: beside and a little before the owner (m). */
+const HAND = { ahead: LEAD_HAND[0] + 0.03, side: LEAD_HAND[2] + 0.01, y: LEAD_HAND[1] - 0.03 };
 const NECK_Y = 0.5;
 
 /** A dog in metres, its nose to +x: four legs (groups 1, 2 swing), head and ears (5), a tail (8). */

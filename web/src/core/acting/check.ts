@@ -3,7 +3,7 @@
 import type { Baked, Ground, Size } from './bake';
 import { HZ } from './bake';
 import { ACT } from '../film-take';
-import { ANKLE_Y, R, RIG } from './rig';
+import { ANKLE_Y, LEG_M, legOf, R, RIG } from './rig';
 
 export interface Fault {
   who: number;
@@ -62,6 +62,11 @@ export function faults(
         }
         was[j] = wx;
         was[j + 1] = wz;
+      }
+      // (no leg is longer than its bones, whatever they do)
+      for (const right of [false, true]) {
+        const long = legOf(rig, right, f * RIG) - LEG_M;
+        if (long > 0.002) tell(i, f, 'far', long);
       }
       if (air || act === ACT.sit || act === ACT.skid) continue;
       if (lowest < -UNDER_M) tell(i, f, 'sinks', -lowest);

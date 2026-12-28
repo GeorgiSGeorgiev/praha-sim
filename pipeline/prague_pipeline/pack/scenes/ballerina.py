@@ -58,11 +58,12 @@ BOX = {
     "bluescreen": (-1.6, 0.5, -3.6, 3.6),
     "nysign": (-0.2, 0.2, -0.5, 1.2),
     "hydrant": (-0.2, 0.25, -0.2, 0.2),
+    "canlid": (-0.1, 0.1, -0.1, 0.1),
     "newsbox": (-0.25, 0.25, -0.3, 0.3),
     "bags": (-0.4, 0.75, -0.9, 0.9),
     "ashcan": (-0.3, 0.3, -0.3, 0.3),
     "steampipe": (-0.4, 0.4, -0.4, 0.4),
-    "swanscreen": (-0.3, 0.3, -5.2, 5.2),
+    "swanscreen": (-0.2, 0.3, -5.2, 5.2),
     "postercase": (-0.2, 0.2, -0.7, 0.7),
 }
 FLAT = {"debris"}
@@ -159,8 +160,8 @@ SCENES = {
               (0, -4.9, -0.7, 25, SKID), (1.9, -4.9, -0.7, 25, SKID), (3.4, -4.0, 0.2, 40, SKID),
               *[(t, x + 0.98, 0.1, 40, SKID) for t, x, h in PUSH],
               (6.9, 2.5, 0.5, None, RUN), (7.3, 2.75, 1.5, 180, DUCK), (8.7, 2.75, 1.5, 180, AIM), (10.5, 2.75, 1.5, 180, DUCK),
-              (10.8, 2.75, 1.5, None, RUN), (12.0, 3.9, 1.75, -100, FIGHT), (20.2, 3.9, 1.75, -100, STAND),
-              items=((3.8, 11.6, "gun"), (12.1, 17.6, "binlid")), inside=(0, 3.8)),
+              (10.8, 2.75, 1.5, None, RUN), (11.6, 3.75, 1.75, 60, DUCK), (12.3, 3.75, 1.75, -100, FIGHT), (20.2, 3.75, 1.75, -100, STAND),
+              items=((3.8, 11.6, "gun"), (11.95, 60, "binlid")), inside=(0, 3.8)),
             # the two in the black car shoot through its windscreen, then from beside it
             a(None, "cultist", (0, -10.7, 1.0, 0, SIT), (1.7, -10.7, 1.0, 0, SIT), (2.9, -8.7, 0.9, 0, SIT), (3.4, -7.1, 0.8, 0, AIM),
               *[(t, x - 2.9, 0.76, 0, AIM) for t, x, h in PUSH],
@@ -180,12 +181,13 @@ SCENES = {
             (9.4, 1, -1, 1.7, 2.1, 0.86, "metal"), (9.7, 0, 2, 0, 0, 0, "person"), (10.2, 0, -1, -0.2, 1.55, 0.9, "metal"),
         ],
         "fights": [
-            (13.3, 1, 0, "cross", "blocks"), (14.2, 0, 1, "hook", "takes"), (15.1, 1, 0, "round", "ducks"),
-            (16.1, 0, 1, "frontkick", "takes"), (17.3, 1, 0, "grab", "held"), (18.3, 0, 1, "throw", "thrown"),
+            # the lid of the dustbin she crouched beside: his fist meets it, then he does, twice; the second time he stays down
+            (13.3, 1, 0, "cross", "blocks"), (14.3, 0, 1, "hook", "takes"), (15.3, 1, 0, "round", "ducks"),
+            (16.3, 0, 1, "frontkick", "takes"), (17.5, 1, 0, "hook", "blocks"), (18.6, 0, 1, "hook", "drops"),
         ],
         "cues": [(0, "steam", -9.2, -1.2, 2.1, 60), (3.5, "smoke", -2.6, 1.6, 0.25, 3), (4.2, "smoke", -0.6, -1.3, 0.25, 3),
                  (5.6, "smoke", 0.05, 0.4, 0.95, 40)],
-        "swaps": [(3.45, None, "debris", -4.9, -0.7, 20), (3.45, None, "debris", -4.4, 1.2, 130), (3.5, None, "debris", -3.4, 0.2, 250)],
+        "swaps": [(11.95, "canlid", None, 4.02, 2.2, -148), (3.45, None, "debris", -4.9, -0.7, 20), (3.45, None, "debris", -4.4, 1.2, 130), (3.5, None, "debris", -3.4, 0.2, 250)],
         "lights": [
             lit("pool", -3, 0, 0.05, 14, 7, TEAL, 0.6),
             lit("pool", 5, 0, 0.05, 12, 7, TEAL, 0.45),
@@ -202,7 +204,7 @@ SCENES = {
         "len": 22,
         "needs": {"night": 1},
         "things": [
-            ("swanscreen", 1.7, 0, 0, {"y": 4.5}),
+            ("swanscreen", 1.7, 0, 0, {"y": 4.7, "out": 0.5}),
             ("postercase", 0.5, 5.9, 0),
             ("postercase", 0.5, 7.4, 0),
             ("postercase", 0.5, -5.9, 0),

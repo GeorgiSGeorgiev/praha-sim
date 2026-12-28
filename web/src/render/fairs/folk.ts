@@ -4,6 +4,7 @@
 // No three.js here: visitors.ts draws them, the tests watch them.
 import type { Fair } from '../../core/fairs';
 import { hash, shownAt } from '../fx/crowd-util';
+import { posts } from './folk-posts';
 import { CELL_M, places, WalkGrid, type Places } from './walk-grid';
 
 /** Those who stroll, per stall of a full market, and for a fair with tables only or people only. */
@@ -14,9 +15,22 @@ const FADE_S = 0.8;
 /** Two people keep this far apart (m); they look this far ahead. */
 const APART_M = 0.6;
 const LOOK_M = 1.7;
-/** Those who come forward no more for this long (s) turn to another place. */
+/** Those who come forward no more for this long (s) turn to another place; if that fails too they wait a while. */
 const STUCK_S = 2.5;
-const SEAT_AT = 0.62;
+/** Nobody turns faster than this (rad/s): a person turns round in a good second. */
+const TURN = 2.8;
+/** The determined push: after so long without getting on (s), as many of them (0–1), others aside so fast (m/s). */
+const PUSH_S = 0.5;
+const PUSHY = 0.45;
+const PUSH_MPS = 0.6;
+/** Whoever was pushed stays aside so long (s), then steps back to their place. */
+const ASIDE_S = 1.2;
+/** Ways round a corner, tried one after the other (rad). */
+const ROUND = [0, 0.5, -0.5, 1, -1, 1.5, -1.5] as const;
+/** So near (m) a place is reached: the last bit is a step to the side, not another turn. */
+const THERE_M = 0.4;
+/** Closer than this (m) nobody is pushed to another. */
+const ROOM_M = 0.42;
 /** Strolling between stalls: slower than in a street (m/s; estimate). */
 const STROLL_MPS = [0.5, 0.95] as const;
 /** Visitors where the list says nothing (estimate). */
@@ -55,6 +69,13 @@ export class Folk {
   private readonly tx: Float32Array;
   private readonly tz: Float32Array;
   private readonly stuck: Float32Array;
+  /** How often they were stuck since they last got somewhere. */
+  private readonly tries: Uint8Array;
+  /** The way they are going (parts of their pace): it changes smoothly. */
+  private readonly vx: Float32Array;
+  private readonly vz: Float32Array;
+  /** Time left aside, for whoever was pushed (s). */
+  private readonly aside: Float32Array;
   private readonly wants: Uint8Array;
   private readonly grid: WalkGrid | null;
   private readonly net: Places | null;
@@ -88,6 +109,8 @@ export class Folk {
     const F = (): Float32Array => new Float32Array(this.n);
     [this.x, this.z, this.h, this.on, this.lift, this.v] = [F(), F(), F(), F(), F(), F()];
     [this.rank, this.face, this.timer, this.tx, this.tz, this.stuck] = [F(), F(), F(), F(), F(), F()];
+    [this.vx, this.vz, this.aside] = [F(), F(), F()];
+    this.tries = new Uint8Array(this.n);
     this.doing = new Uint8Array(this.n);
     this.pose = new Uint8Array(this.n).fill(1);
     this.wants = new Uint8Array(this.n);
@@ -113,37 +136,7 @@ export class Folk {
       this.lift[i] = lift;
       this.doing[i++] = Doing.post;
     };
-    for (let k = 0; k < stalls; k++) {
-      const a = S[k * 3 + 2]!;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const carp = f.kind === 'carp';
-      const ahead = carp ? 0.2 : 0.3;
-      const side = carp ? 2.3 : (hash(seed * 1000 + k, 1) - 0.5) * 0.9;
-      post(S[k * 3]! + c * ahead - s * side, S[k * 3 + 1]! + s * ahead + c * side, a, 1, 0, carp ? 0 : 0.1);
-    }
-    for (let q = 0; q < sits; q++) {
-      const k = Math.floor(q / 6);
-      const a = T[k * 3 + 2]!;
-      const u = ((q % 3) - 1) * 0.62;
-      const v = q % 6 < 3 ? -SEAT_AT : SEAT_AT;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const face = a + (q % 6 < 3 ? 1 : -1) * (Math.PI / 2);
-      post(
-        T[k * 3]! + c * u - s * v,
-        T[k * 3 + 1]! + s * u + c * v,
-        face,
-        2,
-        hash(seed * 1000 + 700 + q, 60),
-      );
-    }
-    for (let k = 0; k < stands; k++) {
-      const id = seed * 1000 + 5000 + k;
-      const x = P[k * 2]! + (hash(id, 1) - 0.5) * 0.6;
-      const z = P[k * 2 + 1]! + (hash(id, 2) - 0.5) * 0.6;
-      const st = f.stage?.[0];
-      const h = st ? Math.atan2(st[1] - z, st[0] - x) : Math.atan2(f.z - z, f.x - x);
-      post(x, z, h + (hash(id, 3) - 0.5) * 1.2, hash(id, 4) < 0.06 ? 7 : 1, hash(id, 5) * 0.9);
-    }
+    posts(f, seed, sits, post);
   }
 
   private random(): number {
@@ -176,8 +169,11 @@ export class Folk {
       this.on[i] = here ? Math.min(1, o + fade) : Math.max(0, o - fade);
       if (!here && this.on[i] === 0 && roams) this.leave(i);
       if (pace > 0 && this.on[i]! > 0) {
-        if (roams) this.go(i, Math.min(pace, 0.25));
-        else this.turn(i, pace);
+        // (in short steps when time runs fast: a long one swings from side to side)
+        const t = Math.min(pace, 0.25);
+        const n = roams ? Math.ceil(t / 0.07) : 0;
+        for (let k = 0; k < n; k++) this.go(i, t / n);
+        if (!roams) this.turn(i, pace);
       }
     }
   }
@@ -210,6 +206,7 @@ export class Folk {
     this.at[i] = k;
     this.from[i] = k;
     this.taken[k] = 1;
+    this.tries[i] = this.vx[i] = this.vz[i] = this.aside[i] = 0;
     this.x[i] = this.tx[i] = N.x[k]!;
     this.z[i] = this.tz[i] = N.z[k]!;
     this.stay(i);
@@ -220,11 +217,11 @@ export class Folk {
   private stay(i: number): void {
     const face = this.net!.face[this.at[i]!]!;
     this.doing[i] = Doing.stay;
-    this.stuck[i] = 0;
+    this.stuck[i] = this.vx[i] = this.vz[i] = 0;
     // at a counter for a while; in the lane some stop to talk or to look, most walk on
     const counter = face === face;
-    this.face[i] = counter ? face : this.h[i]! + (this.random() - 0.5) * 2.4;
     this.timer[i] = counter ? 10 + 30 * this.random() : this.random() < 0.22 ? 5 + 16 * this.random() : 0;
+    this.face[i] = counter ? face : this.h[i]! + (this.timer[i] ? (this.random() - 0.5) * 2.4 : 0);
   }
 
   /** The next place: on along the lane rather than back, a free counter now and then. */
@@ -242,7 +239,7 @@ export class Folk {
       const d = Math.hypot(dx, dz);
       if (d < 0.8) continue;
       const counter = N.face[j] === N.face[j];
-      const w = 0.9 * ((dx * c + dz * s) / d) + 0.05 * d + (counter ? 0.35 : 0) + 1.6 * this.random();
+      const w = 1.3 * ((dx * c + dz * s) / d) + 0.05 * d + (counter ? 0.35 : 0) + 1.6 * this.random();
       if (w > most && this.grid!.clear(this.x[i]!, this.z[i]!, N.x[j]!, N.z[j]!)) [best, most] = [j, w];
     }
     if (best < 0) {
@@ -277,20 +274,79 @@ export class Folk {
     }
   }
 
-  private go(i: number, dt: number): void {
-    if (this.doing[i] === Doing.stay) {
-      this.timer[i]! -= dt;
-      this.h[i]! += bend(this.face[i]! - this.h[i]!) * Math.min(1, dt * 4);
-      if (this.timer[i]! <= 0) this.choose(i);
-      return;
+  /** Turns them towards angle `to`, as fast as a person turns. */
+  private turnTo(i: number, to: number, dt: number): void {
+    const d = bend(to - this.h[i]!);
+    const most = TURN * dt;
+    this.h[i]! += Math.max(-most, Math.min(most, d * Math.min(1, dt * 7)));
+  }
+
+  /** Nobody but i stands within ROOM_M of (x, z), or they come no closer to who does. */
+  private room(i: number, x: number, z: number): boolean {
+    const g = this.grid!;
+    const cx = Math.floor((x - g.x0) / 2);
+    const cz = Math.floor((z - g.z0) / 2);
+    for (let b = cz - 1; b <= cz + 1; b++)
+      for (let a = cx - 1; a <= cx + 1; a++) {
+        const c = b * this.hx + a;
+        if (a < 0 || b < 0 || a >= this.hx || c >= this.head.length) continue;
+        for (let j = this.head[c]!; j >= 0; j = this.next[j]!) {
+          if (j === i) continue;
+          const r = Math.hypot(this.x[j]! - x, this.z[j]! - z);
+          if (r < ROOM_M && r < Math.hypot(this.x[j]! - this.x[i]!, this.z[j]! - this.z[i]!)) return false;
+        }
+      }
+    return true;
+  }
+
+  /** Moves them there if the ground is free, else round what is in the way; false: no way at all. */
+  private to(i: number, mx: number, mz: number, side = 1): boolean {
+    const g = this.grid!;
+    for (let k = 0; k < ROUND.length; k++) {
+      const a = ROUND[k]! * side;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      // (as they are kept: rounded, a step could end beyond the border)
+      const nx = Math.fround(this.x[i]! + mx * c - mz * s);
+      const nz = Math.fround(this.z[i]! + mx * s + mz * c);
+      if (!g.free(nx, nz)) continue;
+      this.x[i] = nx;
+      this.z[i] = nz;
+      return true;
     }
+    return false;
+  }
+
+  /** i, going (dx, dz), pushes j aside, `side` of the way: only onto free ground where there is room. */
+  private push(j: number, dx: number, dz: number, side: number, dt: number): void {
+    if (this.doing[j] === Doing.post) return;
+    const s = side >= 0 ? 1 : -1;
+    const mx = (-dz * s + dx * 0.25) * PUSH_MPS * dt;
+    const mz = (dx * s + dz * 0.25) * PUSH_MPS * dt;
+    if (!this.room(j, this.x[j]! + mx, this.z[j]! + mz)) return;
+    if (this.to(j, mx, mz)) this.aside[j] = ASIDE_S;
+  }
+
+  private go(i: number, dt: number): void {
     const x = this.x[i]!;
     const z = this.z[i]!;
     let dx = this.tx[i]! - x;
     let dz = this.tz[i]! - z;
     const d = Math.hypot(dx, dz);
     const step = this.v[i]! * dt;
-    if (d <= Math.max(step, 0.12)) {
+    if (this.doing[i] === Doing.stay) {
+      this.timer[i]! -= dt;
+      this.turnTo(i, this.face[i]!, dt);
+      this.aside[i] = Math.max(0, this.aside[i]! - dt);
+      // back to where they stood, once there is room again
+      if (this.aside[i] === 0 && d > 0.08) {
+        const k = (0.5 * Math.min(step, d)) / d;
+        if (this.room(i, x + dx * k, z + dz * k)) this.to(i, dx * k, dz * k);
+      }
+      if (this.timer[i]! <= 0) this.choose(i);
+      return;
+    }
+    if (d <= Math.max(step, THERE_M)) {
+      this.tries[i] = 0;
       this.stay(i);
       return;
     }
@@ -300,6 +356,7 @@ export class Folk {
     let ax = 0;
     let az = 0;
     let slow = 1;
+    const pushes = this.stuck[i]! > PUSH_S && hash(folkId(this.seed, i), 83) < PUSHY;
     const g = this.grid!;
     const cx = Math.floor((x - g.x0) / 2);
     const cz = Math.floor((z - g.z0) / 2);
@@ -315,6 +372,7 @@ export class Folk {
           if (r > LOOK_M || r < 1e-4) continue;
           const on = ex * dx + ez * dz;
           const side = ez * dx - ex * dz;
+          if (pushes && on > 0 && r < APART_M + 0.25 && Math.abs(side) < 0.5) this.push(j, dx, dz, side, dt);
           if (r < APART_M) {
             // touching: straight away from them
             const f = ((APART_M - r) / APART_M) * 1.6;
@@ -335,26 +393,48 @@ export class Folk {
       mx /= m;
       mz /= m;
     }
-    let to = [x + mx * step, z + mz * step] as const;
-    if (!g.free(to[0], to[1])) to = [x + dx * step * slow, z + dz * step * slow];
-    if (!g.free(to[0], to[1])) to = [x, z];
-    this.x[i] = to[0];
-    this.z[i] = to[1];
-    const got = Math.hypot(to[0] - x, to[1] - z);
-    if (got > 0.25 * step)
-      this.h[i]! += bend(Math.atan2(to[1] - z, to[0] - x) - this.h[i]!) * Math.min(1, dt * 7);
-    if (d - Math.hypot(this.tx[i]! - to[0], this.tz[i]! - to[1]) < 0.3 * step) this.stuck[i]! += dt;
-    if (this.stuck[i]! > STUCK_S) {
-      // (from where they are: the places are joined in straight lines, a step aside may shut the next one off)
-      const p = this.from[i]!;
-      this.from[i] = -1;
-      this.taken[this.at[i]!] = 0;
-      if (p >= 0 && !this.taken[p]) this.at[i] = p;
-      this.taken[this.at[i]!] = 1;
-      this.tx[i] = this.net!.x[this.at[i]!]!;
-      this.tz[i] = this.net!.z[this.at[i]!]!;
-      this.stuck[i] = 0;
+    // the way changes smoothly, and they turn before they walk: feet do not go sideways for long
+    const ease = Math.min(1, dt * 4);
+    mx = this.vx[i]! += (mx - this.vx[i]!) * ease;
+    mz = this.vz[i]! += (mz - this.vz[i]!) * ease;
+    const go = Math.hypot(mx, mz);
+    const way = go > 0.3 ? Math.atan2(mz, mx) : Math.atan2(dz, dx);
+    const k = step * Math.max(0.15, Math.cos(way - this.h[i]!));
+    // (to the side their goal is on)
+    if (!this.to(i, mx * k, mz * k, mx * dz - mz * dx >= 0 ? 1 : -1)) this.vx[i] = this.vz[i] = 0;
+    // (hemmed in, they stay facing as they are)
+    if (go > 0.3 || this.stuck[i]! < 0.3) this.turnTo(i, way, dt);
+    const got = d - Math.hypot(this.tx[i]! - this.x[i]!, this.tz[i]! - this.z[i]!);
+    if (got < 0.3 * step) this.stuck[i]! += dt;
+    else this.stuck[i] = Math.max(0, this.stuck[i]! - dt);
+    if (this.stuck[i]! > STUCK_S) this.giveUp(i);
+  }
+
+  /** No way on: back to where they came from; if that fails too, they wait where they are. */
+  private giveUp(i: number): void {
+    // (from where they are: the places are joined in straight lines, a step aside may shut the next one off)
+    const p = this.from[i]!;
+    this.from[i] = -1;
+    this.stuck[i] = 0;
+    if (
+      ++this.tries[i]! > 1 ||
+      p < 0 ||
+      this.taken[p] ||
+      Math.hypot(this.net!.x[p]! - this.x[i]!, this.net!.z[p]! - this.z[i]!) < 1.5
+    ) {
+      this.stay(i);
+      this.tries[i] = 0;
+      this.tx[i] = this.x[i]!;
+      this.tz[i] = this.z[i]!;
+      this.face[i] = this.h[i]!;
+      this.timer[i] = 4 + 8 * this.random();
+      return;
     }
+    this.taken[this.at[i]!] = 0;
+    this.at[i] = p;
+    this.taken[p] = 1;
+    this.tx[i] = this.net!.x[p]!;
+    this.tz[i] = this.net!.z[p]!;
   }
 
   serves(i: number): boolean {
@@ -369,7 +449,8 @@ export class Folk {
   /** Stands at a counter. */
   buys(i: number): boolean {
     const a = this.at[i]!;
-    return this.doing[i] === Doing.stay && a >= 0 && !Number.isNaN(this.net!.face[a]!);
+    if (this.doing[i] !== Doing.stay || a < 0 || Number.isNaN(this.net!.face[a]!)) return false;
+    return Math.hypot(this.net!.x[a]! - this.x[i]!, this.net!.z[a]! - this.z[i]!) < 1.2;
   }
 
   /** Whether one can stand at (x, z) (checks). */

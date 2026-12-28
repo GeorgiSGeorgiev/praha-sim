@@ -1,8 +1,9 @@
 // The people at a market walk about, go round the stalls and each other, and nobody stays half see-through
 // (render/fairs/folk.ts; user 2026-12-24: they stood still and many looked like ghosts).
 import { describe, expect, it } from 'vitest';
-import type { Fair } from '../../src/core/fairs';
+import type { Fair, FairsFile } from '../../src/core/fairs';
 import { Doing, Folk } from '../../src/render/fairs/folk';
+import { hasPilot, pilotGlobal } from './pilot';
 
 const N = 100; // half-metre cells each way: 50 × 50 m
 /** Two rows of five stalls back to back, open ground round them. */
@@ -87,5 +88,55 @@ describe('people at a market', () => {
     const x = F.x.slice();
     for (let t = 0; t < 40; t++) F.step(0.05, 0, 1, 0, 40, 30);
     expect(F.x).toEqual(x);
+  });
+});
+
+/** Six seconds at a time: who turned round and round on the spot, who got on; how many stood in each other. */
+function crowd(
+  f: Fair,
+  dt: number,
+): { looks: number; spins: number; moved: number; inside: number; off: number } {
+  const G = new Folk(f, 5);
+  const step = (): void => G.step(dt, dt, 1, f.x, f.z, 20);
+  for (let t = 0; t < 40 / dt; t++) step();
+  let [spins, looks, moved, inside, off] = [0, 0, 0, 0, 0];
+  for (let w = 0; w < 10; w++) {
+    const turned = new Float64Array(G.n);
+    const [x0, z0] = [G.x.slice(), G.z.slice()];
+    for (let t = 0; t < 6 / dt; t++) {
+      const h = G.h.slice();
+      step();
+      for (let i = 0; i < G.n; i++) {
+        const d = G.h[i]! - h[i]!;
+        turned[i]! += Math.abs(d - 2 * Math.PI * Math.round(d / (2 * Math.PI)));
+      }
+    }
+    for (let i = 0; i < G.n; i++) {
+      if (G.on[i] !== 1 || G.doing[i] === Doing.post) continue;
+      looks++;
+      if (!G.free(G.x[i]!, G.z[i]!)) off++;
+      const net = Math.hypot(G.x[i]! - x0[i]!, G.z[i]! - z0[i]!);
+      if (net > 1) moved++;
+      if (turned[i]! > 2 * Math.PI && net < 1.5) spins++;
+      for (let j = i + 1; j < G.n; j++)
+        if (G.on[j] === 1 && Math.hypot(G.x[i]! - G.x[j]!, G.z[i]! - G.z[j]!) < 0.3) inside++;
+    }
+  }
+  return { looks, spins: spins / looks, moved: moved / looks, inside: inside / looks, off };
+}
+
+// (user 2026-12-28: some turned round and round on one spot, mostly in the thick of a Christmas market)
+const real = ((hasPilot && pilotGlobal<FairsFile>('fairs')?.fairs) || []).filter(
+  (f) => f.kind === 'xmas' && f.walk,
+);
+describe.each(real.map((f) => [f.id, f] as const))('the crowd of %s', (_, f) => {
+  it.each([0.033, 0.2])('gets on without spinning on the spot or being pushed into a stall (%f s)', (dt) => {
+    const c = crowd(f, dt);
+    if (process.env.SHOW) console.log(f.id, dt, JSON.stringify(c));
+    expect(c.off).toBe(0);
+    // (at a small market two who step round somebody and then turn to a counter are more than that)
+    expect(c.spins).toBeLessThan(Math.max(0.002, 2.5 / c.looks));
+    expect(c.moved).toBeGreaterThan(0.3);
+    expect(c.inside).toBeLessThan(0.02);
   });
 });

@@ -6,6 +6,7 @@
 //   jerk    speed or direction changed by more than 6 m/s2
 //   crab    moving more than 60 degrees off the way they face (share of the time, %)
 //   flick   legs that stop and start (or start and stop) within a second
+//   spin    more than a whole turn within six seconds, and hardly anywhere since (people, once each window)
 //   touch   two people nearer than 0.35 m, one of them walking (seconds)
 // and `pace` (speed over the speed they want), `by`: what was at work when they zigzagged or snapped.
 // Build and run (in web/, with a preview of a build with data):
@@ -77,11 +78,13 @@ for (let pi = part; pi < all.length; pi += parts) {
   const pd = (core as any).systems.find((s: any) => s.name === 'peds');
   const A = w.agents;
   const pos = A.pos;
-  const n = { snap: 0, zigzag: 0, back: 0, jerk: 0, crab: 0, flick: 0, touch: 0 };
+  const n = { snap: 0, zigzag: 0, back: 0, jerk: 0, crab: 0, flick: 0, touch: 0, spin: 0 };
   const by: Record<string, number> = {};
   const seen = new Map<number, Track>();
   /** With TELL=zigzag (snap, jerk) in the environment: those who did it most, moment by moment. */
   const told = new Map<number, string[]>();
+  /** Since the window began: turned so far, from where. */
+  const spun = new Map<number, [number, number, number, number]>();
   let walkS = 0;
   let paceSum = 0;
   let ms = 0;
@@ -110,6 +113,14 @@ for (let pi = part; pi < all.length; pi += parts) {
         seen.set(id, { x: [x], z: [z], h: hd, dir: 0, sum: 0, lastSide: 0, lastAt: -99, pose, poseAt: -99, vx: NaN, vz: 0 }); // prettier-ignore
         continue;
       }
+      const q = spun.get(id);
+      if (!q || k >= q[0]) {
+        if (q && q[1] > 2 * Math.PI && Math.hypot(x - q[2], z - q[3]) < 1.5) {
+          n.spin++;
+          if (process.env.TELL === 'spin') console.log(k, id, x.toFixed(1), z.toFixed(1), 'arch', P.arch[i], 'held', P.heldT[i].toFixed(1)); // prettier-ignore
+        }
+        spun.set(id, [k + 60, 0, x, z]);
+      } else q[1] += Math.abs(turn(hd, t.h));
       const L = t.x.length;
       const vx = (x - t.x[L - 1]!) / dt;
       const vz = (z - t.z[L - 1]!) / dt;

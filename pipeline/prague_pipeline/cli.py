@@ -185,6 +185,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     import shutil
 
     from .areas import WEB_DATA
+    from .pack import squares
 
     src = _ctx(args).paths.build("14_pack") / "out"
     if not (src / "index.json").exists():
@@ -194,21 +195,24 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         shutil.rmtree(WEB_DATA)
     shutil.copytree(src, WEB_DATA)
     content = _ctx(args).paths.build("15_content") / "out" / "content.json.gz"
+    idx_path = WEB_DATA / "index.json"
+    idx = json.loads(idx_path.read_text(encoding="utf-8"))
     if content.exists():  # M3 content: a global of its own, listed in index.json
         shutil.copy2(content, WEB_DATA / content.name)
-        idx_path = WEB_DATA / "index.json"
-        idx = json.loads(idx_path.read_text(encoding="utf-8"))
         idx["globals"]["content"] = content.name
         for extra in ("greens", "animals", "projects", "overview", "homes"):
             src_file = content.with_name(f"{extra}.json")
             if src_file.exists():
                 shutil.copy2(src_file, WEB_DATA / src_file.name)
                 idx["globals"][extra] = src_file.name
-        idx_path.write_text(
-            json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
-        )
     else:
         print("[pp] 15_content is not built: the web runs without curated places")
+    # what the simulation loads by district (pack/squares.py)
+    idx["squares"] = squares.publish(WEB_DATA)
+    text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    idx_path.write_text(text, encoding="utf-8")
+    size = sorted(idx["squares"]["bytes"].values())
+    print(f"[pp] {len(size)} squares: {sum(size) / 1e6:.2f} MB, the largest {size[-1] / 1e3:.0f} kB")
     files = [p for p in WEB_DATA.rglob("*") if p.is_file()]
     size = sum(p.stat().st_size for p in files)
     print(f"[pp] published area={args.area}: {len(files)} files, {size / 1e6:.1f} MB -> {WEB_DATA}")

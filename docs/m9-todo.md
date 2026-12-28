@@ -91,4 +91,12 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
   (490, 1509), (712, 1460), (-2126, -231), (1620, -728), (517, -195), (-1356, 1513). Each needs a look at what is really there: a passage, or a line drawn beside its street.
 - **Buses and trams cut houses** at about 40 places, because their line comes from the timetable's own shape: the embankment (-455 to -205, 1300), (-1234, 2114), (1214, -1300), (-1450 to -1590, 20).
 - **A turn that ends in a garden wall** at (-2099, -317): the lane swings out for the house and meets the wall opposite. To do with the next build of the map data:
-  `house_room.py` `corners` keeps the walls up to 1.6 m farther out (as far as a lane lies over); then the limit in `walls-pilot.test.ts` goes back from 10 to 1. Retaining walls 47 (were 40) and parapets 38 (were 35) are not yet looked at by the lanes that move over.
+  `house_room.py` `corners` keeps the walls up to 1.6 m farther out (as far as a lane lies over); then the limit in `walls-pilot.test.ts` goes back from 10 to 1. Retaining walls 47 (were 40) and parapets 38 here, 43 with the newer map data CI builds from (were 35; the test allows 45) are not yet looked at by the lanes that move over.
+
+## From making room for the city (round 2, 2026-12-28)
+
+- **The first visit was larger than written before:** 13.4 MB with the files the workers fetch, not 10.2 (only the page's own requests had been counted). Now 9.4 MB until the city is usable, 11.1 MB
+  half a minute later with the surroundings (`web/tests/e2e/tools/visit.mjs`, which counts where the files are given out).
+- **Growing holds the simulation up** for 130 to 240 ms, once per growth, on the simulation's own thread (the picture runs on). Most of it is taking over the changes.
+- **After a jump far away** the streets there come alive about 8 s later: the houses are there at once, cars and people not.
+- **Numbers over the whole city** (streets closed in a flood) count the part of the city the simulation holds.

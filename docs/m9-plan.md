@@ -626,10 +626,11 @@ Marks as above. Every part is pushed on its own when its tests are green. The ri
   - [x] People who walk in the air beside a bridge, behind its railing: 4,320 of 40,596 places on bridges had nothing under them, now 219 (`pack/peds_deck.py`, `bridge-walk.test.ts`).
   - [x] Cars that cut the corner of a building in a turn: lanes and turns know the room between the houses (`pack/house_room.py`, `house-room.ts`, `house-turns.ts`, `walls-pilot.test.ts`). Left: see `m9-todo.md`.
 - [ ] **2. Make room**
-  - [ ] Measure: step per view, start of the simulation, first visit, frame time on an idle PC.
-  - [ ] Network, flows, footways, flood depths, walls, kerbs, furniture and entrances in squares ("sectors"), loaded round the camera; the timetable without its repetitions; the rest small or on demand.
-  - [ ] The simulation holds a region round the camera and lets it grow without a visible change. Proof: a world that grew equals one built in one go, step by step.
-  - [ ] The game behaves as before on the present area (all tests), step and first visit not above today's.
+  - [x] Measured, 25 views on the UHD 630, before and after: see `m9-todo.md` for the first visit (13.4 -> 9.4 MB); frame time and step the same within 0.6 ms.
+  - [x] Network, flows, footways, flood closings, walls and kerbs in squares of 1 km (`pack/squares.py`, `web/src/sim/region/`), loaded round the camera; the timetable without its repetitions (1.8 MB -> 0.4 MB, still for the whole city: every line vehicle needs its whole way); the files of fires and floods only when one happens.
+  - [ ] Still one file for the area: landmarks (425 kB), furniture (258), homes (135), content (122), crossings (109), projects, entrances, staircases. They come in squares when a part of the ring brings the first visit over 10 MB (`visit.mjs`).
+  - [x] The simulation holds a region round the camera and lets it grow without a visible change: a second worker builds the larger city, only the differences are laid over the running one. Proof: `region-grow.test.ts`, a world that grew equals one built in one go, table for table. (`?region=all` holds everything from the start.)
+  - [x] The game behaves as before on the present area (all tests), step and first visit not above today's.
 - [ ] **3. The build:** areas by cadastral code, packing in parallel, jobs under 30 minutes, caches.
 - [ ] **4. Part A, east:** rest of Karlín, Žižkov and Vinohrady; Vršovice, Libeň. Facts, crucial sights, checks, look, publish.
 - [ ] **5. Part B, south:** rest of Smíchov and Nusle; Podolí, Radlice, Košíře; Dvorecký most, Pankrác with metro D, Nusle Bridge.

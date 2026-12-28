@@ -378,6 +378,11 @@ These are binary containers (format above) with `kind` 2 = network, 3 = transit,
 | 2, 5 | numbers of the streets (2) and walkways (5) | u32 edge[E] Δ1 · u32 node[N] Δ1 (their numbers in the whole area) · u8 degree[N] (street ends that meet there in the whole area) |
 | 6 | solids | u32 start[S+1] · i32 values (the rows of `solids.json` `lines`) |
 | 7 | kerbs | u32 start[W+1] · i32 values (`kerbs.json` `walls`) · i32 trees[2T] Δ2 (dm) |
+| 8 | water | u16 roadQ[E] · u16 roadQBar[E] · u16 walkQ[E'] · u16 walkQBar[E'] (`flood.bin` 3 and 4 for these streets); the flood's and the fire's own files are read once something happens |
+
+**`crossings.bin.gz`** (kind 5, `pack/squares.py`, cut by `pp publish`): the zebra crossings of the whole area alone, with the stubs that lengthen them, in the format of `peds.bin`: all that is needed to paint them.
+
+**`transit.bin.gz` as published** (version 2, `pack/thin.py`, rewritten by `pp publish`; `14_pack` writes version 1): sections as below, but 3 is u32 vertStart[S+1] Δ1 (counting every vertex) · i32 xz[2U] Δ2 · u16 y[U] Δ1 · u8 vflags[U] · u8 fill[U] · i32 no[K] Δ1. U different vertices, each once; the shapes run through `no`; `fill` even vertices lie between one and the next and are put back in by the web (within 3 cm).
 
 **`macro_flows.bin.gz`** (kind 4), from `11_demand_assignment` (OSM-derived, **ODbL**; demand is an **estimate** calibrated to published TSK 2025 counts). Hourly flow and speed per directed link, in the link order the web builds from `network.bin`: link `2e` = edge e `from → to`, link `2e + 1` = `to → from` (always present in the file; 0 flow and the limit as speed when the edge is one-way).
 

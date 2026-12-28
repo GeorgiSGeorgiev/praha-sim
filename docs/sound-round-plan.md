@@ -49,7 +49,7 @@ Seen in the code: one compressor for everything, no echo, no dulling with distan
 
 ## Order
 - [x] A. Rights: 66 of 71 files usable (main session: `inbox/sound-sources.md`); one without a page left out.
-- [x] B. Cutting script `pipeline/sounds/cut.py`, recipes `data/curated/recordings.yaml`, check `check.py`.
+- [x] B. Cutting script `pipeline/sounds/cut.py`, recipes `pipeline/sounds/recordings.yaml`, check `check.py`.
 - [x] C. The mix: `web/src/audio/{mix,graph,player,buffers}.ts`.
 - [x] D. Weather and water: `emit-nature.ts`, `emitters.ts`.
 - [x] E. Trams and traffic: `emit-traffic.ts`, `vehicles-synth.ts`.

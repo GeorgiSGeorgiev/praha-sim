@@ -1,6 +1,6 @@
 // Recorded sounds: files in public/audio, some in place of a computer-made sound, some that have no other. A file is
 // fetched when its sound is first needed; if it is missing or cannot be played, the computer-made one sounds, or
-// nothing. The list is written by pipeline/sounds/cut.py from data/curated/recordings.yaml: every entry names its
+// nothing. The list is written by pipeline/sounds/cut.py from pipeline/sounds/recordings.yaml: every entry names its
 // author, licence and page, and stands in ATTRIBUTION.md too (tests/unit/recordings.test.ts).
 import list from './recordings.json';
 

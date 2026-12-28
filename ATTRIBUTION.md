@@ -20,7 +20,7 @@ Required credits for the data, media and code used by Praha Sim. The same list a
 | _(none bundled yet)_ | | | |
 
 ### Recorded sounds
-Every clip is cut, filtered, levelled and looped or laid over itself (`pipeline/sounds/cut.py`, recipes in `data/curated/recordings.yaml`); the
+Every clip is cut, filtered, levelled and looped or laid over itself (`pipeline/sounds/cut.py`, recipes in `pipeline/sounds/recordings.yaml`); the
 originals are not in the repository. Licences checked on each page on 2026-12-27. CC0: https://creativecommons.org/publicdomain/zero/1.0/ ·
 Pixabay Content License: https://pixabay.com/service/license-summary/ (use in a larger work, no credit needed, given anyway; the clips must not be handed on as sounds by themselves).
 

@@ -1,4 +1,4 @@
-"""Cuts the recorded sounds of the game out of the originals, by the recipes in data/curated/recordings.yaml.
+"""Cuts the recorded sounds of the game out of the originals, by the recipes in recordings.yaml beside it.
 
     uv run --no-project --with numpy --with pyyaml python pipeline/sounds/cut.py --raw <folder>
         [--only weir,rain]
@@ -19,7 +19,7 @@ import numpy as np
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-RECIPES = ROOT / "data/curated/recordings.yaml"
+RECIPES = Path(__file__).with_name("recordings.yaml")
 AUDIO = ROOT / "web/public/audio"
 LIST = ROOT / "web/src/audio/recordings.json"
 NOTES = ROOT / "ATTRIBUTION.md"

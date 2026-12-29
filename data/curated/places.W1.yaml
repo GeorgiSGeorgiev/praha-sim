@@ -1,0 +1,109 @@
+# The ponds of Stromovka by name (user 2026-12-29); more about them in parks/stromovka.yaml.
+
+- id: pond-rudolfuv
+  type: tourism
+  subtype: pond
+  name: { cs: "Rudolfův rybník", en: "Rudolf Pond" }
+  location: { lat: 50.106838, lon: 14.421005, osm: "way/55966400" }
+  district: "Praha 7"
+  summary:
+    en: "The pond with the wooden pier. Its shore is mostly a wall faced with basalt, with a stone terrace on the north side. Area 8,285 m². Built in 1882."
+    cs: "Rybník s dřevěným molem. Břeh tvoří většinou zeď obložená čedičem, na severu je kamenná terasa. Plocha 8 285 m². Postaven 1882."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/55966400", title: "OpenStreetMap (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pond-sestacek
+  type: tourism
+  subtype: pond
+  name: { cs: "Šestáček", en: "Šestáček" }
+  location: { lat: 50.106321, lon: 14.419755, osm: "way/1112260784" }
+  district: "Praha 7"
+  summary:
+    en: "The smallest of the ponds in the middle of the park. Area 1,317 m². Built in 1882."
+    cs: "Nejmenší z rybníků uprostřed parku. Plocha 1 317 m². Postaven 1882."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1112260784", title: "OpenStreetMap (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pond-zeleny
+  type: tourism
+  subtype: pond
+  name: { cs: "Zelený rybník", en: "Green Pond" }
+  location: { lat: 50.105690, lon: 14.418871, osm: "relation/65329" }
+  district: "Praha 7"
+  summary:
+    en: "Stone paving where most people come to the water, wetland plants on the other shores. Area 5,130 m². Built in 1882."
+    cs: "Kamenná dlažba tam, kde k vodě chodí nejvíc lidí, jinde na březích mokřadní rostliny. Plocha 5 130 m². Postaven 1882."
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/65329", title: "OpenStreetMap (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pond-rozinek
+  type: tourism
+  subtype: pond
+  name: { cs: "Rozinek", en: "Rozinek" }
+  location: { lat: 50.105651, lon: 14.420004, osm: "way/55966399" }
+  district: "Praha 7"
+  summary:
+    en: "A small pond beside the Green Pond, also called Rozinka. Area 1,737 m². Built in 1882."
+    cs: "Malý rybník vedle Zeleného, říká se mu i Rozinka. Plocha 1 737 m². Postaven 1882."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/55966399", title: "OpenStreetMap (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pond-srpecek
+  type: tourism
+  subtype: pond
+  name: { cs: "Srpeček", en: "Srpeček" }
+  location: { lat: 50.106321, lon: 14.417708, osm: "relation/9204470" }
+  district: "Praha 7"
+  summary:
+    en: "The largest of the ponds, with heavy boulders along the busy paths, quiet shores left to wetland plants and two wooden piers. Area 9,207 m². Made when the park was restored after the flood, 2015-2018."
+    cs: "Největší z rybníků: podél rušných cest těžké balvany, na klidných březích mokřadní rostliny a dvě dřevěná mola. Plocha 9 207 m². Vznikl při obnově parku po povodni v letech 2015-2018."
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/9204470", title: "OpenStreetMap (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pond-slunecnice
+  type: tourism
+  subtype: pond
+  name: { cs: "Slunečnice", en: "Slunečnice" }
+  location: { lat: 50.106627, lon: 14.417109, osm: "relation/14873578" }
+  district: "Praha 7"
+  summary:
+    en: "Stone terraces on the south-west shore lead down to the water, where one can wade. Area 4,246 m². Made when the park was restored after the flood, 2015-2018."
+    cs: "Kamenné terasy na jihozápadním břehu vedou k vodě, kde se dá brodit. Plocha 4 246 m². Vznikl při obnově parku po povodni v letech 2015-2018."
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/14873578", title: "OpenStreetMap (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null

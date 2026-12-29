@@ -1,7 +1,7 @@
 """What else stands in the parks (user 2026-12-29): drinking fountains, boards, playgrounds and wooden piers
 on the ponds, all of the city, where OpenStreetMap has them. What a playground holds is drawn where it is
-mapped piece by piece; else it is our own, by the size of the ground (`own` = 1, an estimate). Rows: x, z, y, a,
-kind, long, own; `long` stretches a thing across its heading (the width of a pier)."""
+mapped piece by piece; else it is our own, by the size of the ground (`own` = 1, an estimate). Rows: x, z, y,
+a, kind, long, own; `long` stretches a thing across its heading (the width of a pier)."""
 
 from __future__ import annotations
 

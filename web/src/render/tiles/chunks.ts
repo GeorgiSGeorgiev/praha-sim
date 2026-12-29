@@ -5,29 +5,31 @@
 import * as THREE from 'three';
 
 export const CHUNKS = 3;
+/** A coarse tile is far off and has few triangles: there a draw call costs more than what it spares. */
+export const chunksOf = (lod: number): number => (lod < 2 ? CHUNKS : 1);
 
 /**
  * Geometries for the chunks of `g` (tile-local positions over a `size` m square): the same
  * attribute objects, a reordered copy of the index with triangles grouped by the cell of their
  * first vertex, and a draw range plus bounds per non-empty cell.
  */
-export function chunkGeometries(g: THREE.BufferGeometry, size: number): THREE.BufferGeometry[] {
+export function chunkGeometries(g: THREE.BufferGeometry, size: number, n = CHUNKS): THREE.BufferGeometry[] {
   const index = g.getIndex();
   const pos = g.getAttribute('position');
   if (!index || index.count < 3) return [];
   const src = index.array as Uint32Array;
   const tris = src.length / 3;
   const cell = new Uint8Array(tris);
-  const counts = new Uint32Array(CHUNKS * CHUNKS);
+  const counts = new Uint32Array(n * n);
   for (let t = 0; t < tris; t++) {
     const v = src[3 * t]!;
-    const cx = Math.min(CHUNKS - 1, Math.max(0, Math.floor((pos.getX(v) / size) * CHUNKS)));
-    const cz = Math.min(CHUNKS - 1, Math.max(0, Math.floor((pos.getZ(v) / size) * CHUNKS)));
-    const c = cz * CHUNKS + cx;
+    const cx = Math.min(n - 1, Math.max(0, Math.floor((pos.getX(v) / size) * n)));
+    const cz = Math.min(n - 1, Math.max(0, Math.floor((pos.getZ(v) / size) * n)));
+    const c = cz * n + cx;
     cell[t] = c;
     counts[c]!++;
   }
-  const start = new Uint32Array(CHUNKS * CHUNKS);
+  const start = new Uint32Array(n * n);
   for (let c = 1; c < start.length; c++) start[c] = start[c - 1]! + counts[c - 1]!;
   const fill = start.slice();
   const out = new Uint32Array(src.length);

@@ -3,7 +3,8 @@
 // ground is cut open (tiles/open-cuts.ts). People walk down them (sim/peds, spot kind metro).
 import * as THREE from 'three';
 import { merged } from '../fx/works-shapes';
-import { wallMaterial } from '../materials';
+import { WALL_BAND, wallMaterial } from '../materials';
+import { inSquares, showNear } from './squares';
 import { setCuts } from '../tiles/open-cuts';
 import {
   FACE_M,
@@ -43,6 +44,9 @@ const GLASS_EDGE_M = 60;
 export class Stops {
   readonly meshes: THREE.Mesh[] = [];
   private readonly signs: StopSigns;
+  private readonly low: THREE.Mesh[];
+  private readonly deep: THREE.Mesh[];
+  private readonly panes: THREE.Mesh[];
 
   constructor(f: StopsFile) {
     const m = new THREE.Matrix4();
@@ -102,26 +106,42 @@ export class Stops {
           edge: OPEN_EDGE_M,
         })),
     );
-    const add = (parts: THREE.BufferGeometry[], mat: THREE.Material, name: string): void => {
-      if (!parts.length) return mat.dispose();
-      const mesh = new THREE.Mesh(merged(parts), mat);
-      mesh.name = name;
-      mesh.matrixAutoUpdate = false;
-      mesh.receiveShadow = true;
-      this.meshes.push(mesh);
+    const add = (parts: THREE.BufferGeometry[], mat: THREE.Material, name: string): THREE.Mesh[] => {
+      if (!parts.length) {
+        mat.dispose();
+        return [];
+      }
+      const out: THREE.Mesh[] = [];
+      for (const g of inSquares(merged(parts))) {
+        const mesh = new THREE.Mesh(g, mat);
+        mesh.name = name;
+        mesh.matrixAutoUpdate = false;
+        mesh.receiveShadow = true;
+        out.push(mesh);
+      }
+      this.meshes.push(...out);
+      return out;
     };
     const wall = wallMaterial();
     wall.side = THREE.DoubleSide;
     for (const g of low) toSrgb(g);
-    add(low, wall, 'stops');
-    add(deep, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'metro-stairs');
-    add(glass, glassMaterial(), 'stop-glass');
+    this.low = add(low, wall, 'stops');
+    this.deep = add(
+      deep,
+      new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+      'metro-stairs',
+    );
+    this.panes = add(glass, glassMaterial(), 'stop-glass');
     this.signs = new StopSigns(places);
     this.meshes.push(this.signs.mesh);
   }
 
   update(camera: THREE.Vector3): void {
     this.signs.update(camera);
+    showNear(this.low, camera, WALL_BAND.value.y);
+    showNear(this.panes, camera, GLASS_FAR_M);
+    // (beyond, the ground is closed over them)
+    showNear(this.deep, camera, OPEN_FAR_M + OPEN_EDGE_M);
   }
 
   /** The names and lines one can read now (tools). */

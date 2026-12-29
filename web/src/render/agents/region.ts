@@ -39,6 +39,8 @@ export class RegionKeeper {
   private failed = 0;
   /** Steps of growth taken over, for tests and tools. */
   grown = 0;
+  /** The city can be used: before that no square is taken ahead (it would only keep the first picture waiting). */
+  usable = false;
 
   constructor(
     squares: NonNullable<DataIndex['squares']>,
@@ -100,6 +102,7 @@ export class RegionKeeper {
     if (this.missing(x, z, this.need).length) return this.grow(this.missing(x, z, this.need + AHEAD_M));
     this.restSince ||= now;
     const rest = now - this.restSince;
+    if (this.ahead && !this.usable) return;
     if (this.ahead && this.has.size < QUIET_SQUARES && this.has.size < this.all.length) {
       if (rest > QUIET_MS) this.grow(this.nearest(x, z, Math.min(QUIET_STEP, QUIET_SQUARES - this.has.size)));
     } else if (rest > IDLE_MS && this.helper) {

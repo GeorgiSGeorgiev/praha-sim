@@ -6,13 +6,14 @@ import { hasPilot, pilotBytes } from './pilot';
 
 /** What may be left (docs/m9-todo.md): bodies deeper than 0.5 m in a wall, by the kind of the wall. */
 const LEFT = {
-  // (with the east, 1.7 times the ground: 1138, 5, 47, 122, 146 on the data of the dev PC, 2026-12-29; CI builds from
+  // (with ring 1 on 76 km², 3.3 times the ground of the pilot: 1576, 11, 65, 119, 224, 2026-12-29;
+  // with the east alone, 1.7 times: 1138, 5, 47, 122, 146 on the data of the dev PC, 2026-12-29; CI builds from
   // newer map data, a few more. 82 of the parapets are one line's buses on the ramp of Most Barikádníků.)
-  house: 1190,
-  'garden wall': 8,
-  'retaining wall': 52,
+  house: 1650,
+  'garden wall': 14,
+  'retaining wall': 72,
   parapet: 135,
-  'wall under a road': 155,
+  'wall under a road': 240,
 } as const;
 
 describe.skipIf(!hasPilot)('nothing drives through a wall', () => {

@@ -4,7 +4,8 @@
 // (entrances.json). Low pieces use the walls' distance dissolve (materials.ts wallMaterial), so they
 // grow in with the garden walls; gates in tall walls stay solid like those walls (LOD 1 tiles too).
 import * as THREE from 'three';
-import { lineMaterial, wallMaterial } from '../materials';
+import { lineMaterial, WALL_BAND, wallMaterial } from '../materials';
+import { inSquares, showNear } from './squares';
 
 export interface GatesFile {
   version: number;
@@ -117,6 +118,7 @@ function door(b: Builder, r: number[]): void {
 
 export class StreetProps {
   readonly meshes: THREE.Mesh[] = [];
+  private readonly low: THREE.Mesh[];
 
   constructor(gates: GatesFile | null, entrances: EntrancesFile | null) {
     const tall = new Builder();
@@ -125,11 +127,13 @@ export class StreetProps {
     for (const r of entrances?.entrances ?? []) door(low, r);
     const add = (g: THREE.BufferGeometry | null, m: THREE.Material, name: string) => {
       if (!g) return;
-      const mesh = new THREE.Mesh(g, m);
-      mesh.name = name;
-      mesh.matrixAutoUpdate = false;
-      mesh.receiveShadow = true;
-      this.meshes.push(mesh);
+      for (const q of inSquares(g)) {
+        const mesh = new THREE.Mesh(q, m);
+        mesh.name = name;
+        mesh.matrixAutoUpdate = false;
+        mesh.receiveShadow = true;
+        this.meshes.push(mesh);
+      }
     };
     const solid = lineMaterial(false);
     solid.side = THREE.DoubleSide;
@@ -137,6 +141,11 @@ export class StreetProps {
     dissolve.side = THREE.DoubleSide;
     add(tall.build(), solid, 'gates');
     add(low.build(), dissolve, 'doors-and-low-gates');
+    this.low = this.meshes.filter((q) => q.material === dissolve);
+  }
+
+  update(eye: THREE.Vector3): void {
+    showNear(this.low, eye, WALL_BAND.value.y);
   }
 
   dispose(): void {

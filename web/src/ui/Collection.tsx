@@ -17,15 +17,24 @@ export function openPlace(app: AppHandle, r: ContentRecord): void {
   app.interaction.select({ id: -1, tx: 0, tz: 0, place: r.id });
 }
 
+const sorted = new WeakMap<Content, Map<string, ContentRecord[]>>();
+
+/** (The rail asks for the count whenever the clock moves: sorted once for each language.) */
 export function hiddenOf(content: Content, kind: FoundKind): ContentRecord[] {
   const l = lang.value;
-  return content.file.records
+  const of = sorted.get(content) ?? new Map<string, ContentRecord[]>();
+  sorted.set(content, of);
+  const known = of.get(`${kind} ${l}`);
+  if (known) return known;
+  const list = content.file.records
     .filter((r) => r.type === kind && r.inArea)
     .sort(
       (a, b) =>
         (a.district ?? '').localeCompare(b.district ?? '', 'cs') ||
         pick(a.name, l).localeCompare(pick(b.name, l), l),
     );
+  of.set(`${kind} ${l}`, list);
+  return list;
 }
 
 function Section({ app, content, kind }: Props & { kind: FoundKind }) {

@@ -1,5 +1,8 @@
 // Frame-time A/B by scene part: node tests/e2e/tools/frameprof.mjs [--only id,id] [--ms 4000]
 //   [--base http://localhost:4173/] [--query k=v] [--json out.json] [--parts a,b]
+//   parts may also be the name of an object (stops, road-crossings), a level of detail ("lod 2"),
+//   "all", or several at once ("lod 1+lod 2+props")
+//   --census: no times, but what is drawn (draw calls and triangles by part and LOD)
 // Needs a preview of the current build. Headed Edge (like `npm run perf` on Windows: headless rAF pacing
 // is irregular). At each perf viewpoint it measures the mean frame time and the main thread's time in the
 // app's frame loop ("cpu": from the frame's rAF timestamp to a rAF callback queued after the app's) with
@@ -81,7 +84,12 @@ await page.evaluate(() => {
           // inside a tile group but unnamed (terrain steps, portals, railings…): 'other'
           p = 'other';
         }
-        if (p === part && o.visible) {
+        if (
+          o.visible &&
+          part
+            .split('+')
+            .some((q) => q === 'all' || p === q || o.name === q || o.parent?.name.endsWith(` ${q}`))
+        ) {
           o.visible = false;
           hidden.push(o);
         }
@@ -90,6 +98,44 @@ await page.evaluate(() => {
       return hidden.length;
     },
     restore() {},
+    /** What is drawn, by part and object: [draw calls, thousand triangles] (frame's own culling). */
+    census() {
+      const n = {};
+      const undo = [];
+      const part = (o) => {
+        const q = partOf(o) ?? (agentObjs.has(o) ? 'agents' : o.parent === scene ? 'props' : 'other');
+        const lod = /lod (\d)/.exec(o.parent?.name ?? '')?.[1];
+        return q + (lod ? ` lod${lod}` : ` ${o.name || o.type}`);
+      };
+      scene.traverse((o) => {
+        if (!o.isMesh && !o.isPoints && !o.isLine) return;
+        const was = o.onAfterRender;
+        o.onAfterRender = function (r, sc, cam, g, m, group) {
+          was.call(this, r, sc, cam, g, m, group);
+          const all = (g.index ?? g.attributes.position).count;
+          const c = Math.min(all, g.drawRange.count) / 3;
+          const q = (n[part(o)] ??= [0, 0]);
+          q[0]++;
+          q[1] +=
+            (c * (o.isInstancedMesh ? o.count : (g.instanceCount ?? 1) < 1e9 ? (g.instanceCount ?? 1) : 1)) /
+            1000;
+        };
+        undo.push(() => (o.onAfterRender = was));
+      });
+      return new Promise((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            undo.forEach((f) => f());
+            done(
+              Object.entries(n)
+                .sort((a, b) => b[1][1] - a[1][1])
+                .slice(0, 60)
+                .map(([k, [d, t]]) => `${k}: ${d} draws ${t.toFixed(0)}k`),
+            );
+          }),
+        ),
+      );
+    },
     props,
   };
 });
@@ -132,6 +178,10 @@ const goTo = async (v) => {
 const rows = [];
 for (const v of vps) {
   await goTo(v);
+  if (process.argv.includes('--census')) {
+    console.log(v.id, await page.evaluate(() => window.__prof.census()));
+    continue;
+  }
   const row = { id: v.id, base: await measure() };
   for (const part of PARTS) {
     const n = await page.evaluate((p) => window.__prof.hide(p), part);
@@ -142,6 +192,10 @@ for (const v of vps) {
   row.base2 = await measure();
   rows.push(row);
   console.log(JSON.stringify(row));
+}
+if (process.argv.includes('--census')) {
+  await browser.close();
+  process.exit(0);
 }
 // the worker's share: stop the sim, hide agents
 await page.evaluate(() => window.__praha.app.agents.sim.worker.terminate());

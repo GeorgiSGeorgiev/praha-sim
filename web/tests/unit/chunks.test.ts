@@ -1,7 +1,7 @@
 // Building chunks (render/tiles/chunks.ts): same triangles, shared buffers, bounds per cell.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { CHUNKS, chunkGeometries } from '../../src/render/tiles/chunks';
+import { CHUNKS, chunkGeometries, chunksOf } from '../../src/render/tiles/chunks';
 
 describe('building chunks', () => {
   it('splits the index by cell without losing or duplicating a triangle', () => {
@@ -28,6 +28,8 @@ describe('building chunks', () => {
       for (let k = c.drawRange.start; k < c.drawRange.start + c.drawRange.count; k++) seen.push(a[k]!);
       expect(c.boundingSphere!.radius).toBeLessThan(500);
     }
+    expect(chunkGeometries(g, 1000, chunksOf(2)).length).toBe(1); // (a coarse tile: one draw call)
+    expect(chunksOf(1)).toBe(CHUNKS);
     expect(seen.sort((a, b) => a - b)).toEqual([...idx].sort((a, b) => a - b));
   });
 });

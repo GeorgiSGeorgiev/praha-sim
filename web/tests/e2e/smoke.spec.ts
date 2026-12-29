@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('loads the pilot data without console errors and switches language', async ({ page }) => {
   // (CI's software renderer: 2.0 to 4.5 min over two weeks, over 5 on a slow machine)
-  test.setTimeout(600_000);
+  test.setTimeout(1_000_000);
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -16,14 +16,17 @@ test('loads the pilot data without console errors and switches language', async 
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
     timeout: 480_000,
   });
-  const stats = await page.evaluate(() =>
-    (
-      window as unknown as {
-        __praha: { stats(): { calls: number; tiles: { loaded: number; tiles: number } } };
-      }
-    ).__praha.stats(),
-  );
-  expect(stats.tiles.loaded).toBe(stats.tiles.tiles);
+  // ... and the far ones out of sight after it (tile-manager.ts `later`): all of them come
+  const left = (): Promise<number> =>
+    page.evaluate(() => {
+      const { loaded, tiles } = (
+        window as unknown as {
+          __praha: { stats(): { tiles: { loaded: number; tiles: number } } };
+        }
+      ).__praha.stats().tiles;
+      return tiles - loaded;
+    });
+  await expect.poll(left, { timeout: 420_000 }).toBe(0);
   // draw calls of a steady frame: the median of 15 frames (a frame that also refreshes the shadow map
   // draws the scene twice, ~560 calls; one read on such a frame failed CI now and then)
   const calls = await page.evaluate(async () => {

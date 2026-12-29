@@ -74,6 +74,8 @@ interface Was {
 }
 
 export const isTram = (k: number): boolean => k in BELL;
+/** The first car of a metro train: heard only where the line runs above ground, inside Nusle Bridge. */
+const isMetro = (k: number): boolean => k === KIND.metroA || k === KIND.metroB || k === KIND.metroC;
 const isHeavy = (k: number): boolean =>
   (k >= KIND.truck && k <= KIND.trolleybus) || (k >= KIND.truck35 && k <= KIND.tow && k !== KIND.police) || k === KIND.washer; // prettier-ignore
 const isSignal = (k: number): boolean =>
@@ -118,14 +120,20 @@ export class Traffic {
       const heavy = isHeavy(k);
       const rescue = k === KIND.fireEngine || k === KIND.ladder || k === KIND.ambulance;
       const police = k === KIND.police;
-      if (!(train || tram || heavy || rescue || police || isCar(k))) continue;
+      const metro = isMetro(k);
+      if (!(train || metro || tram || heavy || rescue || police || isCar(k))) continue;
       const m = this.move(id, x, z, h, dt, w.rain);
-      if (m.v > 1.5) moving++;
+      if (m.v > 1.5 && !metro) moving++;
       if (d > REACH_M) continue;
       const y = heightOf(w, s);
       const { v } = m;
       const go = Math.min(1, v / 9);
       const own = 0.94 + 0.12 * m.own;
+      // a dull rumble from within the bridge (computed from the sound of trains; an estimate)
+      if (metro) {
+        out.add(`v${id}`, 'train', x, y, z, 0.32 * go, 12, 0.55 * own);
+        continue;
+      }
       if (tram || train) {
         if (w.ride !== id)
           out.add(`v${id}`, train ? 'train' : 'tram', x, y + 1, z, (tram ? 0.03 + 0.4 * go : 0.05 + 0.65 * go ** 0.8) * (0.9 + 0.2 * m.own), 9, (0.8 + 0.35 * go) * own); // prettier-ignore

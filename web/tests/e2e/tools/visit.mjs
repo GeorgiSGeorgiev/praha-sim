@@ -54,25 +54,39 @@ const browser = await chromium.launch({
   args: ['--enable-gpu', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+// (the moment itself: what is fetched right after it does not count)
+await page.addInitScript(() => {
+  new MutationObserver(
+    () => document.documentElement.dataset.ready && (window.__readyAt ??= Date.now()),
+  ).observe(document, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-ready'],
+  });
+});
 const t0 = Date.now();
 await page.goto(`${base}?tier=medium&weather=clear${query ? `&${query}` : ''}`);
 await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
-const ready = Date.now();
+await page.waitForFunction(() => window.__readyAt, null, { timeout: 5_000 });
+const ready = await page.evaluate(() => window.__readyAt);
 await page.waitForTimeout(after * 1000);
 await browser.close();
 server.close();
 
-const kind = (p) => p.replace(/^\//, '').replace(/^data\/(tiles|squares|attrs)\/.*/, 'data/$1/…');
-const by = new Map();
-for (const [p, n] of got) {
+const kind = (p) => p.replace(/^\//, '').replace(/^data\/(tiles|squares|attrs|near)\/.*/, 'data/$1/…');
+const by = new Map(); // kind → bytes, files, bytes until it was ready
+for (const [p, n, t] of got) {
   const k = kind(p);
-  const e = by.get(k) ?? [0, 0];
-  by.set(k, [e[0] + n, e[1] + 1]);
+  const e = by.get(k) ?? [0, 0, 0];
+  by.set(k, [e[0] + n, e[1] + 1, e[2] + (t <= ready ? n : 0)]);
 }
 const mb = (list) => list.reduce((a, g) => a + g[1], 0) / 1e6;
-for (const [k, [n, c]] of [...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25))
-  console.log(`${(n / 1000).toFixed(0).padStart(7)} kB ${String(c).padStart(4)}  ${k}`);
+console.log(' in all        files  until it was ready');
+for (const [k, [n, c, r]] of [...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25))
+  console.log(
+    `${(n / 1000).toFixed(0).padStart(7)} kB ${String(c).padStart(4)} ${(r / 1000).toFixed(0).padStart(7)} kB  ${k}`,
+  );
 const first = mb(got.filter((g) => g[2] <= ready));
 console.log(`ready after ${((ready - t0) / 1000).toFixed(1)} s with ${first.toFixed(2)} MB`);
 console.log(`${after} s later: ${mb(got).toFixed(2)} MB in ${got.length} files (limit ${LIMIT_MB} MB)`);
-if (mb(got) > LIMIT_MB) process.exitCode = 1;
+if (first > LIMIT_MB) process.exitCode = 1;

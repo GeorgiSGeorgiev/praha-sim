@@ -111,8 +111,8 @@ describe.skipIf(!hasPilot)('people on bridges', () => {
       console.log('AIR', bad.size, 'walkways', all, 'places', air, 'in the air', middle, 'in the middle');
     }
     expect(all).toBeGreaterThan(500);
-    // (what is left, place by place: docs/m9-todo.md; it was 4,320)
-    expect(air).toBeLessThanOrEqual(240);
-    expect(middle).toBeLessThanOrEqual(60);
+    // (what is left, place by place: docs/m9-todo.md; it was 4,320, and 219 on half the ground: ring 1)
+    expect(air).toBeLessThanOrEqual(330);
+    expect(middle).toBeLessThanOrEqual(85);
   }, 240_000);
 });

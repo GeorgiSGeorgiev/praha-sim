@@ -90,8 +90,8 @@ export class CrossingsLayer {
     else this.cells.set(k, [seg.length / 4 - 1]);
   }
 
-  update(): void {
-    this.marks.update();
+  update(eye: THREE.Vector3): void {
+    this.marks.update(eye);
   }
 
   dispose(): void {

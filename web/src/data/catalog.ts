@@ -37,6 +37,8 @@ export interface DataIndex {
     garages?: string;
     stops?: string;
     furniture?: string;
+    /** Where one can sit, of the furniture: all the simulation needs (pack/near.py). */
+    seats?: string;
     staircases?: string;
     cycling?: string;
     streetLife?: string;
@@ -58,6 +60,8 @@ export interface DataIndex {
   };
   /** What the simulation loads by district (sim/region/): the size of a square (m), its file, and which there are. */
   squares?: { size: number; path: string; bytes: Record<string, number> };
+  /** The small things of the streets by square, for the first picture (pack/near.py). */
+  near?: { size: number; path: string; squares: number[] };
   attribution: string[];
   content: string;
 }

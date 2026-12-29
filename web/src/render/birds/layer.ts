@@ -24,6 +24,9 @@ const RETRY_S = 1;
 /** The ground lies this far under the level of the river where there is water. */
 const WET_M = 0.25;
 
+/** The river's level is known at a point every so many metres of a boat's way. */
+const RIVER_M = 25;
+
 export class BirdsLayer {
   readonly flocks = FLOCKS.map((f, i) => new Flock(f, 101 + i));
   /** How far the birds on the ground have stepped aside for people. */
@@ -66,8 +69,22 @@ export class BirdsLayer {
   /** The river's level comes with the boats' ways. */
   setRiver(d: BoatsFile): void {
     const p: number[] = [];
+    // (a point every RIVER_M: how far apart a way's own points lie depends on the way)
     for (const r of d.routes)
-      for (let i = 0; i < r.y.length; i += 4) p.push(r.p[2 * i]!, r.y[i]!, r.p[2 * i + 1]!);
+      for (let i = 0, gone = RIVER_M; i < r.y.length; i++) {
+        const [x, z, y] = [r.p[2 * i]!, r.p[2 * i + 1]!, r.y[i]!];
+        const j = Math.max(0, i - 1);
+        const [ax, az, ay] = [r.p[2 * j]!, r.p[2 * j + 1]!, r.y[j]!];
+        const long = Math.hypot(x - ax, z - az);
+        gone += long;
+        if (gone < RIVER_M) continue;
+        for (let k = Math.floor(long / RIVER_M); k > 0; k--) {
+          const t = 1 - (k * RIVER_M) / long;
+          p.push(ax + (x - ax) * t, ay + (y - ay) * t, az + (z - az) * t);
+        }
+        p.push(x, y, z);
+        gone = 0;
+      }
     for (const w of d.weirs) for (let i = 0; i < w.p.length; i += 2) p.push(w.p[i]!, w.y, w.p[i + 1]!);
     this.river = new Float32Array(p);
     this.weirs = d.weirs;
@@ -82,7 +99,7 @@ export class BirdsLayer {
   levelAt(x: number, z: number): number {
     const p = this.river;
     if (!p) return NaN;
-    let best = 90 * 90;
+    let best = 140 * 140; // (the bank of the widest river from the way in its middle)
     let y = NaN;
     for (let i = 0; i < p.length; i += 3) {
       const d = (p[i]! - x) ** 2 + (p[i + 2]! - z) ** 2;

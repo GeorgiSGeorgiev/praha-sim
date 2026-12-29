@@ -16,7 +16,7 @@ import { GROUND_CODE } from '../weather-look';
 const VINE_CLASS = 32; // OSM landuse=vineyard (pack/ground.py)
 import { FACADE_BYTES, type TileLines } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
-import { chunkGeometries } from './chunks';
+import { chunkGeometries, chunksOf } from './chunks';
 import { groundMaterial } from './ground-look';
 import { KitView } from './kit-view';
 import { NearTrees } from './near-trees';
@@ -261,7 +261,7 @@ export class TileView {
       this.buildings = mesh;
       let fadeMat: THREE.Material | null = null;
       const makeFade = () => (fadeMat ??= addFade(buildingMaterial(this.records), this.uFade, 'bld'));
-      for (const cg of chunkGeometries(g, TILE)) {
+      for (const cg of chunkGeometries(g, TILE, chunksOf(p.lod))) {
         const chunk = new THREE.Mesh(cg, bm);
         this.fadeable.push([chunk, bm, makeFade]);
         chunk.castShadow = false;
@@ -280,6 +280,9 @@ export class TileView {
         this.group.add(this.kits.mesh);
       }
     }
+    // nothing in a tile moves: its matrices are worked out once, not walked through in every frame
+    this.group.updateMatrixWorld(true);
+    this.group.updateMatrixWorld = () => {};
   }
 
   /**

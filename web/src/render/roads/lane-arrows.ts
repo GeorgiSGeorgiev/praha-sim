@@ -26,8 +26,8 @@ export class LaneArrows {
     return this.marks.count;
   }
 
-  update(): void {
-    this.marks.update();
+  update(eye: THREE.Vector3): void {
+    this.marks.update(eye);
     if (this.done || this.asked || this.frame++ % ASK_EVERY !== 0) return;
     this.asked = true;
     void this.ask()

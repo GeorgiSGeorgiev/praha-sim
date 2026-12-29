@@ -102,7 +102,7 @@ export class Agents {
         streetLife: abs(g.streetLife),
         fairs: abs(g.fairs),
         solids: abs(g.solids),
-        furniture: abs(g.furniture),
+        furniture: abs(g.seats ?? g.furniture),
         staircases: abs(g.staircases),
         kerbs: abs(g.kerbs),
       },

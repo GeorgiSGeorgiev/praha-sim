@@ -13,16 +13,31 @@ export class CityProps {
   private stairs: StairLayer | null = null;
   private gone = false;
 
-  constructor(scene: THREE.Scene, load: Load) {
+  /** `near`: the furniture round the camera, for the first picture; `later`: the city can be used now. */
+  constructor(
+    private readonly scene: THREE.Scene,
+    load: Load,
+    near: Promise<FurnitureFile | null>,
+    later: Promise<void>,
+  ) {
     void load<StopsFile>('stops').then((f) => {
       if (f && !this.gone) scene.add(...(this.stops = new Stops(f)).meshes);
     });
-    void load<FurnitureFile>('furniture').then((f) => {
-      if (f && !this.gone) scene.add((this.furniture = new Furniture(f)).group);
+    void near.then(async (f) => {
+      if (f) this.furnish(f);
+      if (f) await later;
+      const all = await load<FurnitureFile>('furniture');
+      if (all) this.furnish(all);
     });
     void load<StairsFile>('staircases').then((f) => {
       if (f && !this.gone) scene.add((this.stairs = new StairLayer(f)).group);
     });
+  }
+
+  private furnish(f: FurnitureFile): void {
+    if (this.gone) return;
+    this.furniture?.dispose();
+    this.scene.add((this.furniture = new Furniture(f)).group);
   }
 
   /** What one stands on at (x, z) where the ground is at y: the tread of a staircase over it. */

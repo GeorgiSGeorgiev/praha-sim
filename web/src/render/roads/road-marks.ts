@@ -4,6 +4,7 @@
 // surface, a tram track's rails (user 2026-12-22: "the zebras are not always on top of the road, almost
 // every zebra": they were flat quads at the height of their middle, 1 cm under a tram track's bed).
 import * as THREE from 'three';
+import { showNear, SQUARE_M } from '../props/squares';
 import type { TileManager } from '../tiles/tile-manager';
 import { TRAM_LIFT, TRAM_RAIL_TOP } from '../surface';
 
@@ -17,6 +18,9 @@ const DECK_LIFT_M = LIFT_M - 0.25;
 /** Marks draped per frame while they wait for their tile. */
 const LOOKUPS = 60;
 const STATIONS = 4;
+/** Between these heights over the sea lies every street (m): bounds of marks not yet draped. */
+const LOW_M = 150;
+const HIGH_M = 420;
 
 /** One mark: a–b on the ground, deck heights (NaN: drape on the terrain), width, and what it shows. */
 export interface Mark {
@@ -116,12 +120,15 @@ void main() {
 }`;
 
 export class RoadMarks {
-  private mesh: THREE.InstancedMesh | null = null;
+  /** One mesh for every square of the city: what is out of the picture is not drawn (props/squares.ts). */
+  private meshes: THREE.InstancedMesh[] = [];
+  private squareOf = new Uint16Array(0);
   private yl = new Float32Array(0);
   private yr = new Float32Array(0);
   private marks: readonly Mark[] = [];
   private pending: number[] = [];
   private cursor = 0;
+  private readonly changed = new Set<number>();
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -135,6 +142,9 @@ export class RoadMarks {
 
   set(marks: readonly Mark[]): void {
     this.dispose();
+    const key = (m: Mark): number =>
+      (Math.floor(m.ax / SQUARE_M) + 512) * 1024 + Math.floor(m.az / SQUARE_M) + 512;
+    marks = [...marks].sort((a, b) => key(a) - key(b));
     this.marks = marks;
     const n = marks.length;
     if (!n) return;
@@ -156,10 +166,6 @@ export class RoadMarks {
           this.yl[STATIONS * i + s] = this.yr[STATIONS * i + s] =
             m.ya + ((m.yb - m.ya) * s) / (STATIONS - 1) + DECK_LIFT_M;
     });
-    geo.setAttribute('aSeg', new THREE.InstancedBufferAttribute(seg, 4));
-    geo.setAttribute('aWK', new THREE.InstancedBufferAttribute(wk, 4));
-    geo.setAttribute('aYl', new THREE.InstancedBufferAttribute(this.yl, 4));
-    geo.setAttribute('aYr', new THREE.InstancedBufferAttribute(this.yr, 4));
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -175,18 +181,38 @@ export class RoadMarks {
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -8,
     });
-    const mesh = new THREE.InstancedMesh(geo, mat, n);
-    mesh.name = this.name;
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 1;
-    this.mesh = mesh;
-    this.scene.add(mesh);
+    this.squareOf = new Uint16Array(n);
+    for (let i = 0, j = 0; i < n; i = j) {
+      const box = new THREE.Box3();
+      for (; j < n && key(marks[j]!) === key(marks[i]!); j++) {
+        const m = marks[j]!;
+        this.squareOf[j] = this.meshes.length;
+        // (their heights come later: from the river to the highest hill)
+        box.expandByPoint(new THREE.Vector3(m.ax, LOW_M, m.az));
+        box.expandByPoint(new THREE.Vector3(m.bx, HIGH_M, m.bz));
+      }
+      const g = geo.clone();
+      const own = (a: Float32Array): THREE.InstancedBufferAttribute =>
+        new THREE.InstancedBufferAttribute(a.subarray(4 * i, 4 * j), 4);
+      g.setAttribute('aSeg', own(seg));
+      g.setAttribute('aWK', own(wk));
+      g.setAttribute('aYl', own(this.yl));
+      g.setAttribute('aYr', own(this.yr));
+      const mesh = new THREE.InstancedMesh(g, mat, j - i);
+      mesh.name = this.name;
+      mesh.boundingSphere = box.expandByScalar(5).getBoundingSphere(new THREE.Sphere());
+      mesh.renderOrder = 1;
+      this.meshes.push(mesh);
+      this.scene.add(mesh);
+    }
+    geo.dispose();
   }
 
   /** Drapes some marks a frame whose tile has come in. */
-  update(): void {
-    if (!this.mesh || !this.pending.length) return;
-    let changed = false;
+  update(eye: THREE.Vector3): void {
+    showNear(this.meshes, eye, FAR_M);
+    if (!this.pending.length) return;
+    this.changed.clear();
     const P = this.pending;
     // a rotating cursor, so no mark waits behind unloaded ones for long
     for (let tries = 0; tries < LOOKUPS && P.length; tries++) {
@@ -198,11 +224,13 @@ export class RoadMarks {
       }
       P[this.cursor] = P[P.length - 1]!;
       P.pop();
-      changed = true;
+      this.changed.add(this.squareOf[i]!);
     }
-    if (!changed) return;
-    this.mesh.geometry.getAttribute('aYl').needsUpdate = true;
-    this.mesh.geometry.getAttribute('aYr').needsUpdate = true;
+    for (const q of this.changed) {
+      const g = this.meshes[q]!.geometry;
+      g.getAttribute('aYl').needsUpdate = true;
+      g.getAttribute('aYr').needsUpdate = true;
+    }
   }
 
   private drape(i: number): boolean {
@@ -225,10 +253,13 @@ export class RoadMarks {
   }
 
   dispose(): void {
-    if (!this.mesh) return;
-    this.scene.remove(this.mesh);
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
-    this.mesh = null;
+    for (const mesh of this.meshes) {
+      this.scene.remove(mesh);
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+      mesh.dispose();
+    }
+    this.meshes = [];
+    this.pending = [];
   }
 }

@@ -67,6 +67,7 @@ import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
 import { CityProps } from './props/city-props';
+import { nearThings } from './props/near-first';
 import type { StopsFile } from './props/stops';
 import { updateCuts } from './tiles/open-cuts';
 import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-props';
@@ -294,6 +295,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let frameSmooth = 16;
   let lastSunUpdate = -Infinity;
   let ready = false;
+  let nowReady: () => void = () => {};
+  const usable = new Promise<void>((done) => (nowReady = done));
   const frameCbs: (() => void)[] = [];
   const interaction = createInteraction(canvas, tiles, rig.camera, palette);
   const g = index.globals as Record<string, string | undefined>;
@@ -390,14 +393,21 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     garages = new GarageRamps(f.ramps);
     scene.add(garages.mesh);
   });
-  const cityProps = new CityProps(scene, optional); // stops, benches, bins, lamps, staircases
-  void Promise.all([optional<GatesFile>('wallGates'), optional<EntrancesFile>('entrances')]).then(
-    ([g, e]) => {
-      if (disposed || (!g && !e)) return;
-      props = new StreetProps(g, e);
-      for (const m of props.meshes) scene.add(m);
-    },
-  );
+  const near = nearThings(catalog.base, index.near, eye.x, eye.z);
+  // stops, benches, bins, lamps, staircases
+  const cityProps = new CityProps(scene, optional, near.then((n) => n?.furniture ?? null), usable); // prettier-ignore
+  const doors = (g: GatesFile | null, e: EntrancesFile | null): void => {
+    if (disposed || (!g && !e)) return;
+    for (const m of props?.meshes ?? []) scene.remove(m);
+    props?.dispose();
+    props = new StreetProps(g, e);
+    for (const m of props.meshes) scene.add(m);
+  };
+  void Promise.all([optional<GatesFile>('wallGates'), near]).then(async ([g, n]) => {
+    if (n) doors(g, n.entrances);
+    if (n) await usable;
+    doors(g, await optional<EntrancesFile>('entrances'));
+  });
   tiles.onShadowsChanged = () => env.invalidateShadows();
   const fireLayer = new FireLayer(scene, tiles);
   const ladderLayer = new LadderLayer(scene, tiles, agents.sim, (id) => agents.ladderLevel(id));
@@ -596,13 +606,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     soundWorld.hear(rig.camera, weather.now, river, dt, clock.time, clock.speed, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     street.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
-    crossings.update();
+    crossings.update(rig.camera.position);
+    props?.update(rig.camera.position);
     siteLayer?.update(dt, pace);
     landmarks?.update(rig.camera, canvas.height);
     greens.update(rig.camera, month === 12 || month < 3);
     uTreeEye.value.copy(rig.camera.position);
     harvest.update(dt, pace, time, fairsLayer.fairs, rig.camera.position, flyover.look !== null);
-    laneArrows.update();
+    laneArrows.update(rig.camera.position);
     parkedBikes.update(rig.camera, month, dt);
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
@@ -634,6 +645,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     flyover.drawn();
     if (!ready && tiles.idle) {
       ready = true;
+      nowReady();
+      if (agents.sim.region) agents.sim.region.usable = true;
       tiles.refine();
       document.documentElement.dataset.ready = '1';
     }

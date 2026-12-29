@@ -63,6 +63,13 @@ describe('no sound without its source', () => {
       high.forEach((e, i) => expect(e.heard).toBeCloseTo(low[i]!.heard, 3));
     }
   });
+  it('the metro rumbles inside Nusle Bridge, not from its tunnels', () => {
+    const [m, ...more] = hear(world([[KIND.metroC, 20, 0]]), 14);
+    expect(m).toMatchObject({ sound: 'train' });
+    expect(m!.rate).toBeLessThan(0.65); // (duller than a train in the open)
+    expect(more).toHaveLength(0);
+    expect(hear(world([[KIND.metroC, 20, 0, FLAG_UNDERGROUND]]), 14)).toHaveLength(0);
+  });
   it('traffic lights and dark heads make no sound', () => {
     expect(hear(world([[KIND.sigCarRed, 5, 0], [KIND.sigPedGreen, 5, 3], [KIND.sigLeftRed, 4, 0]]), 0)).toHaveLength(0); // prettier-ignore
   });

@@ -13,7 +13,11 @@ import { TileView, type GroundPalette } from './tile-view';
 
 /** Until the city can be used, tiles come in LOD 1 only this near (m); the rest is refined after. */
 const START_LOD1_M = 1500;
+/** … and those farther than this that are out of the picture come after it. */
+const START_FAR_M = 4000;
 const UPDATE_MS = 250;
+/** What stands in a tile reaches at most this far out of its box (m). */
+const OVER_M = 40;
 const FADE_MS = 700;
 
 interface Slot {
@@ -27,6 +31,8 @@ interface Slot {
   loading: number | null; // LOD being loaded
   want: number;
   dist: number;
+  /** Out of the first picture: comes after it. */
+  later: boolean;
 }
 
 export interface TileStats {
@@ -59,6 +65,8 @@ export class TileManager {
   onShadowsChanged: () => void = () => {};
   onError: (err: Error) => void = (e) => console.error(e);
   limits: [number, number];
+  /** The first picture is still being made (until `refine`). */
+  private first = true;
 
   constructor(
     private readonly catalog: Catalog,
@@ -89,14 +97,16 @@ export class TileManager {
         entry: e,
         box,
         bounds: new THREE.Box3(
-          new THREE.Vector3(box.minX, box.minY, box.minZ),
-          new THREE.Vector3(box.maxX, box.maxY, box.maxZ),
+          // (crowns, decks and roofs reach over the edge a little)
+          new THREE.Vector3(box.minX - OVER_M, box.minY - OVER_M, box.minZ - OVER_M),
+          new THREE.Vector3(box.maxX + OVER_M, box.maxY + OVER_M, box.maxZ + OVER_M),
         ),
         view: null,
         prev: null,
         fadeStart: 0,
         loading: null,
         want: 2,
+        later: false,
         dist: Infinity,
       });
     }
@@ -104,6 +114,7 @@ export class TileManager {
 
   /** The first picture stands: from now on to the full distance. */
   refine(): void {
+    this.first = false;
     this.limits = [this.limits[0], this.lod1Distance];
   }
 
@@ -125,6 +136,10 @@ export class TileManager {
     for (const s of this.slots.values()) {
       s.view?.kits?.cull(this.frustum, s.view.base);
       s.prev?.kits?.cull(this.frustum, s.prev.base);
+      // a tile out of the picture is skipped as a whole, not piece by piece (unless its shadow is seen)
+      const seen = this.frustum.intersectsBox(s.bounds);
+      if (s.view) s.view.group.visible = seen || s.view.isCasting;
+      if (s.prev) s.prev.group.visible = seen || s.prev.isCasting;
     }
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
@@ -152,6 +167,8 @@ export class TileManager {
       if (s.view && s.view.lod === s.want) continue;
       // empty tiles first, then visible ones, nearest first
       const visible = this.frustum.intersectsBox(s.bounds);
+      s.later = this.first && !visible && !s.view && s.dist > START_FAR_M;
+      if (s.later) continue;
       queue.push({ slot: s, score: (s.view ? 1e7 : 0) + (visible ? 0 : 1e6) + s.dist });
     }
     this.nearTrees(p); // tiles whose full models were just switched on
@@ -215,10 +232,12 @@ export class TileManager {
     }
   }
 
-  /** True once every tile shows the LOD it wants and nothing is loading. */
+  /** True once every tile shows the LOD it wants and nothing is loading (at first: but for those out of sight). */
   get idle(): boolean {
-    for (const s of this.slots.values())
+    for (const s of this.slots.values()) {
+      if (s.later && this.first) continue;
       if (s.loading !== null || !s.view || s.view.lod !== s.want || s.prev) return false;
+    }
     return true;
   }
 

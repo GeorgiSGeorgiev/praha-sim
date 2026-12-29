@@ -1,0 +1,146 @@
+# Pavilions of Prague Zoo: which house it is in OpenStreetMap, who lives inside, one checked fact. Only the outside
+# is modelled; interiors are not invented. `species` = the best known inhabitants (data/curated/zoo_species.yaml).
+
+- id: pav-sloni
+  name: { cs: "Pavilon slonů", en: "Elephant House" }
+  osm: w276717460
+  species: [slon-indicky]
+  fact: { cs: "Od osmi do deseti ráno ošetřovatelé pavilon čistí.", en: "Keepers clean the house between eight and ten in the morning." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/2257-udoli-slonu", title: "Zoo Praha: Pavilon slonů", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-dja
+  name: { cs: "Rezervace Dja", en: "Dja Reserve" }
+  osm: w931445010
+  species: [gorila-nizinna, guereza, stetkoun, kockodan-brazzuv]
+  fact: { cs: "Větší pavilon zoo dosud nepostavila.", en: "The zoo has never built a larger house." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/9076-novy-pavilon-goril", title: "Zoo Praha: Rezervace Dja", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-afrika
+  name: { cs: "Africký dům", en: "African House" }
+  osm: w30000858
+  species: [zirafa-nubijska, hrabac-kapsky, dikdik-kirkuv]
+  fact: { cs: "Půdorys tvoří tři do sebe zasazené elipsy, plocha je 973 m².", en: "Its plan is three interlocking ellipses covering 973 m²." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/2363-africky-dum", title: "Zoo Praha: Africký dům", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-hrosi
+  name: { cs: "Pavilon hrochů", en: "Hippo House" }
+  osm: w276720964
+  species: [hroch-obojzivelny]
+  fact: { cs: "Vnitřní a venkovní bazén mají dohromady 325 m² vody.", en: "The indoor and outdoor pools together hold 325 m² of water surface." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/2256-pavilon-hrochu", title: "Zoo Praha: Pavilon hrochů", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-zblizka
+  name: { cs: "Afrika zblízka", en: "Africa Up Close" }
+  osm: w30000161
+  species: [fenek, medojed, mangusta-lisci, daman-stepni]
+  fact: { cs: "Dům z roku 1956 byl v letech 2003 a 2004 od základu přestavěn.", en: "The house of 1956 was completely rebuilt in 2003 and 2004." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/1443-afrika-zblizka", title: "Zoo Praha: Afrika zblízka", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-dzungle
+  name: { cs: "Indonéská džungle", en: "Indonesian Jungle" }
+  osm: w43285112
+  species: [orangutan-sumatersky, makak-vepri, varan-komodsky, luskoun-kratkoocasy]
+  fact: { cs: "Skleník má 1 900 m² a objem 16 000 m³.", en: "The glasshouse covers 1,900 m² and holds 16,000 m³ of air." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/5828-indoneska-dzungle", title: "Zoo Praha: Indonéská džungle", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-rakos
+  name: { cs: "Rákosův pavilon", en: "Rákos Pavilion" }
+  osm: w362708287
+  species: [ara-learuv, ara-hyacintovy, kakadu-palmovy]
+  fact: { cs: "Skoro polovina zdejších ptáků jsou papoušci, i vzácný ara Learův.", en: "Almost half of its birds are parrots, the rare Lear's macaw among them." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/11966-rakosu-pavilon-vzacni-papousci", title: "Zoo Praha: Rákosův pavilon", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-tucnaci
+  name: { cs: "Pavilon tučňáků", en: "Penguin House" }
+  osm: w128160117
+  species: [tucnak-humboldtuv]
+  fact: { cs: "Pavilon má 234 m²; po povodni roku 2002 znovu otevřel v květnu 2004.", en: "The house covers 234 m²; after the 2002 flood it reopened in May 2004." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/1450-pavilon-tucnaku", title: "Zoo Praha: Pavilon tučňáků", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-terarium
+  name: { cs: "Terárium", en: "Terrarium" }
+  osm: w581604501
+  species: [mravenecnik-velky, tapir-jihoamericky]
+  fact: { cs: "Budova o ploše 1 960 m² sloužila dříve velkým savcům.", en: "The building of 1,960 m² used to house the large mammals." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/5814-terarium", title: "Zoo Praha: Terárium", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-cambal
+  name: { cs: "Čambal", en: "Chambal" }
+  osm: w30000861
+  species: [gavial-indicky, zelva-bahenni]
+  fact: { cs: "Písek pláží tu infrazářiče vyhřívají až na 50 °C.", en: "Infrared heaters warm the sand of its beaches to as much as 50 °C." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/1477-cambal-pavilon-gavialu", title: "Zoo Praha: Čambal", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-secuan
+  name: { cs: "Sečuán", en: "Sichuan" }
+  osm: w43285115
+  species: [sojkovec-dvoubarvy]
+  fact: { cs: "V pavilonu poletují ptáci z podhůří Himálaje.", en: "Birds from the foothills of the Himalayas fly about inside." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/1441-secuan-pavilon-ptaku-z-podhuri-himalaje", title: "Zoo Praha: Sečuán", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-velemlok
+  name: { cs: "Velemlokárium", en: "Giant Salamander House" }
+  osm: w287935401
+  species: [velemlok-cinsky]
+  fact: { cs: "Pavilon velemloků má 186 m².", en: "The salamander house covers 186 m²." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/5056-velemlokarium", title: "Zoo Praha: Velemlokárium", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-zelvy
+  name: { cs: "Pavilon velkých želv", en: "Pavilion of Big Tortoises" }
+  osm: w30000150
+  species: [zelva-obrovska, zelva-sloni, varan-salvadoriuv]
+  fact: { cs: "Pavilon má 422 m² a želvy v něm tráví zimu.", en: "The house covers 422 m²; the tortoises spend the winter inside." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/5813-pavilon-velkych-zelv", title: "Zoo Praha: Pavilon velkých želv", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-selmy
+  name: { cs: "Pavilon šelem a plazů", en: "Feline and Reptile Pavilion" }
+  osm: w30000630
+  species: [lev-indicky, tygr-malajsky, tygr-sumatersky, kocka-rybarska]
+  fact: { cs: "Pavilon o ploše 2 275 m² otevřel roku 1991.", en: "The house of 2,275 m² opened in 1991." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/1454-pavilon-selem-a-plazu", title: "Zoo Praha: Pavilon šelem a plazů", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-mefou
+  name: { cs: "Centrum Méfou", en: "Méfou Centre" }
+  osm: w30000629
+  species: [gorila-nizinna]
+  fact: { cs: "Pavilon má čtvercový půdorys a pultovou střechu z polykarbonátu.", en: "The house has a square plan and a sloping polycarbonate roof." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/pavilony/2364-centrum-mefou-richard-a-synove-stary-pavilon-goril", title: "Zoo Praha: Centrum Méfou", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+
+- id: pav-darwin
+  name: { cs: "Darwinův kráter", en: "Darwin Crater" }
+  osm: w836739800
+  species: [vombat-obecny, dabel-medvedovity]
+  fact: { cs: "Stavba začala 18. dubna 2018.", en: "Building began on 18 April 2018." }
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/expozicni-celky/12391-darwinuv-krater", title: "Zoo Praha: Darwinův kráter", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high

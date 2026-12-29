@@ -1,0 +1,69 @@
+# Prague Zoo: opening hours, chairlift, entrances and the talks at feeding time. Read by
+# pipeline/prague_pipeline/zoo (stage 15_content -> zoo.json). Checked 2026-12-29.
+
+- id: zoo-hours
+  name: { cs: "Otevírací doba Zoo Praha", en: "Prague Zoo opening hours" }
+  kind: hours
+  open: "09:00"
+  close_by_month: { 1: "16:00", 2: "16:00", 3: "17:00", 4: "18:00", 5: "18:00", 6: "19:00", 7: "19:00", 8: "19:00", 9: "18:00", 10: "17:00", 11: "16:00", 12: "16:00" }
+  notes: "Every day of the year. July and August: grounds may be used until 21:00. October closes 16:00 after the clock change. 24 December: until 14:00."
+  sources:
+    - { url: "https://www.zoopraha.cz/navsteva/oteviraci-doba", title: "Zoo Praha: opening hours 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: zoo-chairlift
+  name: { cs: "Lanovka v Zoo Praha", en: "Prague Zoo chairlift" }
+  kind: chairlift
+  osm: "way/29293516"
+  wikidata: "Q12032736"
+  ends: [[50.116420, 14.405659], [50.117378, 14.405691]]
+  length_m: 105.9
+  rise_m: 50.1
+  chairs: 60
+  capacity_per_hour: 720
+  season_2026: "2026-03-20 to 2027-01-03, closed on some days"
+  hours: "9:30-16:00; to 18:00 in April, May and 9-30 September; to 19:00 June-August"
+  fare_czk: 40
+  sources:
+    - { url: "https://www.zoopraha.cz/navsteva/sluzby-navstevnikum/16-lanova-draha", title: "Zoo Praha: chairlift", accessed: 2026-12-29 }
+    - { url: "http://www.dpp.cz/en/chairlift-at-the-zoo", title: "DPP: chairlift technical data", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/29293516", title: "OpenStreetMap: Lanová dráha v Zoo", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  note: "Which end is the lower station is not stated here; end points are OSM nodes 322121465 and 322121468."
+
+- id: zoo-entrances
+  name: { cs: "Vchody Zoo Praha", en: "Prague Zoo entrances" }
+  kind: entrances
+  points:
+    - { name: "hlavní vchod", lat: 50.11682, lon: 14.41087, osm: "node/3446252504" }
+    - { name: "jižní vchod", lat: 50.11502, lon: 14.40825, osm: "node/504702355" }
+    - { name: "severní vchod", lat: 50.11878, lon: 14.40896, osm: "node/297623470" }
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-feeding
+  name: { cs: "Komentovaná krmení a setkání", en: "Feeding times and keeper talks" }
+  kind: feeding
+  season: "2026-10-03 to 2027-03-28"
+  days: weekend
+  minutes: 20
+  talks:
+    - { enclosure: hrabaci, at: "10:30" }
+    - { enclosure: tucnaci, at: "11:00" }
+    - { enclosure: zirafy, at: "11:00" }
+    - { enclosure: medvedi, at: "11:30", fair_weather: true }
+    - { enclosure: gobi, at: "12:30", fair_weather: true }
+    - { enclosure: sloni-zapad, at: "13:00", fair_weather: true }
+    - { enclosure: zelvy, at: "13:00" }
+    - { enclosure: vombati, at: "14:00" }
+    - { enclosure: gorily-dja, at: "15:00" }
+  estimate: [minutes]
+  notes: "The programme also names talks inside the houses (Salvadori's monitors, reptiles, pangolins, gharials); only those at outdoor enclosures are played."
+  sources:
+    - { url: "https://www.zoopraha.cz/navsteva/program/komentovana-krmeni-cviceni", title: "Zoo Praha: feeding programme", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high

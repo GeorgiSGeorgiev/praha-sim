@@ -1,0 +1,1995 @@
+# Animals of Prague Zoo that the game shows or names: Czech, English and Latin names, the drawn size (length of
+# head and body, height at the shoulder or of the standing bird; m, a middle value of the range on the zoo's own
+# species page) and whether they stay indoors in the cold months (an estimate from where the species lives).
+# `lives_in` (af as eu na ca sa au oc) and `weight_kg` (range of adults) are from the same page.
+# `form` is the body the web draws (web/src/render/zoo/species.ts). Checked 2026-12-29.
+
+- id: slon-indicky
+  name: { cs: "Slon indický", en: "Asian elephant" }
+  latin: "Elephas maximus"
+  form: elephant
+  length_m: 5.8
+  height_m: 2.7
+  lives_in: [as]
+  weight_kg: [3000, 5000]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=276-slon-indicky", title: "Zoo Praha: Slon indický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: gorila-nizinna
+  name: { cs: "Gorila nížinná", en: "western lowland gorilla" }
+  latin: "Gorilla gorilla gorilla"
+  form: gorilla
+  length_m: 1.3
+  height_m: 1.6
+  lives_in: [af]
+  weight_kg: [70, 275]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=120-gorila-nizinna", title: "Zoo Praha: Gorila nížinná", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zirafa-nubijska
+  name: { cs: "Žirafa núbijská", en: "Nubian giraffe" }
+  latin: "Giraffa camelopardalis camelopardalis"
+  form: giraffe
+  length_m: 4.0
+  height_m: 5.0
+  lives_in: [af]
+  weight_kg: [450, 1500]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=323-zirafa-severni-nubijska", title: "Zoo Praha: Žirafa núbijská", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: hroch-obojzivelny
+  name: { cs: "Hroch obojživelný", en: "hippopotamus" }
+  latin: "Hippopotamus amphibius"
+  form: hippo
+  length_m: 3.5
+  height_m: 1.5
+  lives_in: [af]
+  weight_kg: [1000, 3000]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=131-hroch-obojzivelny", title: "Zoo Praha: Hroch obojživelný", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: medved-ledni
+  name: { cs: "Medvěd lední", en: "polar bear" }
+  latin: "Ursus maritimus"
+  form: bear
+  length_m: 2.2
+  height_m: 1.3
+  lives_in: [na, as, eu]
+  weight_kg: [150, 800]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=221-medved-ledni", title: "Zoo Praha: Medvěd lední", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kun-prevalskeho
+  name: { cs: "Kůň Převalského", en: "Przewalski's horse" }
+  latin: "Equus przewalskii"
+  form: horse
+  length_m: 2.2
+  height_m: 1.3
+  lives_in: [as]
+  weight_kg: [200, 350]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=192-kun-prevalskeho", title: "Zoo Praha: Kůň Převalského", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lachtan-jihoafricky
+  name: { cs: "Lachtan jihoafrický", en: "Cape fur seal" }
+  latin: "Arctocephalus pusillus pusillus"
+  form: sealion
+  length_m: 1.9
+  height_m: 0.8
+  lives_in: [af]
+  weight_kg: [50, 365]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=195-lachtan-jihoafricky", title: "Zoo Praha: Lachtan jihoafrický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: orangutan-sumatersky
+  name: { cs: "Orangutan sumaterský", en: "Sumatran orangutan" }
+  latin: "Pongo abelii"
+  form: orangutan
+  length_m: 1.3
+  height_m: 1.3
+  lives_in: [as]
+  weight_kg: [30, 90]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=229-orangutan-sumatersky", title: "Zoo Praha: Orangutan sumaterský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: gavial-indicky
+  name: { cs: "Gaviál indický", en: "gharial" }
+  latin: "Gavialis gangeticus"
+  form: gharial
+  length_m: 3.6
+  height_m: 0.35
+  lives_in: [as]
+  weight_kg: [150, 800]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=116-gavial-indicky", title: "Zoo Praha: Gaviál indický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tucnak-humboldtuv
+  name: { cs: "Tučňák Humboldtův", en: "Humboldt penguin" }
+  latin: "Spheniscus humboldti"
+  form: penguin
+  length_m: 0.66
+  height_m: 0.6
+  lives_in: [sa]
+  weight_kg: [3.5, 6]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=306-tucnak-humboldtuv", title: "Zoo Praha: Tučňák Humboldtův", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kachyne-parnikova
+  name: { cs: "Kachyně parníková", en: "Fuegian steamer duck" }
+  latin: "Tachyeres pteneres"
+  form: duck
+  length_m: 0.75
+  height_m: 0.45
+  lives_in: [sa]
+  weight_kg: [3.5, 7]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=849-kachyne-parnikova", title: "Zoo Praha: Kachyně parníková", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: plamenak-kubansky
+  name: { cs: "Plameňák kubánský", en: "American flamingo" }
+  latin: "Phoenicopterus ruber ruber"
+  form: flamingo
+  length_m: 1.2
+  height_m: 1.3
+  lives_in: [sa]
+  weight_kg: [2.2, 2.8]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=256-plamenak-kubansky", title: "Zoo Praha: Plameňák kubánský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: plamenak-chilsky
+  name: { cs: "Plameňák chilský", en: "Chilean flamingo" }
+  latin: "Phoenicopterus chilensis"
+  form: flamingo
+  length_m: 1.1
+  height_m: 1.2
+  lives_in: [sa]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=255-plamenak-chilsky", title: "Zoo Praha: Plameňák chilský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: plamenak-ruzovy
+  name: { cs: "Plameňák růžový", en: "greater flamingo" }
+  latin: "Phoenicopterus roseus"
+  form: flamingo
+  length_m: 1.3
+  height_m: 1.35
+  lives_in: [af, as, eu]
+  weight_kg: [2, 4]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=258-plamenak-ruzovy", title: "Zoo Praha: Plameňák růžový", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lev-indicky
+  name: { cs: "Lev indický", en: "Asiatic lion" }
+  latin: "Panthera leo persica"
+  form: lion
+  length_m: 1.9
+  height_m: 1.05
+  weight_kg: [120, 250]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=1-lev-indicky", title: "Zoo Praha: Lev indický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tygr-malajsky
+  name: { cs: "Tygr malajský", en: "Malayan tiger" }
+  latin: "Panthera tigris jacksoni"
+  form: tiger
+  length_m: 1.8
+  height_m: 0.85
+  lives_in: [as]
+  weight_kg: [24, 121]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=15-tygr-malajsky", title: "Zoo Praha: Tygr malajský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tygr-sumatersky
+  name: { cs: "Tygr sumaterský", en: "Sumatran tiger" }
+  latin: "Panthera tigris sumatrae"
+  form: tiger
+  length_m: 1.6
+  height_m: 0.8
+  lives_in: [as]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=14-tygr-sumatersky", title: "Zoo Praha: Tygr sumaterský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tygr-ussurijsky
+  name: { cs: "Tygr ussurijský", en: "Amur tiger" }
+  latin: "Panthera tigris altaica"
+  form: tiger
+  length_m: 2.0
+  height_m: 1.0
+  lives_in: [as]
+  weight_kg: [250, 350]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=643-tygr-ussurijsky", title: "Zoo Praha: Tygr ussurijský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: levhart-mandzusky
+  name: { cs: "Levhart mandžuský", en: "Amur leopard" }
+  latin: "Panthera pardus orientalis"
+  form: leopard
+  length_m: 1.4
+  height_m: 0.7
+  lives_in: [as]
+  weight_kg: [35, 55]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=698-levhart-mandzusky", title: "Zoo Praha: Levhart mandžuský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: gepard
+  name: { cs: "Gepard", en: "cheetah" }
+  latin: "Acinonyx jubatus"
+  form: cheetah
+  length_m: 1.3
+  height_m: 0.8
+  lives_in: [af, as]
+  weight_kg: [35, 72]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=118-gepard", title: "Zoo Praha: Gepard", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zebra-grevyho
+  name: { cs: "Zebra Grévyho", en: "Grévy's zebra" }
+  latin: "Equus grevyi"
+  form: horse
+  length_m: 2.6
+  height_m: 1.5
+  lives_in: [af]
+  weight_kg: [350, 450]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=313-zebra-grevyho", title: "Zoo Praha: Zebra Grévyho", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pstros-dvouprsty
+  name: { cs: "Pštros dvouprstý", en: "common ostrich" }
+  latin: "Struthio camelus"
+  form: ratite
+  length_m: 1.8
+  height_m: 2.3
+  lives_in: [af]
+  weight_kg: [90, 160]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=265-pstros-dvouprsty", title: "Zoo Praha: Pštros dvouprstý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: primorozec-beisa
+  name: { cs: "Přímorožec beisa", en: "beisa oryx" }
+  latin: "Oryx (gazella) beisa"
+  form: antelope
+  length_m: 1.6
+  height_m: 1.15
+  lives_in: [af]
+  weight_kg: [115, 210]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=262-primorozec-beisa", title: "Zoo Praha: Přímorožec beisa", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: antilopa-vrana
+  name: { cs: "Antilopa vraná", en: "sable antelope" }
+  latin: "Hippotragus niger"
+  form: antelope
+  length_m: 2.1
+  height_m: 1.3
+  lives_in: [af]
+  weight_kg: [150, 270]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=19-antilopa-vrana", title: "Zoo Praha: Antilopa vraná", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: buvolec-belocely
+  name: { cs: "Buvolec běločelý", en: "blesbok" }
+  latin: "Damaliscus pygargus phillipsi"
+  form: antelope
+  length_m: 1.45
+  height_m: 1.0
+  lives_in: [af]
+  weight_kg: [65, 80]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=89-buvolec-belocely", title: "Zoo Praha: Buvolec běločelý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: antilopa-losi
+  name: { cs: "Antilopa losí", en: "eland" }
+  latin: "Tragelaphus oryx"
+  form: antelope
+  length_m: 2.6
+  height_m: 1.6
+  lives_in: [af]
+  weight_kg: [300, 950]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=18-antilopa-losi", title: "Zoo Praha: Antilopa losí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: voduska-cervena
+  name: { cs: "Voduška červená", en: "red lechwe" }
+  latin: "Kobus leche"
+  form: antelope
+  length_m: 1.6
+  height_m: 0.95
+  lives_in: [af]
+  weight_kg: [60, 130]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=468-voduska-cervena", title: "Zoo Praha: Voduška červená", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: voduska-abok
+  name: { cs: "Voduška abok", en: "Nile lechwe" }
+  latin: "Kobus megaceros"
+  form: antelope
+  length_m: 1.5
+  height_m: 1.0
+  lives_in: [af]
+  weight_kg: [60, 120]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=469-voduska-abok", title: "Zoo Praha: Voduška abok", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: gazela-dama-tmava
+  name: { cs: "Gazela dama tmavá", en: "mhorr gazelle" }
+  latin: "Nanger dama mhorr"
+  form: antelope
+  length_m: 1.5
+  height_m: 1.1
+  lives_in: [af]
+  weight_kg: [40, 75]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=832-gazela-dama-tmava", title: "Zoo Praha: Gazela dama tmavá", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: bongo-horsky
+  name: { cs: "Bongo horský", en: "mountain bongo" }
+  latin: "Tragelaphus eurycerus isaaci"
+  form: antelope
+  length_m: 1.9
+  height_m: 1.2
+  lives_in: [af]
+  weight_kg: [210, 405]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=83-bongo-horsky", title: "Zoo Praha: Bongo horský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sitatunga-zapadoafricka
+  name: { cs: "Sitatunga západoafrická", en: "western sitatunga" }
+  latin: "Tragelaphus spekii gratus"
+  form: antelope
+  length_m: 1.4
+  height_m: 1.0
+  lives_in: [af]
+  weight_kg: [40, 130]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=272-sitatunga-zapadoafricka", title: "Zoo Praha: Sitatunga západoafrická", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: adax
+  name: { cs: "Adax", en: "addax" }
+  latin: "Addax nasomaculatus"
+  form: antelope
+  length_m: 1.5
+  height_m: 1.05
+  lives_in: [af]
+  weight_kg: [60, 125]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=3-adax", title: "Zoo Praha: Adax", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dikdik-kirkuv
+  name: { cs: "Dikdik Kirkův", en: "Kirk's dik-dik" }
+  latin: "Madoqua kirkii"
+  form: antelope
+  length_m: 0.62
+  height_m: 0.38
+  lives_in: [af]
+  weight_kg: [3.8, 7.2]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=592-dikdik-kirkuv", title: "Zoo Praha: Dikdik Kirkův", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: anoa-nizinny
+  name: { cs: "Anoa nížinný", en: "lowland anoa" }
+  latin: "Bubalus depressicornis"
+  form: bovine
+  length_m: 1.7
+  height_m: 0.86
+  lives_in: [as]
+  weight_kg: [150, 350]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=8-anoa-nizinny", title: "Zoo Praha: Anoa nížinný", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: bizon
+  name: { cs: "Bizon", en: "American bison" }
+  latin: "Bison bison"
+  form: bison
+  length_m: 2.9
+  height_m: 1.7
+  lives_in: [na]
+  weight_kg: [350, 900]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=65-bizon", title: "Zoo Praha: Bizon", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zubr-evropsky
+  name: { cs: "Zubr evropský", en: "European bison" }
+  latin: "Bison bonasus"
+  form: bison
+  length_m: 2.8
+  height_m: 1.7
+  lives_in: [eu]
+  weight_kg: [350, 1350]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=317-zubr", title: "Zoo Praha: Zubr evropský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: takin-indicky
+  name: { cs: "Takin indický", en: "Mishmi takin" }
+  latin: "Budorcas taxicolor taxicolor"
+  form: takin
+  length_m: 1.8
+  height_m: 1.1
+  lives_in: [as]
+  weight_kg: [150, 400]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=295-takin-indicky", title: "Zoo Praha: Takin indický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: velbloud-dvouhrby
+  name: { cs: "Velbloud dvouhrbý domácí", en: "domestic Bactrian camel" }
+  latin: "Camelus bactrianus"
+  form: camel
+  length_m: 2.8
+  height_m: 1.9
+  lives_in: [as]
+  weight_kg: [600, 1000]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=447-velbloud-dvouhrby", title: "Zoo Praha: Velbloud dvouhrbý domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: jelen-barmsky
+  name: { cs: "Jelen barmský", en: "thamin (Eld's deer)" }
+  latin: "Panolia eldii thamin"
+  form: deer
+  length_m: 1.4
+  height_m: 1.15
+  lives_in: [as]
+  weight_kg: [95, 150]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=685-jelen-barmsky", title: "Zoo Praha: Jelen barmský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sambar-ostrovni
+  name: { cs: "Sambar ostrovní", en: "Javan rusa" }
+  latin: "Rusa timorensis"
+  form: deer
+  length_m: 1.35
+  height_m: 1.0
+  lives_in: [as]
+  weight_kg: [50, 135]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=625-sambar-ostrovni", title: "Zoo Praha: Sambar ostrovní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kiang-vychodni
+  name: { cs: "Kiang", en: "kiang" }
+  latin: "Equus kiang"
+  form: horse
+  length_m: 2.1
+  height_m: 1.4
+  lives_in: [as]
+  weight_kg: [250, 400]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=166-kiang-vychodni", title: "Zoo Praha: Kiang", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kulan
+  name: { cs: "Kulan", en: "Turkmenian kulan" }
+  latin: "Equus hemionus kulan"
+  form: horse
+  length_m: 2.0
+  height_m: 1.2
+  lives_in: [as]
+  weight_kg: [200, 260]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=871-kulan", title: "Zoo Praha: Kulan", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: los
+  name: { cs: "Los evropský", en: "European moose" }
+  latin: "Alces alces"
+  form: moose
+  length_m: 2.7
+  height_m: 1.9
+  lives_in: [na, as, eu]
+  weight_kg: [200, 825]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=209-los", title: "Zoo Praha: Los evropský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sob
+  name: { cs: "Sob karelský", en: "Finnish forest reindeer" }
+  latin: "Rangifer tarandus fennicus"
+  form: deer
+  length_m: 1.8
+  height_m: 1.1
+  lives_in: [eu]
+  weight_kg: [90, 250]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=278-sob", title: "Zoo Praha: Sob karelský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: vlk-eurasijsky
+  name: { cs: "Vlk eurasijský", en: "Eurasian wolf" }
+  latin: "Canis lupus lupus"
+  form: dog
+  length_m: 1.25
+  height_m: 0.75
+  lives_in: [as, eu]
+  weight_kg: [28, 59]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=451-vlk-eurasijsky", title: "Zoo Praha: Vlk eurasijský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: hyena-cabrakova
+  name: { cs: "Hyena čabraková", en: "brown hyena" }
+  latin: "Parahyaena brunnea"
+  form: hyena
+  length_m: 1.2
+  height_m: 0.78
+  lives_in: [af]
+  weight_kg: [37, 48]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=139-hyena-cabrakova", title: "Zoo Praha: Hyena čabraková", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: vlk-hrivnaty
+  name: { cs: "Vlk hřivnatý", en: "maned wolf" }
+  latin: "Chrysocyon brachyurus"
+  form: dog
+  length_m: 1.0
+  height_m: 0.85
+  lives_in: [sa]
+  weight_kg: [20, 25.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=471-vlk-hrivnaty", title: "Zoo Praha: Vlk hřivnatý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: nosal-belohuby
+  name: { cs: "Nosál bělohubý", en: "white-nosed coati" }
+  latin: "Nasua narica"
+  form: coati
+  length_m: 0.5
+  height_m: 0.28
+  lives_in: [na, sa]
+  weight_kg: [3, 7.7]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=593-nosal-belohuby", title: "Zoo Praha: Nosál bělohubý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lama-guanako
+  name: { cs: "Lama guanako", en: "guanaco" }
+  latin: "Lama guanicoe"
+  form: llama
+  length_m: 1.7
+  height_m: 1.1
+  lives_in: [sa]
+  weight_kg: [60, 120]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=121-guanako", title: "Zoo Praha: Lama guanako", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kasuar-prilbovy
+  name: { cs: "Kasuár přílbový", en: "southern cassowary" }
+  latin: "Casuarius casuarius"
+  form: ratite
+  length_m: 1.4
+  height_m: 1.6
+  lives_in: [as, au]
+  weight_kg: [25, 58]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=164-kasuar-prilbovy", title: "Zoo Praha: Kasuár přílbový", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: emu-hnedy
+  name: { cs: "Emu hnědý", en: "emu" }
+  latin: "Dromaius novaehollandiae"
+  form: ratite
+  length_m: 1.5
+  height_m: 1.7
+  lives_in: [au]
+  weight_kg: [30, 45]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=113-emu-hnedy", title: "Zoo Praha: Emu hnědý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: klokan-rudy
+  name: { cs: "Klokan rudý", en: "red kangaroo" }
+  latin: "Osphranter rufus"
+  form: kangaroo
+  length_m: 1.2
+  height_m: 1.4
+  lives_in: [au]
+  weight_kg: [20, 85]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=172-klokan-rudy", title: "Zoo Praha: Klokan rudý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: klokan-horsky-vychodni
+  name: { cs: "Klokan horský východní", en: "eastern wallaroo" }
+  latin: "Osphranter robustus robustus"
+  form: kangaroo
+  length_m: 0.95
+  height_m: 1.1
+  lives_in: [au]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=170-klokan-horsky-vychodni", title: "Zoo Praha: Klokan horský východní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: klokan-obrovsky
+  name: { cs: "Klokan obrovský", en: "eastern grey kangaroo" }
+  latin: "Macropus giganteus"
+  form: kangaroo
+  length_m: 1.1
+  height_m: 1.3
+  lives_in: [au]
+  weight_kg: [25, 40]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=780-klokan-obrovsky", title: "Zoo Praha: Klokan obrovský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: klokan-rudokrky
+  name: { cs: "Klokan rudokrký tasmanský", en: "Bennett's wallaby" }
+  latin: "Notamacropus rufogriseus rufogriseus"
+  form: kangaroo
+  length_m: 0.8
+  height_m: 0.9
+  lives_in: [au]
+  weight_kg: [12, 27]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=169-klokan-rudokrky", title: "Zoo Praha: Klokan rudokrký tasmanský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: vombat-obecny
+  name: { cs: "Vombat obecný", en: "common wombat" }
+  latin: "Vombatus ursinus"
+  form: wombat
+  length_m: 0.95
+  height_m: 0.36
+  lives_in: [au]
+  weight_kg: [15, 35]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=822-vombat-obecny", title: "Zoo Praha: Vombat obecný", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dabel-medvedovity
+  name: { cs: "Ďábel medvědovitý", en: "Tasmanian devil" }
+  latin: "Sarcophilus harrisii"
+  form: devil
+  length_m: 0.6
+  height_m: 0.28
+  lives_in: [au]
+  weight_kg: [6, 11]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=778-dabel-medvedovity", title: "Zoo Praha: Ďábel medvědovitý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: vydra-severoamericka
+  name: { cs: "Vydra severoamerická", en: "North American river otter" }
+  latin: "Lontra canadensis"
+  form: otter
+  length_m: 0.7
+  height_m: 0.28
+  lives_in: [na]
+  weight_kg: [5, 14.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=465-vydra-severoamericka", title: "Zoo Praha: Vydra severoamerická", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pes-pralesni
+  name: { cs: "Pes pralesní", en: "bush dog" }
+  latin: "Speothos venaticus"
+  form: dog
+  length_m: 0.65
+  height_m: 0.3
+  lives_in: [sa]
+  weight_kg: [5, 7]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=249-pes-pralesni", title: "Zoo Praha: Pes pralesní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tayra
+  name: { cs: "Tayra", en: "tayra" }
+  latin: "Eira barbara"
+  form: otter
+  length_m: 0.62
+  height_m: 0.3
+  lives_in: [sa]
+  weight_kg: [4, 5]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=897-tayra", title: "Zoo Praha: Tayra", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: surikata
+  name: { cs: "Surikata", en: "meerkat" }
+  latin: "Suricata suricatta"
+  form: meerkat
+  length_m: 0.3
+  height_m: 0.29
+  lives_in: [af]
+  weight_kg: [0.6, 1]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=287-surikata", title: "Zoo Praha: Surikata", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: hrabac-kapsky
+  name: { cs: "Hrabáč kapský", en: "aardvark" }
+  latin: "Orycteropus afer"
+  form: aardvark
+  length_m: 1.3
+  height_m: 0.62
+  lives_in: [af]
+  weight_kg: [40, 100]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=130-hrabac", title: "Zoo Praha: Hrabáč kapský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: daman-stepni
+  name: { cs: "Daman stepní", en: "yellow-spotted hyrax" }
+  latin: "Heterohyrax brucei"
+  form: rodent
+  length_m: 0.42
+  height_m: 0.24
+  lives_in: [af]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=666-daman-stepni", title: "Zoo Praha: Daman stepní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: medojed
+  name: { cs: "Medojed", en: "honey badger" }
+  latin: "Mellivora capensis"
+  form: badger
+  length_m: 0.7
+  height_m: 0.28
+  lives_in: [af, as]
+  weight_kg: [7, 13]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=407-medojed", title: "Zoo Praha: Medojed", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pes-usaty
+  name: { cs: "Pes ušatý", en: "bat-eared fox" }
+  latin: "Otocyon megalotis"
+  form: dog
+  length_m: 0.56
+  height_m: 0.36
+  lives_in: [af]
+  weight_kg: [3, 5.5]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=250-pes-usaty", title: "Zoo Praha: Pes ušatý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: fenek
+  name: { cs: "Fenek", en: "fennec fox" }
+  latin: "Vulpes zerda"
+  form: dog
+  length_m: 0.38
+  height_m: 0.2
+  lives_in: [af]
+  weight_kg: [1, 1.5]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=114-fenek", title: "Zoo Praha: Fenek", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: mangusta-lisci
+  name: { cs: "Mangusta liščí", en: "yellow mongoose" }
+  latin: "Cynictis penicillata"
+  form: mongoose
+  length_m: 0.33
+  height_m: 0.17
+  lives_in: [af]
+  weight_kg: [0.5, 0.8]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=216-mangusta-lisci", title: "Zoo Praha: Mangusta liščí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dikobraz-jihoafricky
+  name: { cs: "Dikobraz jihoafrický", en: "Cape porcupine" }
+  latin: "Hystrix africaeaustralis"
+  form: porcupine
+  length_m: 0.75
+  height_m: 0.3
+  lives_in: [af]
+  weight_kg: [13, 27]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=105-dikobraz-jihoafricky", title: "Zoo Praha: Dikobraz jihoafrický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: veverka-kapska
+  name: { cs: "Veverka kapská", en: "Cape ground squirrel" }
+  latin: "Xerus inauris"
+  form: rodent
+  length_m: 0.25
+  height_m: 0.12
+  lives_in: [af]
+  weight_kg: [0.42, 0.65]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=449-veverka-kapska", title: "Zoo Praha: Veverka kapská", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: urzon-kanadsky
+  name: { cs: "Urzon kanadský", en: "North American porcupine" }
+  latin: "Erethizon dorsatum"
+  form: porcupine
+  length_m: 0.66
+  height_m: 0.3
+  lives_in: [na]
+  weight_kg: [3.5, 7]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=308-urzon-kanadsky", title: "Zoo Praha: Urzon kanadský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dikobraz-srstnatonosy
+  name: { cs: "Dikobraz srstnatonosý", en: "Indian crested porcupine" }
+  latin: "Hystrix indica"
+  form: porcupine
+  length_m: 0.8
+  height_m: 0.32
+  lives_in: [as]
+  weight_kg: [13, 27]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=106-dikobraz-srstnatonosy", title: "Zoo Praha: Dikobraz srstnatonosý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: panda-cervena
+  name: { cs: "Panda červená", en: "red panda" }
+  latin: "Ailurus fulgens"
+  form: redpanda
+  length_m: 0.57
+  height_m: 0.27
+  lives_in: [as]
+  weight_kg: [3, 6]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=240-panda-cervena", title: "Zoo Praha: Panda červená", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lemur-kata
+  name: { cs: "Lemur kata", en: "ring-tailed lemur" }
+  latin: "Lemur catta"
+  form: lemur
+  length_m: 0.43
+  height_m: 0.35
+  lives_in: [af]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=201-lemur-kata", title: "Zoo Praha: Lemur kata", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: vari-belopasy
+  name: { cs: "Vari bělopásý", en: "white-belted ruffed lemur" }
+  latin: "Varecia variegata subcincta"
+  form: lemur
+  length_m: 0.52
+  height_m: 0.4
+  lives_in: [af]
+  weight_kg: [3, 4]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=445-vari-belopasy", title: "Zoo Praha: Vari bělopásý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: chapan-stredoamericky
+  name: { cs: "Chápan středoamerický", en: "Geoffroy's spider monkey" }
+  latin: "Ateles geoffroyi"
+  form: monkey
+  length_m: 0.5
+  height_m: 0.42
+  lives_in: [sa]
+  weight_kg: [6.6, 9]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=141-chapan-stredoamericky", title: "Zoo Praha: Chápan středoamerický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: gibon-stribrny
+  name: { cs: "Gibon stříbrný", en: "silvery gibbon" }
+  latin: "Hylobates moloch"
+  form: gibbon
+  length_m: 0.52
+  height_m: 0.55
+  lives_in: [as]
+  weight_kg: [6.5, 8]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=119-gibon-stribrny", title: "Zoo Praha: Gibon stříbrný", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kotul-veverovity
+  name: { cs: "Kotul veverovitý", en: "common squirrel monkey" }
+  latin: "Saimiri sciureus"
+  form: monkey
+  length_m: 0.3
+  height_m: 0.22
+  lives_in: [sa]
+  weight_kg: [0.6, 1.4]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=181-kotul-veverovity", title: "Zoo Praha: Kotul veverovitý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kockodan-brazzuv
+  name: { cs: "Kočkodan Brazzův", en: "De Brazza's monkey" }
+  latin: "Cercopithecus neglectus"
+  form: monkey
+  length_m: 0.5
+  height_m: 0.38
+  lives_in: [af]
+  weight_kg: [4, 7]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=831-kockodan-brazzuv", title: "Zoo Praha: Kočkodan Brazzův", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: guereza
+  name: { cs: "Gueréza pláštíková", en: "mantled guereza" }
+  latin: "Colobus guereza"
+  form: monkey
+  length_m: 0.6
+  height_m: 0.45
+  lives_in: [af]
+  weight_kg: [5.4, 14.5]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=122-guereza-plastikova", title: "Zoo Praha: Gueréza pláštíková", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: stetkoun
+  name: { cs: "Štětkoun africký", en: "red river hog" }
+  latin: "Potamochoerus porcus"
+  form: pig
+  length_m: 1.2
+  height_m: 0.7
+  lives_in: [af]
+  weight_kg: [50, 130]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=292-stetkoun-africky", title: "Zoo Praha: Štětkoun africký", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: makak-magot
+  name: { cs: "Makak magot", en: "Barbary macaque" }
+  latin: "Macaca sylvanus"
+  form: macaque
+  length_m: 0.62
+  height_m: 0.48
+  lives_in: [af, eu]
+  weight_kg: [4, 15]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=213-makak-magot", title: "Zoo Praha: Makak magot", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: paovce-hrivnata
+  name: { cs: "Paovce hřivnatá", en: "Barbary sheep" }
+  latin: "Ammotragus lervia"
+  form: goat
+  length_m: 1.5
+  height_m: 0.95
+  lives_in: [af]
+  weight_kg: [40, 145]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=241-paovce-hrivnata", title: "Zoo Praha: Paovce hřivnatá", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kozorozec-kavkazsky
+  name: { cs: "Kozorožec kavkazský", en: "West Caucasian tur" }
+  latin: "Capra caucasica"
+  form: goat
+  length_m: 1.35
+  height_m: 0.8
+  lives_in: [as]
+  weight_kg: [50, 120]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=183-kozorozec-kavkazsky", title: "Zoo Praha: Kozorožec kavkazský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tahr-himalajsky
+  name: { cs: "Tahr himálajský", en: "Himalayan tahr" }
+  latin: "Hemitragus jemlahicus"
+  form: goat
+  length_m: 1.2
+  height_m: 0.9
+  lives_in: [as]
+  weight_kg: [50, 100]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=294-tahr-himalajsky", title: "Zoo Praha: Tahr himálajský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: nahur-modry
+  name: { cs: "Nahur modrý", en: "bharal" }
+  latin: "Pseudois nayaur"
+  form: goat
+  length_m: 1.4
+  height_m: 0.83
+  lives_in: [as]
+  weight_kg: [35, 80]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=596-nahur-modry", title: "Zoo Praha: Nahur modrý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: goral-secuansky
+  name: { cs: "Goral sečuánský", en: "Chinese goral" }
+  latin: "Naemorhedus griseus"
+  form: goat
+  length_m: 1.05
+  height_m: 0.65
+  lives_in: [as]
+  weight_kg: [20, 30]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=752-goral-secuansky", title: "Zoo Praha: Goral sečuánský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pekari-wagneruv
+  name: { cs: "Pekari Wagnerův", en: "Chacoan peccary" }
+  latin: "Catagonus wagneri"
+  form: pig
+  length_m: 1.05
+  height_m: 0.6
+  lives_in: [sa]
+  weight_kg: [29.5, 40]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=594-pekari-wagneruv", title: "Zoo Praha: Pekari Wagnerův", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: psoun-preriovy
+  name: { cs: "Psoun prériový", en: "black-tailed prairie dog" }
+  latin: "Cynomys ludovicianus"
+  form: rodent
+  length_m: 0.32
+  height_m: 0.14
+  lives_in: [na]
+  weight_kg: [0.9, 1.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=264-psoun-preriovy", title: "Zoo Praha: Psoun prériový", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sysel-obecny
+  name: { cs: "Sysel obecný", en: "European ground squirrel" }
+  latin: "Spermophilus citellus"
+  form: rodent
+  length_m: 0.2
+  height_m: 0.1
+  lives_in: [eu]
+  weight_kg: [0.2, 0.43]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=809-sysel-obecny", title: "Zoo Praha: Sysel obecný", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tapir-jihoamericky
+  name: { cs: "Tapír jihoamerický", en: "lowland tapir" }
+  latin: "Tapirus terrestris"
+  form: tapir
+  length_m: 2.0
+  height_m: 0.95
+  lives_in: [sa]
+  weight_kg: [110, 250]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=300-tapir-jihoamericky", title: "Zoo Praha: Tapír jihoamerický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: tapir-cabrakovy
+  name: { cs: "Tapír čabrakový", en: "Malayan tapir" }
+  latin: "Tapirus indicus"
+  form: tapir
+  length_m: 2.3
+  height_m: 1.0
+  lives_in: [as]
+  weight_kg: [250, 320]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=299-tapir-cabrakovy", title: "Zoo Praha: Tapír čabrakový", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kapybara
+  name: { cs: "Kapybara", en: "capybara" }
+  latin: "Hydrochoerus hydrochaeris"
+  form: capybara
+  length_m: 1.25
+  height_m: 0.6
+  lives_in: [sa]
+  weight_kg: [27, 79]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=847-kapybara", title: "Zoo Praha: Kapybara", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: mravenecnik-velky
+  name: { cs: "Mravenečník velký", en: "giant anteater" }
+  latin: "Myrmecophaga tridactyla"
+  form: anteater
+  length_m: 1.2
+  height_m: 0.65
+  lives_in: [sa]
+  weight_kg: [18, 52]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=403-mravenecnik-velky", title: "Zoo Praha: Mravenečník velký", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zelva-obrovska
+  name: { cs: "Želva obrovská", en: "Aldabra giant tortoise" }
+  latin: "Aldabrachelys gigantea"
+  form: tortoise
+  length_m: 1.05
+  height_m: 0.6
+  lives_in: [af]
+  weight_kg: [150, 250]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=320-zelva-obrovska", title: "Zoo Praha: Želva obrovská", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zelva-sloni
+  name: { cs: "Želva sloní", en: "Galápagos giant tortoise" }
+  latin: "Chelonoidis niger"
+  form: tortoise
+  length_m: 1.1
+  height_m: 0.65
+  lives_in: [sa]
+  weight_kg: [200, 350]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=382-zelva-santacruzska", title: "Zoo Praha: Želva sloní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: manul
+  name: { cs: "Manul", en: "Pallas's cat" }
+  latin: "Otocolobus manul"
+  form: smallcat
+  length_m: 0.55
+  height_m: 0.28
+  lives_in: [as]
+  weight_kg: [2.5, 4.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=866-manul", title: "Zoo Praha: Manul", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kocka-rybarska
+  name: { cs: "Kočka rybářská", en: "fishing cat" }
+  latin: "Prionailurus viverrinus"
+  form: smallcat
+  length_m: 0.75
+  height_m: 0.4
+  lives_in: [as]
+  weight_kg: [8, 15]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=11-kocka-rybarska", title: "Zoo Praha: Kočka rybářská", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: varan-komodsky
+  name: { cs: "Varan komodský", en: "Komodo dragon" }
+  latin: "Varanus komodoensis"
+  form: monitor
+  length_m: 2.4
+  height_m: 0.35
+  lives_in: [as]
+  weight_kg: [20, 80]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=381-varan-komodsky", title: "Zoo Praha: Varan komodský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: varan-salvadoriuv
+  name: { cs: "Varan Salvadoriův", en: "Salvadori's monitor" }
+  latin: "Varanus salvadorii"
+  form: monitor
+  length_m: 2.2
+  height_m: 0.25
+  lives_in: [as]
+  weight_kg: [8, 12]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=884-varan-salvadoriuv", title: "Zoo Praha: Varan Salvadoriův", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: velemlok-cinsky
+  name: { cs: "Velemlok čínský", en: "Chinese giant salamander" }
+  latin: "Andrias davidianus"
+  form: salamander
+  length_m: 1.1
+  height_m: 0.15
+  lives_in: [as]
+  weight_kg: [10, 30]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=383-velemlok-cinsky", title: "Zoo Praha: Velemlok čínský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: luskoun-kratkoocasy
+  name: { cs: "Luskoun krátkoocasý", en: "Chinese pangolin" }
+  latin: "Manis pentadactyla"
+  form: pangolin
+  length_m: 0.46
+  height_m: 0.2
+  lives_in: [as]
+  weight_kg: [2, 7]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=826-luskoun-kratkoocasy", title: "Zoo Praha: Luskoun krátkoocasý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: makak-vepri
+  name: { cs: "Makak vepří", en: "southern pig-tailed macaque" }
+  latin: "Macaca nemestrina"
+  form: macaque
+  length_m: 0.55
+  height_m: 0.45
+  lives_in: [as]
+  weight_kg: [4, 12]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=214-makak-vepri", title: "Zoo Praha: Makak vepří", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pelikan-bily
+  name: { cs: "Pelikán bílý", en: "great white pelican" }
+  latin: "Pelecanus onocrotalus"
+  form: pelican
+  length_m: 1.5
+  height_m: 1.0
+  lives_in: [af, as, eu]
+  weight_kg: [5.4, 15]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=244-pelikan-bily", title: "Zoo Praha: Pelikán bílý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pelikan-kaderavy
+  name: { cs: "Pelikán kadeřavý", en: "Dalmatian pelican" }
+  latin: "Pelecanus crispus"
+  form: pelican
+  length_m: 1.7
+  height_m: 1.1
+  lives_in: [as, eu]
+  weight_kg: [10, 13]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=245-pelikan-kaderavy", title: "Zoo Praha: Pelikán kadeřavý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pelikan-skvrnozoby
+  name: { cs: "Pelikán skvrnozobý", en: "spot-billed pelican" }
+  latin: "Pelecanus philippensis"
+  form: pelican
+  length_m: 1.35
+  height_m: 0.9
+  lives_in: [as]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=247-pelikan-skvrnozoby", title: "Zoo Praha: Pelikán skvrnozobý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: marabu-africky
+  name: { cs: "Marabu africký", en: "marabou stork" }
+  latin: "Leptoptilos crumeniferus"
+  form: stork
+  length_m: 1.1
+  height_m: 1.3
+  lives_in: [af]
+  weight_kg: [4, 8.9]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=220-marabu-africky", title: "Zoo Praha: Marabu africký", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: caja-obojkova
+  name: { cs: "Čája obojková", en: "southern screamer" }
+  latin: "Chauna torquata"
+  form: goose
+  length_m: 0.8
+  height_m: 0.7
+  lives_in: [sa]
+  weight_kg: [4, 4.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=90-caja-obojkova", title: "Zoo Praha: Čája obojková", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kolpik-bily
+  name: { cs: "Kolpík bílý", en: "Eurasian spoonbill" }
+  latin: "Platalea leucorodia"
+  form: ibis
+  length_m: 0.85
+  height_m: 0.75
+  lives_in: [af, as, eu]
+  weight_kg: [0.8, 2]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=174-kolpik-bily", title: "Zoo Praha: Kolpík bílý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: ibis-skalni
+  name: { cs: "Ibis skalní", en: "northern bald ibis" }
+  latin: "Geronticus eremita"
+  form: ibis
+  length_m: 0.75
+  height_m: 0.65
+  lives_in: [af, eu]
+  weight_kg: [1, 1.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=142-ibis-skalni", title: "Zoo Praha: Ibis skalní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: ibis-rudy
+  name: { cs: "Ibis rudý", en: "scarlet ibis" }
+  latin: "Eudocimus ruber"
+  form: ibis
+  length_m: 0.6
+  height_m: 0.55
+  lives_in: [sa]
+  weight_kg: [0.62, 0.94]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=543-ibis-rudy", title: "Zoo Praha: Ibis rudý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: ibis-hagedas
+  name: { cs: "Ibis hagedaš", en: "hadada ibis" }
+  latin: "Bostrychia hagedash"
+  form: ibis
+  length_m: 0.7
+  height_m: 0.6
+  lives_in: [af]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=541-ibis-hagedas", title: "Zoo Praha: Ibis hagedaš", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: nesyt-bily
+  name: { cs: "Nesyt bílý", en: "milky stork" }
+  latin: "Mycteria cinerea"
+  form: stork
+  length_m: 0.95
+  height_m: 1.0
+  lives_in: [as]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=719-nesyt-bily", title: "Zoo Praha: Nesyt bílý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: cap-cerny
+  name: { cs: "Čáp černý", en: "black stork" }
+  latin: "Ciconia nigra"
+  form: stork
+  length_m: 0.95
+  height_m: 0.95
+  lives_in: [af, as, eu]
+  weight_kg: [2.6, 3.6]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=91-cap-cerny", title: "Zoo Praha: Čáp černý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: jerab-mandzusky
+  name: { cs: "Jeřáb mandžuský", en: "red-crowned crane" }
+  latin: "Grus japonensis"
+  form: crane
+  length_m: 1.4
+  height_m: 1.45
+  lives_in: [as]
+  weight_kg: [7, 10]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=148-jerab-mandzusky", title: "Zoo Praha: Jeřáb mandžuský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: jerab-bily
+  name: { cs: "Jeřáb bílý", en: "Siberian crane" }
+  latin: "Leucogeranus leucogeranus"
+  form: crane
+  length_m: 1.35
+  height_m: 1.35
+  lives_in: [as]
+  weight_kg: [4.9, 8.6]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=870-jerab-bily", title: "Zoo Praha: Jeřáb bílý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: jerab-rajsky
+  name: { cs: "Jeřáb rajský", en: "blue crane" }
+  latin: "Anthropoides paradisea"
+  form: crane
+  length_m: 1.1
+  height_m: 1.1
+  lives_in: [af]
+  weight_kg: [4.9, 5.3]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=150-jerab-rajsky", title: "Zoo Praha: Jeřáb rajský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: hadilov-pisar
+  name: { cs: "Hadilov písař", en: "secretary bird" }
+  latin: "Sagittarius serpentarius"
+  form: secretary
+  length_m: 1.2
+  height_m: 1.25
+  lives_in: [af]
+  weight_kg: [2.3, 4.3]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=124-hadilov-pisar", title: "Zoo Praha: Hadilov písař", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: clunozobec-africky
+  name: { cs: "Člunozobec africký", en: "shoebill" }
+  latin: "Balaeniceps rex"
+  form: shoebill
+  length_m: 1.0
+  height_m: 1.25
+  lives_in: [af]
+  weight_kg: [5, 8]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=104-clunozobec-africky", title: "Zoo Praha: Člunozobec africký", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: berneska-velka
+  name: { cs: "Berneška velká", en: "Canada goose" }
+  latin: "Branta canadensis"
+  form: goose
+  length_m: 0.95
+  height_m: 0.7
+  lives_in: [na]
+  weight_kg: [2, 6.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=61-berneska-velka", title: "Zoo Praha: Berneška velká", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: berneska-rudokrka
+  name: { cs: "Berneška rudokrká", en: "red-breasted goose" }
+  latin: "Branta ruficollis"
+  form: goose
+  length_m: 0.55
+  height_m: 0.42
+  lives_in: [as, eu]
+  weight_kg: [1, 1.3]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=62-berneska-rudokrka", title: "Zoo Praha: Berneška rudokrká", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: husa-cisarska
+  name: { cs: "Husa císařská", en: "emperor goose" }
+  latin: "Anser canagicus"
+  form: goose
+  length_m: 0.67
+  height_m: 0.5
+  lives_in: [na, as]
+  weight_kg: [2.7, 3.1]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=677-husa-cisarska", title: "Zoo Praha: Husa císařská", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kachnicka-karolinska
+  name: { cs: "Kachnička karolínská", en: "wood duck" }
+  latin: "Aix sponsa"
+  form: duck
+  length_m: 0.48
+  height_m: 0.3
+  lives_in: [na]
+  weight_kg: [0.48, 0.88]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=757-kachnicka-karolinska", title: "Zoo Praha: Kachnička karolínská", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: husice-rezava
+  name: { cs: "Husice rezavá", en: "ruddy shelduck" }
+  latin: "Tadorna ferruginea"
+  form: duck
+  length_m: 0.64
+  height_m: 0.42
+  lives_in: [af, as, eu]
+  weight_kg: [1.3, 1.8]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=672-husice-rezava", title: "Zoo Praha: Husice rezavá", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: orel-vychodni
+  name: { cs: "Orel východní", en: "Steller's sea eagle" }
+  latin: "Haliaeetus pelagicus"
+  form: raptor
+  length_m: 0.95
+  height_m: 0.85
+  lives_in: [as]
+  weight_kg: [5, 9]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=232-orel-vychodni", title: "Zoo Praha: Orel východní", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: orel-belohlavy
+  name: { cs: "Orel bělohlavý", en: "bald eagle" }
+  latin: "Haliaeetus leucocephalus"
+  form: raptor
+  length_m: 0.85
+  height_m: 0.75
+  lives_in: [na]
+  weight_kg: [3, 6.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=230-orel-belohlavy", title: "Zoo Praha: Orel bělohlavý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sup-hnedy
+  name: { cs: "Sup hnědý", en: "cinereous vulture" }
+  latin: "Aegypius monachus"
+  form: vulture
+  length_m: 1.05
+  height_m: 0.85
+  lives_in: [as, eu]
+  weight_kg: [7, 11.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=284-sup-hnedy", title: "Zoo Praha: Sup hnědý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sup-kapucin
+  name: { cs: "Sup kapucín", en: "hooded vulture" }
+  latin: "Necrosyrtes monachus"
+  form: vulture
+  length_m: 0.68
+  height_m: 0.55
+  lives_in: [af]
+  weight_kg: [1.5, 2.6]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=286-sup-kapucin", title: "Zoo Praha: Sup kapucín", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sup-mrchozravy
+  name: { cs: "Sup mrchožravý", en: "Egyptian vulture" }
+  latin: "Neophron percnopterus"
+  form: vulture
+  length_m: 0.6
+  height_m: 0.5
+  lives_in: [af, as, eu]
+  weight_kg: [1.6, 2.2]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=285-sup-mrchozravy", title: "Zoo Praha: Sup mrchožravý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kondor-kralovsky
+  name: { cs: "Kondor královský", en: "king vulture" }
+  latin: "Sarcoramphus papa"
+  form: vulture
+  length_m: 0.75
+  height_m: 0.62
+  lives_in: [sa]
+  weight_kg: [3, 3.7]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=562-kondor-kralovsky", title: "Zoo Praha: Kondor královský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: orlosup-bradaty
+  name: { cs: "Orlosup bradatý", en: "bearded vulture" }
+  latin: "Gypaetus barbatus"
+  form: vulture
+  length_m: 1.08
+  height_m: 0.8
+  lives_in: [af, as, eu]
+  weight_kg: [4.5, 7]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=234-orlosup-bradaty", title: "Zoo Praha: Orlosup bradatý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pustik-belavy
+  name: { cs: "Puštík bělavý", en: "Ural owl" }
+  latin: "Strix uralensis"
+  form: owl
+  length_m: 0.6
+  height_m: 0.5
+  lives_in: [as, eu]
+  weight_kg: [0.8, 1.1]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=266-pustik-belavy", title: "Zoo Praha: Puštík bělavý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pustik-brylaty
+  name: { cs: "Puštík brýlatý", en: "spectacled owl" }
+  latin: "Pulsatrix perspicillata"
+  form: owl
+  length_m: 0.46
+  height_m: 0.4
+  lives_in: [sa]
+  weight_kg: [0.453, 0.906]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=268-pustik-brylaty", title: "Zoo Praha: Puštík brýlatý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sova-palena
+  name: { cs: "Sova pálená", en: "barn owl" }
+  latin: "Tyto alba"
+  form: owl
+  length_m: 0.34
+  height_m: 0.32
+  lives_in: [na, sa, af, as, eu, au]
+  weight_kg: [0.2, 0.4]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=496-sova-palena", title: "Zoo Praha: Sova pálená", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dvojzoborozec-indicky
+  name: { cs: "Dvojzoborožec indický", en: "great hornbill" }
+  latin: "Buceros bicornis"
+  form: hornbill
+  length_m: 1.0
+  height_m: 0.6
+  lives_in: [as]
+  weight_kg: [2.1, 3.4]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=110-dvojzoborozec-indicky", title: "Zoo Praha: Dvojzoborožec indický", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dvojzoborozec-nosorozci
+  name: { cs: "Dvojzoborožec nosorožčí", en: "rhinoceros hornbill" }
+  latin: "Buceros rhinoceros"
+  form: hornbill
+  length_m: 0.9
+  height_m: 0.55
+  lives_in: [as]
+  weight_kg: [2, 2.9]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=111-dvojzoborozec-nosorozci", title: "Zoo Praha: Dvojzoborožec nosorožčí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: sojkovec-dvoubarvy
+  name: { cs: "Sojkovec dvoubarvý", en: "Sumatran laughingthrush" }
+  latin: "Garrulax bicolor"
+  form: songbird
+  length_m: 0.26
+  height_m: 0.15
+  lives_in: [as]
+  weight_kg: [0.07, 0.085]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=279-sojkovec-dvoubarvy", title: "Zoo Praha: Sojkovec dvoubarvý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lori-horsky
+  name: { cs: "Lori horský", en: "rainbow lorikeet" }
+  latin: "Trichoglossus moluccanus"
+  form: parrot
+  length_m: 0.28
+  height_m: 0.2
+  lives_in: [au]
+  weight_kg: [0.075, 0.157]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=205-lori-horsky", title: "Zoo Praha: Lori horský", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lori-cernohlavy
+  name: { cs: "Lori černohlavý", en: "purple-naped lory" }
+  latin: "Lorius domicella"
+  form: parrot
+  length_m: 0.28
+  height_m: 0.2
+  lives_in: [as]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=564-lori-cernohlavy", title: "Zoo Praha: Lori černohlavý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: ara-learuv
+  name: { cs: "Ara Learův", en: "Lear's macaw" }
+  latin: "Anodorhynchus leari"
+  form: parrot
+  length_m: 0.72
+  height_m: 0.4
+  lives_in: [sa]
+  weight_kg: [0.94, 0.95]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=22-ara-learuv", title: "Zoo Praha: Ara Learův", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: ara-hyacintovy
+  name: { cs: "Ara hyacintový", en: "hyacinth macaw" }
+  latin: "Anodorhynchus hyacinthinus"
+  form: parrot
+  length_m: 0.95
+  height_m: 0.5
+  lives_in: [sa]
+  weight_kg: [1.2, 1.7]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=20-ara-hyacintovy", title: "Zoo Praha: Ara hyacintový", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kakadu-palmovy
+  name: { cs: "Kakadu palmový", en: "palm cockatoo" }
+  latin: "Probosciger aterrimus"
+  form: parrot
+  length_m: 0.6
+  height_m: 0.4
+  lives_in: [as]
+  weight_kg: [0.45, 1.2]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=702-kakadu-palmovy", title: "Zoo Praha: Kakadu palmový", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: pav-korunkaty
+  name: { cs: "Páv korunkatý", en: "Indian peafowl" }
+  latin: "Pavo cristatus"
+  form: peafowl
+  length_m: 1.0
+  height_m: 0.8
+  lives_in: [as]
+  weight_kg: [2.7, 6]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=429-pav-korunkaty", title: "Zoo Praha: Páv korunkatý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: stehlik-obecny
+  name: { cs: "Stehlík obecný", en: "European goldfinch" }
+  latin: "Carduelis carduelis"
+  form: songbird
+  length_m: 0.13
+  height_m: 0.08
+  lives_in: [af, as, eu]
+  weight_kg: [0.011, 0.02]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=585-stehlik-obecny", title: "Zoo Praha: Stehlík obecný", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: dudek-chocholaty
+  name: { cs: "Dudek chocholatý", en: "Eurasian hoopoe" }
+  latin: "Upupa epops"
+  form: songbird
+  length_m: 0.27
+  height_m: 0.15
+  lives_in: [af, as, eu]
+  weight_kg: [0.05, 0.08]
+  winter_indoors: true
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=337-dudek-chocholaty", title: "Zoo Praha: Dudek chocholatý", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: koza-domaci
+  name: { cs: "Koza domácí", en: "domestic goat" }
+  latin: "Capra hircus"
+  form: goat
+  length_m: 1.1
+  height_m: 0.65
+  lives_in: [na, sa, af, as, eu, au]
+  weight_kg: [20, 100]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=182-koza-domaci", title: "Zoo Praha: Koza domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: ovce-domaci
+  name: { cs: "Ovce domácí", en: "domestic sheep" }
+  latin: "Ovis aries"
+  form: sheep
+  length_m: 1.2
+  height_m: 0.7
+  lives_in: [na, sa, af, as, eu, au]
+  weight_kg: [20, 175]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=421-ovce-domaci", title: "Zoo Praha: Ovce domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: lama-alpaka
+  name: { cs: "Lama alpaka", en: "alpaca" }
+  latin: "Vicugna pacos"
+  form: llama
+  length_m: 1.2
+  height_m: 0.9
+  lives_in: [sa]
+  weight_kg: [48, 90]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=693-lama-alpaka", title: "Zoo Praha: Lama alpaka", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: prase-domaci
+  name: { cs: "Prase domácí", en: "domestic pig" }
+  latin: "Sus domesticus"
+  form: pig
+  length_m: 1.3
+  height_m: 0.65
+  lives_in: [na, sa, af, as, eu, au]
+  weight_kg: [30, 350]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=435-prase-domaci", title: "Zoo Praha: Prase domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zebu
+  name: { cs: "Zebu", en: "zebu" }
+  latin: "Bos indicus"
+  form: bovine
+  length_m: 1.6
+  height_m: 1.0
+  lives_in: [sa, af, as, au]
+  weight_kg: [90, 900]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=314-zebu", title: "Zoo Praha: Zebu", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kur-domaci
+  name: { cs: "Kur domácí", en: "domestic chicken" }
+  latin: "Gallus domesticus"
+  form: chicken
+  length_m: 0.45
+  height_m: 0.42
+  lives_in: [na, sa, af, as, eu, au]
+  weight_kg: [0.5, 6.8]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=375-kur-domaci", title: "Zoo Praha: Kur domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: krocan-domaci
+  name: { cs: "Krocan domácí", en: "domestic turkey" }
+  latin: "Meleagris gallopavo f. domestica"
+  form: chicken
+  length_m: 0.9
+  height_m: 0.75
+  lives_in: [na, sa, af, as, eu, au]
+  weight_kg: [3, 15]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=370-krocan-domaci", title: "Zoo Praha: Krocan domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: kachna-domaci
+  name: { cs: "Kachna domácí", en: "domestic duck" }
+  latin: "Anas platyrhynchos f. domestica"
+  form: duck
+  length_m: 0.55
+  height_m: 0.38
+  weight_kg: [0.8, 5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=548-kachna-domaci", title: "Zoo Praha: Kachna domácí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: husa-domaci-labuti
+  name: { cs: "Husa domácí labutí", en: "domestic swan goose" }
+  latin: "Anser cygnoides f. domestica"
+  form: goose
+  length_m: 0.85
+  height_m: 0.75
+  weight_kg: [4, 15]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=349-husa-domaci", title: "Zoo Praha: Husa domácí labutí", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+
+- id: zelva-bahenni
+  name: { cs: "Želva bahenní", en: "European pond turtle" }
+  latin: "Emys orbicularis"
+  form: tortoise
+  length_m: 0.2
+  height_m: 0.1
+  lives_in: [eu]
+  weight_kg: [0.5, 1.5]
+  winter_indoors: false
+  estimate: [winter_indoors]
+  sources: [{ url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat?d=453-zelva-bahenni", title: "Zoo Praha: Želva bahenní", accessed: 2026-12-29 }]
+  verified: 2026-12-29

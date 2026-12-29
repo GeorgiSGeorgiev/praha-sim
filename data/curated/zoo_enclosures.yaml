@@ -1,0 +1,1918 @@
+# Every enclosure of Prague Zoo that visitors see outdoors: outline, animals, ground, barriers, furniture.
+# Checked 2026-12-29. Read by pipeline/prague_pipeline/zoo (stage 15_content -> zoo.json).
+#
+# outline (scene metres, x = east, z = -north of Old Town Square):
+#   face: the closed area between the mapped fences, walls and houses of OpenStreetMap round this point;
+#   near: the same, or the small yard nearest to the point; cut: lines that divide a face in two (keep our side);
+#   osm: this OSM object; hole_of: the island inside this OSM water; around: a box round an OSM house;
+#   ring: traced from the orthophoto of IPR Praha (8 June 2024), because OSM has no fence there.
+# animals: adults males.females and young, as zoos write it. The zoo does not publish group sizes: an estimate
+#   except where `count_known` says so.
+# front: barriers on the side of a visitor path, from the visitor inwards; back: on all other sides.
+#   A side along a house is the house wall. Heights are estimates that suit the animal.
+# confidence: high = animal and place agree in OSM and on the zoo's pages; medium = one of them, or the outline
+#   is traced; low = animal or outline is our estimate.
+
+- id: gobi
+  name: { cs: "Gobi: koně Převalského", en: "Gobi: Przewalski's horses" }
+  part: upper
+  outline: { ring: [[-1137.5, -3395], [-1127.5, -3385], [-1111, -3366.7], [-1107.5, -3359], [-1106.5, -3355.5], [-1107, -3353], [-1119.5, -3338], [-1142.5, -3339.2], [-1145, -3345], [-1148, -3351.5], [-1151, -3354], [-1150, -3365], [-1149.5, -3376], [-1146, -3381], [-1140, -3389]] }
+  animals: [{ species: kun-prevalskeho, count: [1, 5, 1] }]
+  ground: gravel
+  front: [{ type: wall, height_m: 1.0 }, { type: mesh, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 2, rocks: 26, feed: 2, tiers: true }
+  fact: { cs: "Hlavní výběh má 2 000 m² a stupňovitý svah připomíná zvlněnou step.", en: "The main yard covers 2,000 m² and its stepped slope recalls the rolling steppe." }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/14621-gobi", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/Category:Equus_przewalskii_in_Prague_Zoo", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: gobi-odstavny
+  name: { cs: "Gobi: odstavný výběh", en: "Gobi: the rest yard" }
+  part: upper
+  outline: { ring: [[-1154, -3405.6], [-1146, -3403], [-1143, -3399.5], [-1140, -3392], [-1141, -3389.5], [-1147, -3381.5], [-1158, -3386.5], [-1166, -3392], [-1160, -3399]] }
+  animals: [{ species: kun-prevalskeho, count: [1, 0, 0] }]
+  ground: gravel
+  front: [{ type: mesh, height_m: 2.0 }]
+  back: [{ type: wall, height_m: 1.6 }]
+  has: { gates: 1, feed: 1, tiers: true, rocks: 4 }
+  fact: { cs: "Díky odstavnému výběhu mohou v Gobi žít dvě skupiny koní odděleně.", en: "Thanks to the rest yard two groups of horses can live apart at Gobi." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/14621-gobi", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: manulove
+  name: { cs: "Manulové", en: "Pallas's cats" }
+  part: upper
+  outline: { ring: [[-1187.5, -3339], [-1175.5, -3336.5], [-1174.8, -3330.5], [-1188.5, -3334.5]] }
+  animals: [{ species: manul, count: [1, 1, 0] }]
+  ground: gravel
+  front: [{ type: net, height_m: 3.2 }]
+  back: [{ type: net, height_m: 3.2 }]
+  has: { roofed: true, rocks: 6, climb: 3 }
+  fact: { cs: "Dvě venkovní voliéry manulů uzavírají celý komplex Gobi.", en: "Two outdoor aviaries for Pallas's cats complete the Gobi complex." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/14621-gobi", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: manulove-2
+  name: { cs: "Manulové: druhá voliéra", en: "Pallas's cats: second aviary" }
+  part: upper
+  outline: { ring: [[-1168.5, -3335.8], [-1161, -3335], [-1161.2, -3328.6], [-1169.2, -3330.5]] }
+  animals: [{ species: manul, count: [1, 0, 0] }]
+  ground: gravel
+  front: [{ type: net, height_m: 3.2 }]
+  back: [{ type: net, height_m: 3.2 }]
+  has: { roofed: true, rocks: 6, climb: 3 }
+  fact: { cs: "Dvě venkovní voliéry manulů uzavírají celý komplex Gobi.", en: "Two outdoor aviaries for Pallas's cats complete the Gobi complex." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/14621-gobi", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: sloni-zapad
+  name: { cs: "Údolí slonů: západní výběh", en: "Elephant Valley: west yard" }
+  part: upper
+  outline: { ring: [[-1121, -3548], [-1141, -3557], [-1152, -3555], [-1152, -3562], [-1168, -3568], [-1177, -3565], [-1175, -3548], [-1165, -3542], [-1157, -3530], [-1150, -3522], [-1148, -3515], [-1144, -3507], [-1143, -3502], [-1136, -3497], [-1129, -3495], [-1121, -3493.5], [-1112, -3506], [-1106, -3511], [-1101, -3516], [-1097, -3519], [-1099, -3526], [-1104, -3531], [-1110, -3537], [-1115, -3545], [-1119, -3549]] }
+  animals: [{ species: slon-indicky, count: [0, 3, 1] }]
+  count_known: true
+  ground: sand
+  front: [{ type: ropefence, height_m: 1.1 }, { type: ditch, height_m: 1.8 }]
+  back: [{ type: rocks, height_m: 2.0 }]
+  has: { gates: 1, rocks: 14, feed: 2, trunks: 5, joins: sloni-vychod }
+  fact: { cs: "Návštěvnická trasa Údolím slonů měří půl kilometru.", en: "The visitor route through Elephant Valley is half a kilometre long." }
+  estimate: ["barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2257-udoli-slonu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/Category:Elephant_Valley_in_Prague_Zoo", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: sloni-vychod
+  name: { cs: "Údolí slonů: východní výběh", en: "Elephant Valley: east yard" }
+  part: upper
+  outline: { ring: [[-1094, -3520], [-1090, -3524], [-1080, -3527], [-1065, -3528], [-1050, -3522], [-1035, -3517], [-1020, -3511], [-1014, -3504], [-1014, -3493], [-1018, -3484], [-1024, -3475], [-1034, -3467], [-1046, -3462], [-1060, -3460], [-1075, -3462], [-1086, -3466], [-1094, -3474], [-1098, -3484], [-1097, -3495], [-1092, -3503], [-1094, -3512]] }
+  animals: [{ species: slon-indicky, count: [0, 1, 0] }]
+  count_known: true
+  ground: grass
+  front: [{ type: ropefence, height_m: 1.1 }, { type: ditch, height_m: 1.8 }]
+  back: [{ type: ropefence, height_m: 1.1 }, { type: ditch, height_m: 1.8 }]
+  has: { gates: 1, rocks: 30, feed: 1, trunks: 3 }
+  fact: { cs: "Návštěvnická trasa Údolím slonů měří půl kilometru.", en: "The visitor route through Elephant Valley is half a kilometre long." }
+  estimate: ["barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2257-udoli-slonu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/Category:Elephant_Valley_in_Prague_Zoo", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: sloni-byk
+  name: { cs: "Údolí slonů: výběh samce", en: "Elephant Valley: the bull's yard" }
+  part: upper
+  outline: { ring: [[-1222, -3604], [-1217, -3614], [-1200, -3606], [-1192, -3598], [-1191, -3590], [-1178, -3583], [-1173, -3573], [-1178, -3566], [-1190, -3576], [-1205, -3590], [-1213, -3600]] }
+  animals: [{ species: slon-indicky, count: [1, 0, 0] }]
+  count_known: true
+  ground: sand
+  front: [{ type: bars, height_m: 2.4 }]
+  back: [{ type: bars, height_m: 2.4 }]
+  has: { gates: 1, rocks: 8, feed: 1, trunks: 2 }
+  fact: { cs: "Samec má v pavilonu vlastní vnitřní prostor oddělený od samic.", en: "The bull has indoor quarters of his own, apart from the females." }
+  estimate: ["barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2257-udoli-slonu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: lachtani
+  name: { cs: "Lachtani", en: "Cape fur seals" }
+  part: lower
+  outline: { ring: [[-767, -3180.5], [-767.5, -3184], [-764, -3186], [-761, -3186], [-756, -3183.5], [-751, -3179], [-747.5, -3171], [-746.5, -3165], [-747.3, -3160.7], [-749, -3159.2], [-755, -3158], [-759, -3157.5], [-759.5, -3155.5], [-766, -3173], [-769, -3177]] }
+  animals: [{ species: lachtan-jihoafricky, count: [1, 4, 0] }]
+  ground: rock
+  front: [{ type: rail, height_m: 1.0 }, { type: glass, height_m: 1.9 }]
+  back: [{ type: rocks, height_m: 3.4 }]
+  has: { gates: 1, pool: true, basalt: true, stand: true }
+  fact: { cs: "Z tribuny pro 250 lidí je vidět bazén, skalní skluzavku i kamennou lávku.", en: "From a stand for 250 people you see the pool, the rock slide and the stone footbridge." }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1479-lachtani", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/Category:Exposition_of_the_sea_lions_in_Prague_Zoo", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: zirafy
+  name: { cs: "Africký výběh: žirafy, zebry, pštrosi a antilopy", en: "African savanna: giraffes, zebras, ostriches and antelopes" }
+  part: upper
+  outline: { face: [-1144.0, -3698.0] }
+  animals: [{ species: zirafa-nubijska, count: [1, 4, 2] }, { species: zebra-grevyho, count: [1, 3, 0] }, { species: pstros-dvouprsty, count: [1, 2, 0] }, { species: primorozec-beisa, count: [1, 4, 0] }, { species: antilopa-losi, count: [1, 4, 0] }, { species: buvolec-belocely, count: [1, 4, 0] }, { species: antilopa-vrana, count: [1, 3, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 3, rocks: 6, feed: 3, trunks: 6 }
+  fact: { cs: "Výběhy Afrického domu zabírají 22 921 m².", en: "The yards of the African House cover 22,921 m²." }
+  estimate: ["count", "barrier heights"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2363-africky-dum", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/Category:Africk%C3%BD_d%C5%AFm_(Prague_Zoo)", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: gorily-dja
+  name: { cs: "Rezervace Dja: rodina goril", en: "Dja Reserve: the gorilla family" }
+  part: upper
+  outline: { face: [-1209.0, -3678.0] }
+  animals: [{ species: gorila-nizinna, count: [1, 4, 3] }]
+  ground: grass
+  front: [{ type: glass, height_m: 3.2 }]
+  back: [{ type: wall, height_m: 3.6 }]
+  has: { gates: 1, rocks: 14, climb: 8, trunks: 10, hotwire: true }
+  fact: { cs: "Nový pavilon goril se v horní části zoo otevřel roku 2022.", en: "The new gorilla house opened in the upper part of the zoo in 2022." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/9076-novy-pavilon-goril", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: stetkouni
+  name: { cs: "Rezervace Dja: štětkouni a kočkodani", en: "Dja Reserve: red river hogs and De Brazza's monkeys" }
+  part: upper
+  outline: { ring: [[-1269, -3722], [-1274, -3723.8], [-1279.5, -3721.3], [-1283, -3716.5], [-1285.7, -3712.7], [-1289.6, -3708.7], [-1291.5, -3704.5], [-1291.2, -3700.6], [-1284.8, -3698.5], [-1275.7, -3701.2], [-1266, -3720.6]] }
+  animals: [{ species: stetkoun, count: [1, 2, 0] }, { species: kockodan-brazzuv, count: [1, 2, 1] }]
+  ground: sand
+  front: [{ type: wall, height_m: 2.6 }]
+  back: [{ type: wall, height_m: 2.6 }]
+  has: { gates: 1, trunks: 5, rocks: 3, climb: 7, hotwire: true }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/9076-novy-pavilon-goril", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: vodusky-cervene
+  name: { cs: "Vodušky červené", en: "Red lechwe" }
+  part: upper
+  outline: { ring: [[-1101, -3600.5], [-1098, -3604], [-1093, -3603], [-1089.5, -3594.5], [-1087, -3593], [-1080, -3594], [-1077, -3594], [-1073, -3592.3], [-1067, -3586.5], [-1063, -3582], [-1047.5, -3575.3], [-1042.5, -3574.7], [-1041, -3571], [-1038.5, -3568.6], [-1040, -3561.5], [-1048, -3565], [-1060, -3570.5], [-1070, -3575.5], [-1080, -3580.5], [-1093, -3586.5], [-1102, -3591]] }
+  animals: [{ species: voduska-cervena, count: [1, 5, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.4 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2363-africky-dum", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: surikaty
+  name: { cs: "Surikaty", en: "Meerkats" }
+  part: upper
+  outline: { ring: [[-1035.8, -3598], [-1031.8, -3604.3], [-1029.5, -3605.3], [-1026, -3604.5], [-1025.8, -3600], [-1028.5, -3595.5], [-1032, -3594.2], [-1035.5, -3595.3]] }
+  animals: [{ species: surikata, count: [3, 4, 2] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.3 }]
+  back: [{ type: wall, height_m: 1.4 }]
+  has: { rocks: 9, trunks: 3, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2363-africky-dum", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: hrabaci
+  name: { cs: "Hrabáči a dikdikové", en: "Aardvarks and dik-diks" }
+  part: upper
+  outline: { ring: [[-1010, -3606], [-1004, -3603], [-1000.5, -3598.5], [-998.8, -3594.5], [-999.5, -3588], [-1003, -3586.2], [-1006, -3588], [-1006.8, -3593], [-1008.8, -3597.5], [-1011.5, -3602]] }
+  animals: [{ species: hrabac-kapsky, count: [1, 1, 0] }, { species: dikdik-kirkuv, count: [1, 1, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.3 }]
+  back: [{ type: wall, height_m: 1.5 }]
+  has: { rocks: 5, trunks: 2, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2363-africky-dum", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: jeleni-sever
+  name: { cs: "Nahuři (Severský les)", en: "Bharals (Northern Forest)" }
+  part: upper
+  outline: { face: [-1391.0, -3557.0] }
+  animals: [{ species: nahur-modry, count: [1, 6, 2] }]
+  ground: forest
+  front: [{ type: wood, height_m: 1.5 }, { type: mesh, height_m: 2.0 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 2, feed: 1, trunks: 8, rocks: 8 }
+  estimate: ["count", "barrier heights"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Deer%27s_exposition_2,_Prague_zoo.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: losi
+  name: { cs: "Losi", en: "Moose" }
+  part: upper
+  outline: { face: [-1336.0, -3515.0] }
+  animals: [{ species: los, count: [1, 2, 0] }]
+  ground: forest
+  front: [{ type: wood, height_m: 1.6 }, { type: mesh, height_m: 2.2 }]
+  back: [{ type: mesh, height_m: 2.6 }]
+  has: { gates: 1, feed: 1, trunks: 6 }
+  fact: { cs: "Kopytníky i vlky v Severském lese je vidět z dřevěných vyhlídek a lávek.", en: "In the Northern Forest you watch the hoofed animals and wolves from wooden lookouts and walkways." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: sobi
+  name: { cs: "Sobi karelští", en: "Finnish forest reindeer" }
+  part: upper
+  outline: { face: [-1282.0, -3533.0] }
+  animals: [{ species: sob, count: [1, 4, 1] }]
+  ground: forest
+  front: [{ type: wood, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1, trunks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: vlci
+  name: { cs: "Vlci eurasijští", en: "Eurasian wolves" }
+  part: upper
+  outline: { face: [-1204.0, -3499.0] }
+  animals: [{ species: vlk-eurasijsky, count: [2, 3, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.1 }, { type: mesh, height_m: 3.2 }]
+  back: [{ type: mesh, height_m: 3.2 }]
+  has: { gates: 1, hotwire: true, rocks: 9, trunks: 9 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: hyeny
+  name: { cs: "Hyeny čabrakové", en: "Brown hyenas" }
+  part: upper
+  outline: { face: [-1158.0, -3481.0] }
+  animals: [{ species: hyena-cabrakova, count: [1, 1, 0] }]
+  ground: sand
+  front: [{ type: rail, height_m: 1.0 }, { type: mesh, height_m: 2.6 }]
+  back: [{ type: mesh, height_m: 2.6 }]
+  has: { gates: 1, hotwire: true, rocks: 7, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: tygri-ussurijsti
+  name: { cs: "Tygři ussurijští", en: "Amur tigers" }
+  part: upper
+  outline: { face: [-1284.0, -3609.0] }
+  animals: [{ species: tygr-ussurijsky, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: glass, height_m: 3.5 }]
+  back: [{ type: mesh, height_m: 4.2 }]
+  has: { gates: 1, hotwire: true, pool: true, rocks: 8, trunks: 5 }
+  fact: { cs: "Tygry ussurijské pozorujete přes prosklená okna v lesním výběhu.", en: "You watch the Amur tigers through windows into a forested yard." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: levharti
+  name: { cs: "Levharti mandžuští", en: "Amur leopards" }
+  part: upper
+  outline: { face: [-1315.0, -3604.0] }
+  animals: [{ species: levhart-mandzusky, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.0 }, { type: net, height_m: 5.0 }]
+  back: [{ type: net, height_m: 5.0 }]
+  has: { roofed: true, gates: 1, rocks: 4, climb: 6, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: pustik-belavy
+  name: { cs: "Puštíci bělaví", en: "Ural owls" }
+  part: upper
+  outline: { ring: [[-1209.4, -3564.5], [-1205.8, -3558.3], [-1210.6, -3555.5], [-1214.2, -3561.7]] }
+  animals: [{ species: pustik-belavy, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.5 }]
+  back: [{ type: net, height_m: 4.5 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Owl%27s_aviary,_Prague_zoo.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: pustik-brylaty
+  name: { cs: "Puštíci brýlatí", en: "Spectacled owls" }
+  part: upper
+  outline: { ring: [[-1200.4, -3553.1], [-1197, -3547.2], [-1201.2, -3544.9], [-1204.6, -3550.8]] }
+  animals: [{ species: pustik-brylaty, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.5 }]
+  back: [{ type: net, height_m: 4.5 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: sovy-palene
+  name: { cs: "Sovy pálené", en: "Barn owls" }
+  part: upper
+  outline: { ring: [[-1218, -3572.8], [-1213.7, -3568], [-1217.6, -3564.6], [-1221.9, -3569.4]] }
+  animals: [{ species: sova-palena, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.5 }]
+  back: [{ type: net, height_m: 4.5 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5809-seversky-les", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: zubri
+  name: { cs: "Zubři", en: "European bison" }
+  part: upper
+  outline: { face: [-1295.0, -3501.0] }
+  animals: [{ species: zubr-evropsky, count: [1, 3, 0] }]
+  ground: dirt
+  front: [{ type: logfence, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, feed: 1, trunks: 4 }
+  fact: { cs: "Zubři z pražského chovu posílili stáda v Bieszczadech a na Kavkaze.", en: "Bison bred in Prague have reinforced herds in the Bieszczady and the Caucasus." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: takini
+  name: { cs: "Takini", en: "Takins" }
+  part: upper
+  outline: { face: [-1242.0, -3493.0] }
+  animals: [{ species: takin-indicky, count: [1, 3, 1] }]
+  ground: dirt
+  front: [{ type: logfence, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, feed: 1, rocks: 7 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: pekari
+  name: { cs: "Pekari Wagnerovi", en: "Chacoan peccaries" }
+  part: upper
+  outline: { face: [-1231.0, -3473.0] }
+  animals: [{ species: pekari-wagneruv, count: [2, 4, 2] }]
+  ground: sand
+  front: [{ type: wall, height_m: 0.9 }, { type: rail, height_m: 1.0 }]
+  back: [{ type: mesh, height_m: 1.4 }]
+  has: { gates: 1, feed: 1, trunks: 4 }
+  fact: { cs: "Pekari Wagnerův byl až do 70. let 20. století pokládán za vyhynulého.", en: "Until the 1970s the Chacoan peccary was believed to be extinct." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: bizoni
+  name: { cs: "Bizoni", en: "American bison" }
+  part: upper
+  outline: { face: [-1313.0, -3436.0] }
+  animals: [{ species: bizon, count: [1, 5, 1] }]
+  ground: grass
+  front: [{ type: logfence, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 2, feed: 2, trunks: 5 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: psouni
+  name: { cs: "Psouni prérioví", en: "Prairie dogs" }
+  part: upper
+  outline: { ring: [[-1359, -3456.3], [-1353, -3456.8], [-1352, -3455.3], [-1347, -3451.5], [-1344.6, -3449], [-1344.8, -3445], [-1350, -3443.6], [-1352.4, -3443.8], [-1352, -3447.3], [-1354.3, -3450], [-1356, -3452], [-1358.5, -3452]] }
+  animals: [{ species: psoun-preriovy, count: [5, 8, 4] }]
+  ground: grass
+  front: [{ type: glass, height_m: 1.1 }]
+  back: [{ type: wall, height_m: 1.1 }]
+  has: { burrows: 12, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: velbloudi
+  name: { cs: "Velbloudi dvouhrbí", en: "Bactrian camels" }
+  part: upper
+  outline: { face: [-1280.0, -3397.0] }
+  animals: [{ species: velbloud-dvouhrby, count: [1, 4, 1] }]
+  ground: sand
+  front: [{ type: logfence, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 2, feed: 2, trunks: 3 }
+  fact: { cs: "Velbloudi z Plání zastupují své divoké příbuzné, které zoo podporuje v mongolské Gobi.", en: "The camels stand in for their wild relatives, which the zoo helps in the Mongolian Gobi." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: jeleni-barmsti
+  name: { cs: "Jeleni barmští", en: "Thamin deer" }
+  part: upper
+  outline: { face: [-1241.0, -3375.0] }
+  animals: [{ species: jelen-barmsky, count: [1, 6, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.5 }, { type: mesh, height_m: 1.8 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1, trunks: 5 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: sambari
+  name: { cs: "Sambaři ostrovní", en: "Javan rusas" }
+  part: upper
+  outline: { ring: [[-1201, -3402], [-1194, -3424.5], [-1190, -3426.5], [-1171, -3417], [-1161.5, -3409.5], [-1166.8, -3394], [-1168, -3386], [-1167, -3377.5], [-1181.8, -3375.3], [-1182.5, -3381.5], [-1183.7, -3392], [-1198.7, -3398.5]] }
+  animals: [{ species: sambar-ostrovni, count: [1, 5, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1, trunks: 4 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kiangove
+  name: { cs: "Kiangové", en: "Kiangs" }
+  part: upper
+  outline: { ring: [[-1215.5, -3381], [-1206.5, -3389.8], [-1203, -3390.7], [-1182.7, -3382.2], [-1182.2, -3374], [-1182, -3368], [-1191, -3359], [-1197, -3352], [-1199.8, -3342.7], [-1210, -3344.5], [-1214.7, -3347], [-1218.3, -3347], [-1223, -3348.6], [-1229.8, -3355.6], [-1230.8, -3358.3], [-1222.5, -3374]] }
+  animals: [{ species: kiang-vychodni, count: [1, 3, 0] }]
+  ground: dirt
+  front: [{ type: logfence, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, feed: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5810-plane", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: anoa
+  name: { cs: "Anoa nížinní", en: "Lowland anoas" }
+  part: upper
+  outline: { face: [-1139.0, -3446.0] }
+  animals: [{ species: anoa-nizinny, count: [1, 2, 0] }]
+  ground: dirt
+  front: [{ type: wood, height_m: 1.4 }, { type: mesh, height_m: 1.6 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, feed: 1, trunks: 5 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: lamy
+  name: { cs: "Lamy guanako", en: "Guanacos" }
+  part: upper
+  outline: { face: [-1037.0, -3419.0] }
+  animals: [{ species: lama-guanako, count: [1, 5, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.4 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { gates: 1, feed: 1, rocks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: vlci-hrivnati
+  name: { cs: "Vlci hřivnatí", en: "Maned wolves" }
+  part: upper
+  outline: { face: [-1098.0, -3372.0] }
+  animals: [{ species: vlk-hrivnaty, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: rail, height_m: 1.0 }, { type: mesh, height_m: 2.4 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 1, hotwire: true, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: klokani-horsti
+  name: { cs: "Klokani horští", en: "Eastern wallaroos" }
+  part: upper
+  outline: { face: [-1079.0, -3363.0] }
+  animals: [{ species: klokan-horsky-vychodni, count: [1, 4, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.3 }, { type: mesh, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 1.9 }]
+  has: { gates: 1, rocks: 5, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: adaxi
+  name: { cs: "Adaxové", en: "Addaxes" }
+  part: upper
+  outline: { face: [-1049.0, -3358.0] }
+  animals: [{ species: adax, count: [1, 5, 1] }]
+  ground: sand
+  front: [{ type: wood, height_m: 1.4 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, feed: 1, rocks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: lori-voliera
+  name: { cs: "Papouščí stezka: průchozí voliéra", en: "Parrot Trail: the walk-through aviary" }
+  part: rock
+  outline: { face: [-1081.0, -3332.0] }
+  animals: [{ species: lori-horsky, count: [6, 6, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 5.5 }]
+  back: [{ type: net, height_m: 5.5 }]
+  has: { roofed: true, walk: true, climb: 6 }
+  fact: { cs: "Papouščí stezku lemují čtyři dvojité voliéry, na konci čeká velká průchozí.", en: "Four double aviaries line the Parrot Trail and a large walk-through one stands at its end." }
+  estimate: ["count", "barrier heights"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1591-papousci-stezka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Parrot%27s_aviary,_Prague_zoo.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: papousci-1
+  name: { cs: "Papouščí stezka: voliéra 1", en: "Parrot Trail: aviary 1" }
+  part: rock
+  outline: { ring: [[-902.5, -3332], [-884.5, -3332], [-884.5, -3322.4], [-902.5, -3322.8]] }
+  animals: [{ species: lori-cernohlavy, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.0 }]
+  back: [{ type: net, height_m: 4.0 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1591-papousci-stezka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: papousci-2
+  name: { cs: "Papouščí stezka: voliéra 2", en: "Parrot Trail: aviary 2" }
+  part: rock
+  outline: { ring: [[-928, -3332], [-910, -3332], [-910, -3324], [-928, -3324.5]] }
+  animals: [{ species: lori-horsky, count: [2, 2, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.0 }]
+  back: [{ type: net, height_m: 4.0 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1591-papousci-stezka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: papousci-3
+  name: { cs: "Papouščí stezka: voliéra 3", en: "Parrot Trail: aviary 3" }
+  part: rock
+  outline: { ring: [[-948, -3332.5], [-930, -3332.5], [-930, -3325], [-948, -3325.4]] }
+  animals: [{ species: lori-cernohlavy, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.0 }]
+  back: [{ type: net, height_m: 4.0 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1591-papousci-stezka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: papousci-4
+  name: { cs: "Papouščí stezka: voliéra 4", en: "Parrot Trail: aviary 4" }
+  part: rock
+  outline: { ring: [[-1003.5, -3328], [-985.5, -3328], [-985.5, -3322.8], [-1003.5, -3323]] }
+  animals: [{ species: lori-horsky, count: [2, 2, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.0 }]
+  back: [{ type: net, height_m: 4.0 }]
+  has: { roofed: true, climb: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1591-papousci-stezka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: kasuari
+  name: { cs: "Kasuáři přílboví", en: "Southern cassowaries" }
+  part: upper
+  outline: { ring: [[-1021.3, -3340], [-1003, -3341.3], [-997.7, -3343.5], [-997.5, -3334.5], [-998, -3332], [-1017, -3327.4], [-1020.7, -3328.4], [-1021.8, -3335]] }
+  animals: [{ species: kasuar-prilbovy, count: [1, 0, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.0 }, { type: mesh, height_m: 2.0 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, trunks: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kasuari-2
+  name: { cs: "Kasuáři přílboví: druhý výběh", en: "Southern cassowaries: second yard" }
+  part: upper
+  outline: { ring: [[-992.5, -3342], [-990.5, -3342], [-989.5, -3344], [-973.5, -3349.3], [-969.4, -3331.3], [-987, -3330], [-992, -3332.3], [-992.6, -3335.5]] }
+  animals: [{ species: kasuar-prilbovy, count: [0, 1, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.0 }, { type: mesh, height_m: 2.0 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, trunks: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: emuove
+  name: { cs: "Emuové", en: "Emus" }
+  part: upper
+  outline: { face: [-962.0, -3348.0] }
+  animals: [{ species: emu-hnedy, count: [1, 2, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.4 }, { type: mesh, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 1.9 }]
+  has: { gates: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: klokani-rudi
+  name: { cs: "Klokani rudí", en: "Red kangaroos" }
+  part: upper
+  outline: { face: [-926.0, -3352.0] }
+  animals: [{ species: klokan-rudy, count: [2, 7, 3] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.3 }, { type: mesh, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 1.9 }]
+  has: { gates: 1, trunks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: nosali
+  name: { cs: "Nosálové bělohubí", en: "White-nosed coatis" }
+  part: upper
+  outline: { face: [-1008.0, -3402.0] }
+  animals: [{ species: nosal-belohuby, count: [2, 3, 2] }]
+  ground: forest
+  front: [{ type: glass, height_m: 1.8 }]
+  back: [{ type: wall, height_m: 2.0 }]
+  has: { gates: 1, hotwire: true, climb: 6, trunks: 6, rocks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kulani
+  name: { cs: "Kulani", en: "Kulans" }
+  part: upper
+  outline: { face: [-964.0, -3374.0] }
+  animals: [{ species: kulan, count: [1, 4, 1] }]
+  ground: dirt
+  front: [{ type: logfence, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, feed: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: psi-pralesni
+  name: { cs: "Jihoamerické šelmy: psi pralesní", en: "South American carnivores: bush dogs" }
+  part: upper
+  outline: { near: [-900.0, -3382.0] }
+  animals: [{ species: pes-pralesni, count: [1, 2, 0] }]
+  ground: forest
+  front: [{ type: glass, height_m: 1.8 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 1, trunks: 4, rocks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: tayry
+  name: { cs: "Jihoamerické šelmy: tayry", en: "South American carnivores: tayras" }
+  part: upper
+  outline: { near: [-914.0, -3382.0] }
+  animals: [{ species: tayra, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: glass, height_m: 1.8 }]
+  back: [{ type: net, height_m: 3.5 }]
+  has: { roofed: true, gates: 1, climb: 4, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: vydry
+  name: { cs: "Vydry", en: "Otters" }
+  part: upper
+  outline: { face: [-867.0, -3402.0] }
+  animals: [{ species: vydra-severoamericka, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: glass, height_m: 1.6 }]
+  back: [{ type: wall, height_m: 1.8 }]
+  has: { gates: 1, pool: true, rocks: 8, trunks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: vodusky-abok
+  name: { cs: "Vodušky abok", en: "Nile lechwe" }
+  part: upper
+  outline: { face: [-884.0, -3428.0] }
+  animals: [{ species: voduska-abok, count: [1, 5, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.4 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: gazely
+  name: { cs: "Gazely dama", en: "Mhorr gazelles" }
+  part: upper
+  outline: { face: [-996.0, -3428.0] }
+  animals: [{ species: gazela-dama-tmava, count: [1, 5, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.4 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: bongove
+  name: { cs: "Bongové", en: "Bongos" }
+  part: upper
+  outline: { face: [-966.0, -3421.0], minus: [hrosi] }
+  animals: [{ species: bongo-horsky, count: [1, 3, 0] }]
+  ground: dirt
+  front: [{ type: wood, height_m: 1.4 }, { type: ditch, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, feed: 1, trunks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: hrosi
+  name: { cs: "Hroši: venkovní bazén", en: "Hippos: the outdoor pool" }
+  part: upper
+  outline: { ring: [[-941, -3457], [-936.5, -3451.5], [-932.5, -3450], [-929.5, -3447], [-938, -3436], [-940.5, -3432], [-944.5, -3430], [-948, -3429.7], [-951.5, -3431], [-954, -3435], [-950, -3440], [-950, -3450], [-946, -3454]] }
+  animals: [{ species: hroch-obojzivelny, count: [1, 2, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.6 }]
+  back: [{ type: rocks, height_m: 2.0 }]
+  has: { gates: 1, pool: true, rocks: 12 }
+  fact: { cs: "Pavilon ukazuje hrochy pod vodou skrz velká okna vnitřního i venkovního bazénu.", en: "Large windows in the indoor and outdoor pool show the hippos under water." }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2256-pavilon-hrochu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Pavilon_hroch%C5%AF,_Zoo_Praha.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: medojedi
+  name: { cs: "Medojedi", en: "Honey badgers" }
+  part: upper
+  outline: { near: [-833.0, -3454.0] }
+  animals: [{ species: medojed, count: [1, 1, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.7 }]
+  back: [{ type: wall, height_m: 2.0 }]
+  has: { rocks: 9, trunks: 2, gates: 1 }
+  fact: { cs: "Kamenné bludiště s výběhy před Afrikou zblízka má 1 150 m².", en: "The stone maze of yards in front of Africa Up Close covers 1,150 m²." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1443-afrika-zblizka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: psi-usati
+  name: { cs: "Psi ušatí", en: "Bat-eared foxes" }
+  part: upper
+  outline: { near: [-843.0, -3454.0] }
+  animals: [{ species: pes-usaty, count: [1, 1, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.5 }]
+  back: [{ type: wall, height_m: 2.0 }]
+  has: { rocks: 6, gates: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1443-afrika-zblizka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: fenci
+  name: { cs: "Fenci", en: "Fennec foxes" }
+  part: upper
+  outline: { ring: [[-823, -3434.3], [-821.3, -3432], [-820.7, -3428], [-821.3, -3424.5], [-823.6, -3421.3], [-825.8, -3423.6], [-826.7, -3426], [-826.2, -3429.2], [-826.8, -3432.3], [-825, -3434]] }
+  animals: [{ species: fenek, count: [1, 2, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.5 }]
+  back: [{ type: wall, height_m: 2.0 }]
+  has: { rocks: 6, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1443-afrika-zblizka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: dikobrazi-afr
+  name: { cs: "Dikobrazi jihoafričtí", en: "Cape porcupines" }
+  part: upper
+  outline: { near: [-830.0, -3420.0] }
+  animals: [{ species: dikobraz-jihoafricky, count: [1, 2, 0] }]
+  ground: sand
+  front: [{ type: wall, height_m: 1.1 }]
+  back: [{ type: wall, height_m: 1.8 }]
+  has: { rocks: 6, trunks: 2, gates: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1443-afrika-zblizka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: mangusty
+  name: { cs: "Mangusty liščí", en: "Yellow mongooses" }
+  part: upper
+  outline: { near: [-838.0, -3419.0] }
+  animals: [{ species: mangusta-lisci, count: [2, 2, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.4 }]
+  back: [{ type: wall, height_m: 1.8 }]
+  has: { rocks: 6, gates: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1443-afrika-zblizka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: veverky
+  name: { cs: "Veverky kapské", en: "Cape ground squirrels" }
+  part: upper
+  outline: { near: [-847.0, -3434.0] }
+  animals: [{ species: veverka-kapska, count: [2, 3, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 1.3 }]
+  back: [{ type: wall, height_m: 1.6 }]
+  has: { rocks: 5, burrows: 3, gates: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1443-afrika-zblizka", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: medvedi
+  name: { cs: "Lední medvědi", en: "Polar bears" }
+  part: upper
+  outline: { ring: [[-855, -3336], [-846, -3346], [-841, -3347], [-835, -3346], [-832, -3344], [-831.5, -3336], [-833, -3331], [-837, -3327], [-842, -3324], [-848, -3323.5], [-851, -3325], [-854, -3331]] }
+  animals: [{ species: medved-ledni, count: [1, 0, 0] }]
+  ground: concrete
+  front: [{ type: rail, height_m: 1.1 }, { type: ditch, height_m: 3.0 }]
+  back: [{ type: rocks, height_m: 4.0 }]
+  has: { gates: 1, pool: true, terraces: true }
+  fact: { cs: "Nová expozice Arktida nabídne medvědům dva velké výběhy s bazény.", en: "The new Arktida exhibit will give the bears two large yards with pools." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/12046-nova-expozice-pro-ledni-medvedy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: medvedi-sever
+  name: { cs: "Lední medvědi: severní výběh", en: "Polar bears: north yard" }
+  part: upper
+  outline: { ring: [[-846.5, -3363], [-842, -3362], [-838, -3358], [-836.5, -3353], [-838, -3349], [-843, -3347.5], [-848, -3351], [-848, -3358]] }
+  animals: [{ species: medved-ledni, count: [0, 1, 0] }]
+  ground: concrete
+  front: [{ type: rail, height_m: 1.1 }, { type: ditch, height_m: 3.0 }]
+  back: [{ type: rocks, height_m: 4.0 }]
+  has: { gates: 1, terraces: true }
+  fact: { cs: "Nová expozice Arktida nabídne medvědům dva velké výběhy s bazény.", en: "The new Arktida exhibit will give the bears two large yards with pools." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/12046-nova-expozice-pro-ledni-medvedy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: varani
+  name: { cs: "Varani komodští: venkovní voliéra", en: "Komodo dragons: outdoor aviary" }
+  part: upper
+  outline: { osm: "w469918969" }
+  animals: [{ species: varan-komodsky, count: [1, 0, 0] }]
+  ground: sand
+  front: [{ type: glass, height_m: 2.0 }, { type: net, height_m: 6.0 }]
+  back: [{ type: net, height_m: 6.0 }]
+  has: { roofed: true, rocks: 10, trunks: 3, gates: 1, hidehouse: true }
+  fact: { cs: "Venkovní voliéra u Indonéské džungle má 350 m².", en: "The outdoor aviary beside the Indonesian Jungle covers 350 m²." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5828-indoneska-dzungle", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: urzoni
+  name: { cs: "Urzoni kanadští", en: "North American porcupines" }
+  part: rock
+  outline: { face: [-785.0, -3304.0] }
+  animals: [{ species: urzon-kanadsky, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 0.9 }, { type: glass, height_m: 1.3 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { gates: 1, climb: 7, trunks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5811-horsti-kopytnici", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: pandy
+  name: { cs: "Pandy červené", en: "Red pandas" }
+  part: rock
+  outline: { face: [-776.0, -3284.0] }
+  animals: [{ species: panda-cervena, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 0.9 }, { type: glass, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { gates: 1, climb: 9, rocks: 6 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5811-horsti-kopytnici", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: lemuri
+  name: { cs: "Ostrov lemurů", en: "Lemur island" }
+  part: lower
+  outline: { ring: [[-831, -3260], [-829.5, -3262], [-826.5, -3272], [-820, -3273.5], [-811, -3272.5], [-806, -3271], [-804, -3267], [-803, -3260.5], [-803.5, -3258.5], [-806, -3242], [-811, -3231], [-834, -3238.5], [-836.5, -3242], [-835, -3250]] }
+  animals: [{ species: lemur-kata, count: [5, 9, 4] }, { species: vari-belopasy, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: water, height_m: 0.4 }]
+  back: [{ type: water, height_m: 0.4 }]
+  has: { walk: true, climb: 14, rocks: 5 }
+  fact: { cs: "Ostrov obklopují vodní příkopy široké 3,5 metru.", en: "Water moats 3.5 metres wide surround the island." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1478-ostrov-lemuru", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: tucnaci
+  name: { cs: "Tučňáci Humboldtovi a kachyně parníkové", en: "Humboldt penguins and steamer ducks" }
+  part: lower
+  outline: { face: [-791.0, -3182.0] }
+  animals: [{ species: tucnak-humboldtuv, count: [12, 12, 4] }, { species: kachyne-parnikova, count: [1, 1, 0] }]
+  ground: rock
+  front: [{ type: glass, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 1.3 }]
+  has: { gates: 1, pool: true, rocks: 14 }
+  fact: { cs: "Venkovní bazén tučňáků má 90 m² a až 1,5 metru vody.", en: "The penguins' outdoor pool covers 90 m² and is up to 1.5 metres deep." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1450-pavilon-tucnaku", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: plamenaci
+  name: { cs: "Plameňáci", en: "Flamingos" }
+  part: lower
+  outline: { face: [-863.0, -3144.0], cut: [[[-886.0, -3170.0], [-879.0, -3140.0], [-870.0, -3100.0]]] }
+  animals: [{ species: plamenak-kubansky, count: [16, 18, 4] }, { species: plamenak-chilsky, count: [5, 6, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.1 }]
+  back: [{ type: mesh, height_m: 1.4 }]
+  has: { gates: 1, pool: true }
+  estimate: ["count", "barriers", "outline"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: plamenaci-ruzovi
+  name: { cs: "Plameňáci růžoví", en: "Greater flamingos" }
+  part: lower
+  outline: { ring: [[-1022.3, -3204.1], [-1002.8, -3206], [-1001, -3202], [-996, -3198], [-993.5, -3193.5], [-996, -3183], [-998.5, -3176], [-998.8, -3169], [-1003.5, -3159.8], [-1011.3, -3159.8], [-1035.2, -3185.8], [-1035, -3187.6], [-1026.5, -3196.8], [-1022, -3195.5], [-1018.5, -3199], [-1019.3, -3202]] }
+  animals: [{ species: plamenak-ruzovy, count: [14, 16, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.1 }]
+  back: [{ type: mesh, height_m: 1.4 }]
+  has: { gates: 1, pool: true }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: tapiri-cabrakovi
+  name: { cs: "Tapíři čabrakoví", en: "Malayan tapirs" }
+  part: lower
+  outline: { face: [-898.0, -3125.0], cut: [[[-886.0, -3170.0], [-879.0, -3140.0], [-870.0, -3100.0]]] }
+  animals: [{ species: tapir-cabrakovy, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.3 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { gates: 1, pool: true, trunks: 3 }
+  estimate: ["count", "barriers", "outline"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: chapani
+  name: { cs: "Ostrov chápanů", en: "Spider monkey island" }
+  part: lower
+  outline: { ring: [[-917, -3154], [-917, -3163.5], [-912, -3167.5], [-909, -3176], [-904.5, -3180], [-899.5, -3181], [-892.5, -3178], [-884, -3175], [-881, -3170], [-881.5, -3163], [-892, -3153], [-900, -3147.5], [-910, -3149]] }
+  animals: [{ species: chapan-stredoamericky, count: [2, 5, 1] }]
+  ground: forest
+  front: [{ type: water, height_m: 0.4 }]
+  back: [{ type: water, height_m: 0.4 }]
+  has: { climb: 14, fence_where_dry: true }
+  fact: { cs: "Vodní svět propojují s cestami dřevěné lávky a otevřel se roku 2005.", en: "Water World opened in 2005; wooden footbridges link its paths." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: giboni
+  name: { cs: "Ostrov gibonů", en: "Gibbon island" }
+  part: lower
+  outline: { ring: [[-998, -3160], [-995, -3167], [-987, -3167], [-981, -3170], [-975, -3168], [-971, -3164], [-970, -3148], [-978, -3148], [-990, -3151.5]] }
+  animals: [{ species: gibon-stribrny, count: [1, 1, 1] }]
+  ground: forest
+  front: [{ type: water, height_m: 0.4 }]
+  back: [{ type: water, height_m: 0.4 }]
+  has: { climb: 14 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kotulove-ostrov
+  name: { cs: "Ostrůvek kotulů", en: "Squirrel monkey islet" }
+  part: lower
+  outline: { ring: [[-982.5, -3182.5], [-975, -3182.5], [-973.5, -3180], [-973.5, -3175.5], [-978, -3172.5], [-983, -3174.5], [-983, -3180]] }
+  animals: [{ species: kotul-veverovity, count: [3, 5, 2] }]
+  ground: forest
+  front: [{ type: water, height_m: 0.4 }]
+  back: [{ type: water, height_m: 0.4 }]
+  has: { climb: 10 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kotulove
+  name: { cs: "Kotulové veverovití", en: "Squirrel monkeys" }
+  part: lower
+  outline: { hole_of: "r2297841" }
+  animals: [{ species: kotul-veverovity, count: [4, 8, 3] }]
+  ground: forest
+  front: [{ type: water, height_m: 0.4 }]
+  back: [{ type: water, height_m: 0.4 }]
+  has: { climb: 10 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: ostrov-ptaku
+  name: { cs: "Vodní svět: ptačí ostrov", en: "Water World: the bird island" }
+  part: lower
+  outline: { ring: [[-964, -3162], [-962, -3165], [-959.5, -3166], [-951, -3165.5], [-948, -3161], [-945.5, -3155], [-945, -3135], [-947, -3131], [-950.5, -3128.5], [-956, -3127.5], [-959.5, -3129], [-962.5, -3133], [-963.5, -3139], [-962.5, -3151], [-964.5, -3158]] }
+  animals: [{ species: caja-obojkova, count: [1, 1, 0] }, { species: husice-rezava, count: [2, 2, 0] }, { species: kachnicka-karolinska, count: [3, 3, 0] }]
+  ground: grass
+  front: [{ type: water, height_m: 0.4 }]
+  back: [{ type: water, height_m: 0.4 }]
+  has: { trunks: 3 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: sitatungy
+  name: { cs: "Sitatungy a marabuové", en: "Sitatungas and marabou storks" }
+  part: lower
+  outline: { face: [-945.0, -3102.0] }
+  animals: [{ species: sitatunga-zapadoafricka, count: [1, 6, 2] }, { species: marabu-africky, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.2 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { gates: 1, pool: true, feed: 1, trunks: 3 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: mravenecnici
+  name: { cs: "Mravenečníci a kapybary", en: "Giant anteaters and capybaras" }
+  part: lower
+  outline: { face: [-985.0, -3226.0] }
+  animals: [{ species: mravenecnik-velky, count: [1, 1, 0] }, { species: kapybara, count: [1, 3, 2] }]
+  ground: grass
+  front: [{ type: wall, height_m: 1.1 }]
+  back: [{ type: wall, height_m: 1.6 }]
+  has: { gates: 1, pool: true, trunks: 4 }
+  fact: { cs: "Mravenečníci a kapybary žijí v bývalém venkovním výběhu hrochů.", en: "The anteaters and capybaras live in the hippos' former outdoor yard." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5814-terarium", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: tapiri
+  name: { cs: "Tapíři jihoameričtí", en: "Lowland tapirs" }
+  part: lower
+  outline: { face: [-875.0, -3223.0] }
+  animals: [{ species: tapir-jihoamericky, count: [1, 1, 1] }]
+  ground: grass
+  front: [{ type: wall, height_m: 1.1 }, { type: rail, height_m: 1.0 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { gates: 1, pool: true, trunks: 3 }
+  fact: { cs: "Tapíři obývají někdejší výběh nosorožců.", en: "The tapirs live in what was once the rhinos' yard." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5814-terarium", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: vombati
+  name: { cs: "Darwinův kráter: vombati", en: "Darwin Crater: wombats" }
+  part: lower
+  outline: { ring: [[-882.5, -3259.3], [-878, -3260], [-873, -3260.4], [-868.5, -3260.6], [-864.6, -3257.2], [-861.6, -3252], [-860.6, -3240.6], [-864, -3240], [-873, -3244.5], [-874, -3248], [-882, -3252]] }
+  animals: [{ species: vombat-obecny, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: glass, height_m: 1.2 }]
+  back: [{ type: wall, height_m: 1.4 }]
+  has: { gates: 1, burrows: 3, trunks: 4, rocks: 5 }
+  fact: { cs: "Kráter na Tasmánii, po němž se expozice jmenuje, vznikl zhruba před 700–800 tisíci lety.", en: "The Tasmanian crater that gave the exhibit its name formed some 700,000 to 800,000 years ago." }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/12391-darwinuv-krater", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Darwin%C5%AFv_kr%C3%A1ter_Zoo_Praha_4.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: dablove
+  name: { cs: "Darwinův kráter: ďáblové medvědovití", en: "Darwin Crater: Tasmanian devils" }
+  part: lower
+  outline: { ring: [[-880.5, -3274], [-872, -3279], [-862, -3277], [-857, -3270], [-857.5, -3262.5], [-862, -3259], [-867, -3263.4], [-873, -3262.8], [-878.5, -3262.6], [-880.5, -3267]] }
+  animals: [{ species: dabel-medvedovity, count: [1, 2, 0] }]
+  ground: grass
+  front: [{ type: glass, height_m: 1.3 }]
+  back: [{ type: wall, height_m: 1.5 }]
+  has: { gates: 1, burrows: 4, trunks: 9, rocks: 6 }
+  fact: { cs: "Pro zimu mají ďáblové ve výběhu vyhřívané kameny.", en: "For the winter the devils have heated stones in their yard." }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/12391-darwinuv-krater", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Darwin%C5%AFv_kr%C3%A1ter_Zoo_Praha_2.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: klokani-pruchozi
+  name: { cs: "Darwinův kráter: klokani", en: "Darwin Crater: kangaroos" }
+  part: lower
+  outline: { ring: [[-938, -3279], [-920, -3282], [-906, -3280], [-899, -3276], [-903, -3266], [-906, -3259], [-916, -3255.5], [-930, -3259.5], [-938, -3266]] }
+  animals: [{ species: klokan-obrovsky, count: [1, 4, 0] }, { species: klokan-rudokrky, count: [1, 4, 1] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.4 }, { type: mesh, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { walk: true, closed: true, gates: 1, trunks: 4 }
+  fact: { cs: "Průchozí výběh klokanů je dočasně uzavřený z veterinárních důvodů.", en: "The walk-through kangaroo yard is closed for now for veterinary reasons." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/12391-darwinuv-krater", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: gorily-mefou
+  name: { cs: "Centrum Méfou: Richard, Kiburi a Nuru", en: "Méfou Centre: Richard, Kiburi and Nuru" }
+  part: lower
+  outline: { face: [-1145.0, -3143.0] }
+  animals: [{ species: gorila-nizinna, count: [3, 0, 0] }]
+  count_known: true
+  ground: grass
+  front: [{ type: glass, height_m: 2.8 }]
+  back: [{ type: wall, height_m: 3.4 }]
+  has: { gates: 1, rocks: 12, climb: 8, trunks: 8 }
+  fact: { cs: "Samec Richard tu žije se syny Kiburim a Nuruem.", en: "The male Richard lives here with his sons Kiburi and Nuru." }
+  estimate: ["barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2364-centrum-mefou-richard-a-synove-stary-pavilon-goril", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: damani
+  name: { cs: "Damani", en: "Hyraxes" }
+  part: lower
+  outline: { near: [-1185.0, -3123.0] }
+  animals: [{ species: daman-stepni, count: [2, 3, 0] }]
+  ground: rock
+  front: [{ type: glass, height_m: 1.4 }]
+  back: [{ type: wall, height_m: 1.8 }]
+  has: { rocks: 9 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2364-centrum-mefou-richard-a-synove-stary-pavilon-goril", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: gepardi
+  name: { cs: "Gepardi", en: "Cheetahs" }
+  part: lower
+  outline: { face: [-1206.0, -3161.0] }
+  animals: [{ species: gepard, count: [1, 2, 0] }]
+  ground: grass
+  front: [{ type: rail, height_m: 1.0 }, { type: mesh, height_m: 2.4 }]
+  back: [{ type: mesh, height_m: 2.6 }]
+  has: { gates: 2, hotwire: true, rocks: 5, trunks: 4 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: lvi
+  name: { cs: "Lvi indičtí", en: "Asiatic lions" }
+  part: lower
+  outline: { ring: [[-1307, -3194], [-1312, -3189], [-1315.5, -3182], [-1315.5, -3175], [-1313, -3167], [-1308, -3160], [-1301, -3156], [-1293, -3155], [-1284, -3156], [-1276, -3160], [-1270, -3166], [-1268.5, -3170.5], [-1274, -3173], [-1282, -3187.5]] }
+  animals: [{ species: lev-indicky, count: [1, 2, 0] }]
+  ground: sand
+  front: [{ type: rail, height_m: 1.1 }, { type: ditch, height_m: 3.6 }]
+  back: [{ type: wall, height_m: 4.5 }]
+  has: { gates: 1, rocks: 14, trunks: 4, hidehouse: true }
+  fact: { cs: "Venkovní výběhy pavilonu šelem mají dohromady 2 750 m² a s vnitřkem je spojují tunely.", en: "The outdoor yards of the big cat house cover 2,750 m² and tunnels link them to the inside." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1454-pavilon-selem-a-plazu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: tygri-malajsti
+  name: { cs: "Tygři malajští", en: "Malayan tigers" }
+  part: lower
+  outline: { ring: [[-1303, -3210.5], [-1310, -3215], [-1311.5, -3221], [-1308, -3229], [-1302, -3238], [-1294.5, -3241.5], [-1287, -3242.5], [-1279, -3241.5], [-1272, -3238], [-1267, -3233.5], [-1262.5, -3229], [-1264.6, -3222], [-1266, -3213], [-1266, -3204.5], [-1302, -3214]] }
+  animals: [{ species: tygr-malajsky, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.1 }, { type: water, height_m: 2.2 }]
+  back: [{ type: wall, height_m: 4.5 }]
+  has: { gates: 1, pool: true, rocks: 12, trunks: 4 }
+  fact: { cs: "Venkovní výběhy pavilonu šelem mají dohromady 2 750 m² a s vnitřkem je spojují tunely.", en: "The outdoor yards of the big cat house cover 2,750 m² and tunnels link them to the inside." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1454-pavilon-selem-a-plazu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: tygri-sumatersti
+  name: { cs: "Tygři sumaterští", en: "Sumatran tigers" }
+  part: lower
+  outline: { ring: [[-1262.5, -3229], [-1256, -3228], [-1249, -3227.5], [-1243, -3226.5], [-1237, -3224], [-1233, -3220.5], [-1230, -3215.5], [-1228.5, -3208], [-1234, -3205], [-1246, -3198.5], [-1266, -3204.5], [-1266, -3213], [-1264.6, -3222]] }
+  animals: [{ species: tygr-sumatersky, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.1 }, { type: water, height_m: 2.2 }]
+  back: [{ type: wall, height_m: 4.5 }]
+  has: { gates: 1, pool: true, rocks: 9, trunks: 3 }
+  fact: { cs: "Venkovní výběhy pavilonu šelem mají dohromady 2 750 m² a s vnitřkem je spojují tunely.", en: "The outdoor yards of the big cat house cover 2,750 m² and tunnels link them to the inside." }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1454-pavilon-selem-a-plazu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kocky
+  name: { cs: "Kočky rybářské", en: "Fishing cats" }
+  part: lower
+  outline: { ring: [[-1266.5, -3170], [-1257, -3168.6], [-1241, -3177.4], [-1237, -3171], [-1247, -3164.5], [-1258, -3163], [-1267, -3165]] }
+  animals: [{ species: kocka-rybarska, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 3.6 }]
+  back: [{ type: net, height_m: 3.6 }]
+  has: { roofed: true, pool0: true, climb: 5, trunks: 4, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1454-pavilon-selem-a-plazu", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: zelvy
+  name: { cs: "Želvy obrovské a sloní", en: "Giant tortoises" }
+  part: lower
+  outline: { face: [-1155.0, -3197.0] }
+  animals: [{ species: zelva-obrovska, count: [2, 3, 0] }, { species: zelva-sloni, count: [1, 2, 0] }]
+  ground: grass
+  front: [{ type: wall, height_m: 0.6 }]
+  back: [{ type: wood, height_m: 0.8 }]
+  has: { gates: 1, rocks: 5, trunks: 2 }
+  fact: { cs: "Želví výběhy mají 1 370 m²; uvnitř i venku tu oba druhy žijí spolu.", en: "The tortoise yards cover 1,370 m²; both kinds share them, indoors and out." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5813-pavilon-velkych-zelv", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: dikobraz-indicky
+  name: { cs: "Dikobrazi srstnatonosí", en: "Indian crested porcupines" }
+  part: lower
+  outline: { ring: [[-1106, -3188], [-1101, -3189], [-1101, -3182], [-1106, -3179], [-1111, -3183], [-1110.5, -3187]] }
+  animals: [{ species: dikobraz-srstnatonosy, count: [1, 1, 0] }]
+  ground: dirt
+  front: [{ type: wall, height_m: 1.0 }]
+  back: [{ type: wall, height_m: 1.4 }]
+  has: { trunks: 3, rocks: 3, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: africke-skaly
+  name: { cs: "Voliéra Africké skály", en: "African Rocks aviary" }
+  part: rock
+  outline: { face: [-1134.0, -3260.0] }
+  animals: [{ species: ibis-skalni, count: [8, 8, 0] }, { species: cap-cerny, count: [1, 1, 0] }]
+  ground: rock
+  front: [{ type: net, height_m: 9.0 }]
+  back: [{ type: net, height_m: 9.0 }]
+  has: { roofed: true, walk: true, rocks: 10, climb: 4 }
+  fact: { cs: "V průchozí voliéře z roku 2004 hnízdí ibisové skalní přímo na skále.", en: "In this walk-through aviary from 2004 northern bald ibises nest on the rock itself." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5807-ptaci-svet", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: asijska-laguna
+  name: { cs: "Voliéra Asijská laguna", en: "Asian Lagoon aviary" }
+  part: lower
+  outline: { ring: [[-1085, -3240.5], [-1088, -3249], [-1086, -3258], [-1079, -3259.5], [-1046.5, -3261], [-1045, -3250], [-1049, -3240], [-1053, -3235.8]] }
+  animals: [{ species: pelikan-skvrnozoby, count: [2, 2, 0] }, { species: nesyt-bily, count: [2, 2, 0] }, { species: kolpik-bily, count: [3, 3, 0] }]
+  ground: grass
+  front: [{ type: net, height_m: 8.0 }]
+  back: [{ type: net, height_m: 8.0 }]
+  has: { roofed: true, walk: true, pool: true, trunks: 4 }
+  fact: { cs: "Voliéra na ploše 1 000 m² patří od roku 2020 ptákům asijských mokřadů.", en: "Covering 1,000 m², this aviary has been home to birds of Asian wetlands since 2020." }
+  estimate: ["count", "barrier heights", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5807-ptaci-svet", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Aviary_1,_Zoo_Prague.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: pelikani
+  name: { cs: "Pelikáni", en: "Pelicans" }
+  part: lower
+  outline: { ring: [[-1044, -3249], [-1035, -3251.5], [-1020, -3250], [-1010, -3244], [-1005, -3232], [-1007, -3218], [-1016, -3211], [-1026, -3212], [-1034, -3216.5], [-1044, -3214], [-1048, -3220], [-1049, -3229], [-1045, -3238]] }
+  animals: [{ species: pelikan-bily, count: [4, 4, 0] }, { species: pelikan-kaderavy, count: [2, 2, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.0 }]
+  back: [{ type: mesh, height_m: 1.4 }]
+  has: { pool: true, gates: 1 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1456-vodni-svet-a-opici-ostrovy", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: velka-voliera
+  name: { cs: "Velká voliéra: supi", en: "Great Aviary: vultures" }
+  part: rock
+  outline: { osm: "w469669252" }
+  animals: [{ species: sup-hnedy, count: [3, 3, 0] }]
+  ground: rock
+  front: [{ type: steel, height_m: 14.0 }]
+  back: [{ type: steel, height_m: 14.0 }]
+  has: { roofed: true, hidehouse: true, rocks: 8, trunks: 5, climb: 4 }
+  fact: { cs: "Velká voliéra z roku 1972 je 38 metrů dlouhá a 28 metrů vysoká.", en: "The Great Aviary of 1972 is 38 metres long and 28 metres high." }
+  estimate: ["count", "barrier heights"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5807-ptaci-svet", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Zoo_Praha,_v%C3%BDhled_p%C5%99es_velkou_voli%C3%A9ru.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: paovce
+  name: { cs: "Paovce a magoti", en: "Barbary sheep and Barbary macaques" }
+  part: rock
+  outline: { face: [-1195.0, -3269.0] }
+  animals: [{ species: paovce-hrivnata, count: [1, 7, 3] }, { species: makak-magot, count: [2, 5, 2] }]
+  ground: rock
+  front: [{ type: wall, height_m: 1.0 }, { type: mesh, height_m: 2.6 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 1, hotwire: true, feed: 1, trunks: 4 }
+  fact: { cs: "Magoti a paovce sdílejí jeden strmý výběh jako v horách severní Afriky.", en: "Barbary macaques and Barbary sheep share one steep yard, as in the mountains of North Africa." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5811-horsti-kopytnici", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: orlosupi
+  name: { cs: "Orlosupi bradatí", en: "Bearded vultures" }
+  part: rock
+  outline: { face: [-1288.0, -3298.0] }
+  animals: [{ species: orlosup-bradaty, count: [1, 1, 0] }]
+  ground: rock
+  front: [{ type: steel, height_m: 9.0 }]
+  back: [{ type: steel, height_m: 9.0 }]
+  has: { roofed: true, climb: 3, rocks: 3 }
+  fact: { cs: "Voliéra orlosupů patří mezi nejstarší v zoo.", en: "The bearded vultures' aviary is among the oldest in the zoo." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5811-horsti-kopytnici", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: kozorozci
+  name: { cs: "Kozorožci kavkazští", en: "West Caucasian turs" }
+  part: rock
+  outline: { face: [-1341.0, -3343.0] }
+  animals: [{ species: kozorozec-kavkazsky, count: [1, 7, 2] }]
+  ground: rock
+  front: [{ type: wall, height_m: 1.0 }, { type: mesh, height_m: 2.4 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 1, feed: 1, trunks: 4 }
+  fact: { cs: "Skalní svahy zoo jsou zčásti chráněné jako přírodní památka.", en: "Parts of the zoo's rocky slopes are protected as a natural monument." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5811-horsti-kopytnici", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: tahri
+  name: { cs: "Tahři himálajští", en: "Himalayan tahrs" }
+  part: rock
+  outline: { face: [-1401.0, -3385.0] }
+  animals: [{ species: tahr-himalajsky, count: [1, 6, 2] }]
+  ground: rock
+  front: [{ type: wall, height_m: 1.0 }, { type: mesh, height_m: 2.4 }]
+  back: [{ type: mesh, height_m: 2.4 }]
+  has: { gates: 1, feed: 1, trunks: 3 }
+  estimate: ["count", "barrier heights"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/5811-horsti-kopytnici", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Zoo_Praha,_v%C3%BDb%C4%9Bh_horsk%C3%BDch_kopytn%C3%ADk%C5%AF.jpg", title: "Wikimedia Commons: photos used to read the barriers", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: gorali
+  name: { cs: "Goralové sečuánští", en: "Chinese gorals" }
+  part: rock
+  outline: { ring: [[-1433.5, -3492.5], [-1429.5, -3486], [-1427.8, -3481], [-1431, -3476.5], [-1435, -3468], [-1445, -3470.5], [-1457, -3475], [-1455, -3486], [-1445, -3492]] }
+  animals: [{ species: goral-secuansky, count: [1, 2, 0] }]
+  ground: forest
+  front: [{ type: rail, height_m: 1.0 }, { type: mesh, height_m: 2.0 }]
+  back: [{ type: mesh, height_m: 2.2 }]
+  has: { gates: 1, trunks: 3, rocks: 5 }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: hadilovi
+  name: { cs: "Hadilovi písaři", en: "Secretary birds" }
+  part: lower
+  outline: { face: [-1407.0, -3331.0], cut: [[[-1392.0, -3345.0], [-1392.0, -3270.0]]] }
+  animals: [{ species: hadilov-pisar, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.1 }, { type: mesh, height_m: 1.5 }]
+  back: [{ type: mesh, height_m: 1.8 }]
+  has: { gates: 1, pool: true }
+  estimate: ["count", "barriers", "outline"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1685-ptaci-mokrady", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: jerabi
+  name: { cs: "Jeřábi", en: "Cranes" }
+  part: lower
+  outline: { face: [-1348.0, -3280.0], cut: [[[-1392.0, -3345.0], [-1392.0, -3270.0]], [[-1336.0, -3320.0], [-1336.0, -3235.0]]] }
+  animals: [{ species: jerab-mandzusky, count: [1, 1, 0] }, { species: jerab-rajsky, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.1 }, { type: mesh, height_m: 1.4 }]
+  back: [{ type: mesh, height_m: 1.6 }]
+  has: { gates: 1, pool: true }
+  fact: { cs: "Jeřáby a husy v otevřených výbězích obcházíte po dřevěných chodnících.", en: "Wooden walkways lead past the open yards of the cranes and geese." }
+  estimate: ["count", "barriers", "outline"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1685-ptaci-mokrady", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: husy
+  name: { cs: "Vodní ptáci", en: "Waterfowl" }
+  part: lower
+  outline: { face: [-1314.0, -3259.0], cut: [[[-1336.0, -3320.0], [-1336.0, -3235.0]]] }
+  animals: [{ species: berneska-rudokrka, count: [4, 4, 0] }, { species: husa-cisarska, count: [2, 2, 0] }, { species: jerab-bily, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.1 }, { type: mesh, height_m: 1.3 }]
+  back: [{ type: mesh, height_m: 1.5 }]
+  has: { gates: 1, pool: true }
+  estimate: ["count", "barriers", "outline"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1685-ptaci-mokrady", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: ibisove
+  name: { cs: "Ptačí mokřady: čtyři voliéry", en: "Bird Wetlands: the four aviaries" }
+  part: lower
+  outline: { face: [-1416.0, -3306.0] }
+  animals: [{ species: ibis-rudy, count: [9, 9, 0] }, { species: ibis-hagedas, count: [2, 2, 0] }]
+  ground: grass
+  front: [{ type: net, height_m: 7.0 }]
+  back: [{ type: net, height_m: 7.0 }]
+  has: { roofed: true, gates: 1, trunks: 4 }
+  fact: { cs: "Čtyři voliéry představují mokřadní ptáky Eurasie, Afriky a dvou oblastí Jižní Ameriky.", en: "The four aviaries show wetland birds of Eurasia, Africa and two regions of South America." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1685-ptaci-mokrady", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: clunozobci
+  name: { cs: "Člunozobci (přestavba)", en: "Shoebills (being rebuilt)" }
+  part: lower
+  outline: { ring: [[-1418, -3272], [-1408.5, -3279], [-1405.5, -3282.5], [-1394, -3270], [-1398, -3266], [-1392, -3262.5], [-1401, -3255], [-1404, -3254.5]] }
+  animals: []
+  ground: grass
+  front: [{ type: hoarding, height_m: 2.0 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { site: true, gates: 1 }
+  fact: { cs: "Expozice člunozobců se přestavuje do května 2027.", en: "The shoebill exhibit is being rebuilt until May 2027." }
+  estimate: ["barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1685-ptaci-mokrady", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: orli
+  name: { cs: "Orli", en: "Sea eagles" }
+  part: lower
+  outline: { ring: [[-888, -3108], [-868, -3109], [-864.5, -3104], [-865, -3099], [-862, -3093], [-872, -3090], [-886, -3091], [-893, -3098]] }
+  animals: [{ species: orel-vychodni, count: [1, 1, 0] }, { species: orel-belohlavy, count: [1, 0, 0] }]
+  ground: grass
+  front: [{ type: steel, height_m: 6.0 }]
+  back: [{ type: steel, height_m: 6.0 }]
+  has: { roofed: true, climb: 4, trunks: 2, hidehouse: true }
+  estimate: ["count", "barriers", "outline traced"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: supi
+  name: { cs: "Supi a kondoři", en: "Vultures" }
+  part: lower
+  outline: { osm: "w406905534" }
+  animals: [{ species: sup-kapucin, count: [1, 1, 0] }, { species: sup-mrchozravy, count: [1, 1, 0] }, { species: kondor-kralovsky, count: [1, 1, 0] }]
+  ground: grass
+  front: [{ type: steel, height_m: 5.0 }]
+  back: [{ type: steel, height_m: 5.0 }]
+  has: { roofed: true, climb: 5, trunks: 3, hidehouse: true }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: dvojzoborozci
+  name: { cs: "Dvojzoborožci", en: "Hornbills" }
+  part: lower
+  outline: { osm: "w469714381" }
+  animals: [{ species: dvojzoborozec-indicky, count: [1, 1, 0] }, { species: dvojzoborozec-nosorozci, count: [1, 1, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 4.0 }]
+  back: [{ type: net, height_m: 4.0 }]
+  has: { roofed: true, climb: 5, hidehouse: true }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: sojkovci
+  name: { cs: "Sojkovci", en: "Laughingthrushes" }
+  part: lower
+  outline: { osm: "w736206816" }
+  animals: [{ species: sojkovec-dvoubarvy, count: [3, 3, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 3.4 }]
+  back: [{ type: net, height_m: 3.4 }]
+  has: { roofed: true, climb: 5, hidehouse: true }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/lexikon-zvirat", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: ptaci-priroda-1
+  name: { cs: "Příroda kolem nás: voliéra 1", en: "Nature Around Us: aviary 1" }
+  part: lower
+  outline: { face: [-1030.0, -3085.0] }
+  animals: [{ species: stehlik-obecny, count: [6, 6, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 5.0 }]
+  back: [{ type: net, height_m: 5.0 }]
+  has: { roofed: true, walk: true, climb: 4 }
+  fact: { cs: "Dvě průchozí voliéry mají 115 a 200 m² a žijí v nich drobní ptáci našich lesů a luk.", en: "Two walk-through aviaries of 115 and 200 m² hold small birds of Czech woods and meadows." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1467-2005-priroda-kolem-nas", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: ptaci-priroda-2
+  name: { cs: "Příroda kolem nás: voliéra 2", en: "Nature Around Us: aviary 2" }
+  part: lower
+  outline: { face: [-1013.0, -3077.0] }
+  animals: [{ species: dudek-chocholaty, count: [2, 2, 0] }, { species: stehlik-obecny, count: [3, 3, 0] }]
+  ground: forest
+  front: [{ type: net, height_m: 5.0 }]
+  back: [{ type: net, height_m: 5.0 }]
+  has: { roofed: true, walk: true, climb: 4 }
+  fact: { cs: "Dvě průchozí voliéry mají 115 a 200 m² a žijí v nich drobní ptáci našich lesů a luk.", en: "Two walk-through aviaries of 115 and 200 m² hold small birds of Czech woods and meadows." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1467-2005-priroda-kolem-nas", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: detska-kozy
+  name: { cs: "Dětská zoo: kozy a ovce", en: "Children's zoo: goats and sheep" }
+  part: lower
+  outline: { osm: "w1102652192" }
+  animals: [{ species: koza-domaci, count: [2, 6, 3] }, { species: ovce-domaci, count: [1, 5, 2] }]
+  ground: dirt
+  front: [{ type: wood, height_m: 1.1 }]
+  back: [{ type: electric, height_m: 1.1 }]
+  has: { walk: true, gates: 2, feed: 2, trunks: 3 }
+  fact: { cs: "K ovcím mohou děti přímo do ohrady a nakrmit je granulemi.", en: "Children may enter the sheep pen and feed them pellets." }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1463-detska-zoo", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: detska-lamy
+  name: { cs: "Dětská zoo: alpaky a zebu", en: "Children's zoo: alpacas and zebus" }
+  part: lower
+  outline: { face: [-1055.0, -3050.0] }
+  animals: [{ species: lama-alpaka, count: [1, 4, 1] }, { species: zebu, count: [1, 2, 0] }]
+  ground: grass
+  front: [{ type: wood, height_m: 1.2 }]
+  back: [{ type: wood, height_m: 1.2 }]
+  has: { gates: 1, feed: 1, trunks: 2 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1463-detska-zoo", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+
+- id: detska-dvur
+  name: { cs: "Dětská zoo: prasata a drůbež", en: "Children's zoo: pigs and poultry" }
+  part: lower
+  outline: { face: [-1080.0, -3070.0] }
+  animals: [{ species: prase-domaci, count: [1, 2, 3] }, { species: kur-domaci, count: [1, 8, 0] }, { species: krocan-domaci, count: [1, 2, 0] }, { species: husa-domaci-labuti, count: [1, 3, 0] }]
+  ground: dirt
+  front: [{ type: wood, height_m: 1.1 }]
+  back: [{ type: wood, height_m: 1.1 }]
+  has: { gates: 1, feed: 1 }
+  estimate: ["count", "barriers"]
+  sources:
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1463-detska-zoo", title: "Zoo Praha", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low

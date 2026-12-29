@@ -1,4 +1,4 @@
-"""The closed areas between the zoo's mapped fences, walls and buildings: the raw material of its enclosures."""
+"""The closed areas between the zoo's mapped fences, walls and buildings: raw material of the enclosures."""
 
 from __future__ import annotations
 
@@ -34,7 +34,11 @@ def joined(lines: dict[str, object], snap: float = SNAP_M) -> list[object]:
         for part in shapely.get_parts(g):
             if part.is_ring:
                 continue
-            for end in (Point(part.coords[0]), Point(part.coords[-1])):
+            a, b = Point(part.coords[0]), Point(part.coords[-1])
+            if part.length > 4 * snap and 0 < a.distance(b) <= snap:  # a yard whose own ends nearly meet
+                out.append(LineString([a, b]))
+                continue
+            for end in (a, b):
                 near = [j for j in tree.query(end, "dwithin", snap) if j != i]
                 best = min(((geoms[j].distance(end), j) for j in near), default=None)
                 if best is None or best[0] < 1e-3:

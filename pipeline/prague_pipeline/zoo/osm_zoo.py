@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +18,7 @@ from ..crs import wgs84_to_5514
 from ..pack.frame import krovak_to_scene
 
 CONF = Path(osm.__file__).with_name("osmconf_zoo.ini")
+VERSION = 1
 ZOO_RELATION = "r2412567"
 BBOX_WGS84 = (14.3975, 50.1130, 14.4145, 50.1235)  # west, south, east, north, with some room
 _HSTORE = re.compile(r'"((?:[^"\\]|\\.)*)"=>"((?:[^"\\]|\\.)*)"')
@@ -46,8 +49,23 @@ def bbox_5514() -> tuple[float, float, float, float]:
 
 
 def read(ctx: Context) -> tuple[object, dict[str, Thing]]:
-    """(the zoo's outline, the things in or across it by id)."""
+    """(the zoo's outline, the things in or across it by id); kept in the area's cache, since reading the
+    whole city's extract takes half a minute."""
     pbf = osm.fetch(ctx)
+    stat = pbf.stat()
+    text = f"v{VERSION} {pbf.name} {stat.st_size} {int(stat.st_mtime)} {BBOX_WGS84} {CONF.read_text()}"
+    tag = hashlib.sha256(text.encode()).hexdigest()[:12]
+    path = ctx.paths.area_root() / "content_cache" / f"zoo-{tag}.json"
+    if not path.exists():
+        outline, things = _read(pbf)
+        rows = [[t.id, shapely.to_wkt(t.geom, 3), t.tags] for t in things.values()]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps([shapely.to_wkt(outline, 3), rows], ensure_ascii=False), encoding="utf-8")
+    outline, rows = json.loads(path.read_text(encoding="utf-8"))
+    return shapely.from_wkt(outline), {i: Thing(i, shapely.from_wkt(g), t) for i, g, t in rows}
+
+
+def _read(pbf: Path) -> tuple[object, dict[str, Thing]]:
     things: dict[str, Thing] = {}
     for layer in ("multipolygons", "lines", "points"):
         df = osm.read(pbf, layer, bbox_5514(), conf=CONF)

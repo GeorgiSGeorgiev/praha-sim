@@ -178,7 +178,11 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
     if args.sheet:
         from .zoo import sheet
 
-        sheet.write(ctx, tuple(float(v) for v in args.box.split(",")), args.sheet, bare=args.bare)
+        sheet.write(ctx, tuple(float(v) for v in args.box.split(",")), args.sheet, args.table, bare=args.bare)
+    if args.table:
+        from .zoo import table
+
+        return table.report(ctx)
     return 0
 
 
@@ -420,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     zo.add_argument("--box", default="-1600,-3790,-690,-3010", help="x0,z0,x1,z1 in scene metres")
     zo.add_argument("--bare", action="store_true", help="the sheet's photo without the map")
-    zo.add_argument("--out", type=Path, help="write zoo.json here")
+    zo.add_argument("--table", action="store_true", help="the enclosures and what is wrong with them")
     zo.set_defaults(func=_cmd_zoo)
     nt = sub.add_parser("new-trams", help="the lines planned on a tram track still being built")
     nt.add_argument("--area", default="pilot")

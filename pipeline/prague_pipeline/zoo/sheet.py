@@ -1,5 +1,5 @@
-"""A working sheet of a piece of the zoo (`pp zoo --sheet`): the IPR Praha orthophoto (10 cm, June 2024) under the
-mapped fences, paths, buildings and animals and the enclosures of the table, with a grid in scene metres.
+"""A working sheet of a piece of the zoo (`pp zoo --sheet`): the IPR Praha orthophoto (10 cm, June 2024) under
+the mapped fences, paths, buildings and animals and the enclosures of the table, with a grid in scene metres.
 For checking outlines by eye; nothing of the photo goes into the game."""
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import numpy as np
 from ..context import Context
 from ..fetch.sources import IPR_ORTHO_SERVICE
 from ..pack.frame import krovak_to_scene, scene_to_krovak
+from .enclosures import resolve
 from .faces import faces
 from .osm_zoo import Thing, read
 
@@ -79,12 +80,15 @@ def write(
     ctx: Context,
     box: tuple[float, ...],
     out: Path,
-    enclosures: list = (),
+    table: bool = False,
     width: int = 1600,
     bare: bool = False,
 ) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
-    _, things = read(ctx)
+    outline, things = read(ctx)
+    enclosures = (
+        [(e.id, e.ring, "#f55" if e.problems else "#5f5") for e in resolve(things, outline)] if table else []
+    )
     x0, z0, x1, z1 = box
     k = width / (x1 - x0)
     px = 1.0 / k  # one screen pixel in metres
@@ -100,7 +104,8 @@ def write(
         if x0 < x < x1 and z0 < z < z1:
             svg.append(
                 f'<text x="{x:.1f}" y="{z:.1f}" font-size="{size * px:.2f}" fill="{colour}" stroke="#000" '
-                f'stroke-width="{2.5 * px:.2f}" paint-order="stroke" text-anchor="middle">{html.escape(text)}</text>'
+                f'stroke-width="{2.5 * px:.2f}" paint-order="stroke" '
+                f'text-anchor="middle">{html.escape(text)}</text>'
             )
 
     if not bare:
@@ -130,7 +135,8 @@ def write(
                 label(q.x, q.y, t.name, "#0ff", 11)
     for name, poly, colour in enclosures:
         svg.append(
-            f'<path d="{_path(poly)}" stroke="{colour}" stroke-width="{2.4 * px}" fill="{colour}" fill-opacity=".14"/>'
+            f'<path d="{_path(poly)}" stroke="{colour}" stroke-width="{2.4 * px}" '
+            f'fill="{colour}" fill-opacity=".14"/>'
         )
         q = poly.representative_point()
         label(q.x, q.y, name, "#fff", 12)

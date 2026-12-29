@@ -588,6 +588,9 @@ Dejvice and Střešovice touch only the parts of Hradčany and Bubeneč that rin
 | 6 | 26.2 | 17,447 | 19 MB | about 1 MB (sum 228) | 491.8 km², 1,300,765 | Benice, Kolovraty, Královice, Pitkovice, Újezd nad Lesy |
 | 7 | 4.4 | 667 | 0 MB | about 1 MB (sum 229) | 496.2 km², 1,301,432 | Lipany, Nedvězí u Říčan |
 
+**Measured with ring 1 (2026-12-29):** the data is 74.9 MB for 76.3 km² (0.98 MB per km²; the ring alone 44 MB, 0.82 per km²), 73 % of the forecast. With the same share for the other rings the sums become about 114 MB with ring 2, 140
+with ring 3, 162 with ring 4, 174 with ring 5 and 176 for the whole city; with program, sounds and pictures (24 MB) the site is about 200 MB, under the warning at 350 MB. The first forecast, for comparison:
+
 Forecast (an estimate until part A is measured): about 460 of the 873 MB of raw 3D data may lie inside today's area, which makes 31 MB on the site 6.7 % of it; the outskirts are thinner, so their raw data tells more than their km² (by km² alone the city would need 680 MB).
 **The raw 3D data of the whole city is 3.7 GB, above our 3 GB rule for the build server:** from ring 3 on the build must fetch district by district.
 
@@ -625,20 +628,21 @@ Marks as above. Every part is pushed on its own when its tests are green. The ri
   - [x] People at the Christmas markets who turn fast on one spot when others stand around them; some determined people push through a crowd, and nobody pushed ends in a wall, bench, tree, stall or bicycle stand.
   - [x] People who walk in the air beside a bridge, behind its railing: 4,320 of 40,596 places on bridges had nothing under them, now 219 (`pack/peds_deck.py`, `bridge-walk.test.ts`).
   - [x] Cars that cut the corner of a building in a turn: lanes and turns know the room between the houses (`pack/house_room.py`, `house-room.ts`, `house-turns.ts`, `walls-pilot.test.ts`). Left: see `m9-todo.md`.
-- [ ] **2. Make room**
+- [x] **2. Make room**
   - [x] Measured, 25 views on the UHD 630, before and after: see `m9-todo.md` for the first visit (13.4 -> 9.4 MB); frame time and step the same within 0.6 ms.
   - [x] Network, flows, footways, flood closings, walls and kerbs in squares of 1 km (`pack/squares.py`, `web/src/sim/region/`), loaded round the camera; the timetable without its repetitions (1.8 MB -> 0.4 MB, still for the whole city: every line vehicle needs its whole way); the files of fires and floods only when one happens.
-  - [ ] Still one file for the area: landmarks (478 kB with the east), furniture (374), homes (199), crossings (166), content (152), projects, entrances, staircases. To be cut in squares when a part brings the first visit over 10 MB again.
+  - [x] Furniture and entrances round the camera first (`pack/near.py`), coarse tiles out of sight after the first picture: 11.3 -> 9.8 MB with the whole ring.
+  - [ ] Still one file for the area: landmarks (583 kB with the whole ring), homes (345), crossings (251), content (215), projects, staircases. **Ring 2 has 0.2 MB of room in the first visit: cut these first.**
   - [x] Far districts no longer in middle detail (part A had brought the first visit to 12.1 MB and the frame time up by 1.9 ms): middle detail reaches 2.6 km instead of 6 (Medium), where a roof is a pixel or two high, and until the
     city can be used only 1.5 km; the rest is refined after, blending as ever (`tier.ts` `lod1Distance`, `tile-manager.ts`). So neither grows with the city any more, except for the coarse tiles (23 kB each).
   - [x] The simulation holds a region round the camera and lets it grow without a visible change: a second worker builds the larger city, only the differences are laid over the running one. Proof: `region-grow.test.ts`, a world that grew equals one built in one go, table for table. (`?region=all` holds everything from the start.)
   - [x] The game behaves as before on the present area (all tests), step and first visit not above today's.
 - [x] **3. The build:** areas by cadastral code; two jobs in CI, `layers` (stages 01 to 12) and `data` (14, 15 and the checks); packing on all processor cores on Linux (`pack/aside.py`; one after another on Windows).
 - [x] **4. Part A, east:** rest of Karlín, Žižkov and Vinohrady; Vršovice, Libeň. Facts, crucial sights, checks, look, publish.
-- [ ] **5. Part B, south:** rest of Smíchov and Nusle; Podolí, Radlice, Košíře; Dvorecký most, Pankrác with metro D, Nusle Bridge.
-- [ ] **6. Part C, west and north:** rest of Hradčany and Bubeneč; Dejvice, Střešovice, Břevnov, Troja; Stromovka, the zoo.
-- [ ] **7. Roads drawn too low over others** ("wall under a road"), solved for all roads together.
-- [ ] **8. New sounds** for the zoo, Podolí and Nusle Bridge; bells of the new churches.
+- [x] **5. Part B, south:** rest of Smíchov and Nusle; Podolí, Radlice, Košíře; Dvorecký most, Pankrác with metro D, Nusle Bridge.
+- [x] **6. Part C, west and north:** rest of Hradčany and Bubeneč; Dejvice, Střešovice, Břevnov, Troja; Stromovka, the zoo.
+- [-] **7. Roads drawn too low over others** ("wall under a road"): looked at again with the whole ring; the places are bridge heads, each different, not crossings with one cause. No general rule found; 232 places, `m9-todo.md`.
+- [-] **8. New sounds:** the metro inside Nusle Bridge. Not done: zoo, Podolí, chairlift (no free recordings yet); the new churches do not ring (no published times).
 - [ ] **9. Everything checked, looked at, measured, reported** (`M9_RING1_REPORT.md`); `films.spec.ts` reliable.
 
 ### Every ring, in this order

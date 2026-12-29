@@ -179,18 +179,18 @@ category are ours, so please move, add or strike whatever you like.
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Congress Centre (new) | 525, 2826 | **no** | side to the valley; front; roof |
-| Podolí Waterworks (new) | -97, 3448 | **no** | arched halls from the river and from the hill |
-| Podolí Swimming Stadium (new) | -252, 4012 | **no** | the curved stand, from the pools |
+| Congress Centre (new) | 525, 2826 | yes (most sizes guessed) | side to the valley; front; roof |
+| Podolí Waterworks (new) | -97, 3448 | yes (most sizes guessed) | arched halls from the river and from the hill |
+| Podolí Swimming Stadium (new) | -252, 4012 | yes (most sizes guessed) | the curved stand, from the pools |
 | Dvorecký Bridge (shared with Praha 5) | -633, 4142 | **no** | angular pillars from the river; lamps; the end at each bank |
-| City Tower, Pankrác (new) | 1071, 4130 | **no** | whole tower from two sides |
-| V Tower, Pankrác (new) | 1056, 4259 | **no** | whole tower, the V from the front |
+| City Tower, Pankrác (new) | 1071, 4130 | yes (most sizes guessed) | whole tower from two sides |
+| V Tower, Pankrác (new) | 1056, 4259 | yes (most sizes guessed) | whole tower, the V from the front |
 
 **2. Important (good to have)**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Nusle Town Hall (new) | 1358, 2786 | no | front |
+| Nusle Town Hall (new) | 1358, 2786 | yes (most sizes guessed) | front |
 | St Wenceslas, Nusle (new) | 1525, 2892 | no | front and tower |
 | St Pancras (new) | 715, 3298 | no | whole church |
 | St Michael, Podolí (new) | -26, 3071 | no | whole church |
@@ -219,11 +219,11 @@ category are ours, so please move, add or strike whatever you like.
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | St Wenceslas, Smíchov | -1180, 1569 | yes | only if something looks wrong |
-| Zlatý Anděl | -1213, 1845 | **no** | glass corner with the angel; reviewers could not recognise it |
-| Winternitz Villa (Adolf Loos) | -2340, 2241 | **no** | street side and garden side |
-| Bertramka | -1869, 1889 | **no** | house and courtyard |
-| Smíchov Station and its new terminal (new) | -946, 2951 | **no** | station front; what is finished of the new building |
-| ČSOB headquarters, Radlice (new) | -2455, 3236 | **no** | both buildings, green roofs |
+| Zlatý Anděl | -1213, 1845 | yes (most sizes guessed) | glass corner with the angel; reviewers could not recognise it |
+| Winternitz Villa (Adolf Loos) | -2340, 2241 | yes (most sizes guessed) | street side and garden side |
+| Bertramka | -1869, 1889 | yes (most sizes guessed) | house and courtyard |
+| Smíchov Station and its new terminal (new) | -946, 2951 | yes (most sizes guessed) | station front; what is finished of the new building |
+| ČSOB headquarters, Radlice (new) | -2455, 3236 | yes (most sizes guessed) | both buildings, green roofs |
 
 **2. Important (good to have)**
 
@@ -236,7 +236,7 @@ category are ours, so please move, add or strike whatever you like.
 | Smíchov Synagogue | -1294, 1753 | no | front |
 | Staropramen Brewery | -953, 2121 | no | street front, chimney |
 | St John of Nepomuk, Košíře (new) | -3942, 2075 | no | front and tower |
-| Děvín Water Tower (new) | -1563, 3879 | no | whole tower |
+| Děvín Water Tower (new) | -1563, 3879 | yes (most sizes guessed) | whole tower |
 | St Philip and St James, Arbes Square area | -2387, 2838 | no | whole church |
 | Smíchov Town Hall | -1261, 1588 | no | front |
 
@@ -259,22 +259,22 @@ category are ours, so please move, add or strike whatever you like.
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Břevnov Monastery with St Margaret (new) | -4636, 305 | **no** | church from the front and side; gate; prelature |
-| Müller Villa (new) | -3059, -566 | **no** | street side, valley side |
-| National Technical Library (new) | -2186, -1828 | **no** | whole glass building, one near photo of the skin |
-| Hotel International (new) | -2005, -2431 | **no** | whole front; the star tower |
-| Great Strahov Stadium (new) | -2396, 780 | **no** | outer stands; from above if you have it |
-| General Staff building, Vítězné náměstí (new) | -1965, -1376 | **no** | front to the round square |
+| Břevnov Monastery with St Margaret (new) | -4636, 305 | yes (most sizes guessed) | church from the front and side; gate; prelature |
+| Müller Villa (new) | -3059, -566 | yes (most sizes guessed) | street side, valley side |
+| National Technical Library (new) | -2186, -1828 | yes (most sizes guessed) | whole glass building, one near photo of the skin |
+| Hotel International (new) | -2005, -2431 | yes (most sizes guessed) | whole front; the star tower |
+| Great Strahov Stadium (new) | -2396, 780 | yes (most sizes guessed) | outer stands; from above if you have it |
+| General Staff building, Vítězné náměstí (new) | -1965, -1376 | yes (most sizes guessed) | front to the round square |
 | Baba estate (functionalist villas) (new) | -2571, -2955 | **no** | five to eight villas, street and garden side |
-| Bílek Villa (new) | -917, -857 | **no** | brick front, columns like ears of corn |
-| Public Transport Museum, Střešovice (new) | -2328, -718 | **no** | halls with gates |
-| Old Wastewater Plant, Bubeneč (new) | -1361, -2515 | **no** | brick hall with its two chimneys |
+| Bílek Villa (new) | -917, -857 | yes (most sizes guessed) | brick front, columns like ears of corn |
+| Public Transport Museum, Střešovice (new) | -2328, -718 | yes (most sizes guessed) | halls with gates |
+| Old Wastewater Plant, Bubeneč (new) | -1361, -2515 | yes (most sizes guessed) | brick hall with its two chimneys |
 
 **2. Important (good to have)**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| St Norbert, Střešovice (new) | -3098, -454 | no | front with towers |
+| St Norbert, Střešovice (new) | -3098, -454 | yes (most sizes guessed) | front with towers |
 | St Matthew, Dejvice (new) | -3126, -2864 | no | church and graveyard |
 | St Adalbert, Dejvice (new) | -2472, -1657 | no | front |
 | St Gotthard, Bubeneč (new) | -931, -1844 | no | front and tower |
@@ -286,7 +286,7 @@ category are ours, so please move, add or strike whatever you like.
 | Faculty of Architecture, CTU (new) | -2240, -1951 | no | whole building |
 | University of Chemistry and Technology; CTU halls (new) | -2207, -1671 | no | main fronts |
 | Masaryk College (new) | -2483, -1502 | no | front |
-| Strahov transmitter tower (new) | -3247, 850 | no | whole tower |
+| Strahov transmitter tower (new) | -3247, 850 | yes (most sizes guessed) | whole tower |
 | Pyramida Hotel (new) | -2954, 182 | no | whole building |
 | Imperial Mill (Císařský mlýn) (new) | -1156, -2380 | no | gate and houses |
 | Glass Palace, Bubeneč (new) | -1588, -1529 | no | front |
@@ -322,7 +322,7 @@ category are ours, so please move, add or strike whatever you like.
 | National Technical Museum | 259, -1116 | **no** | front to Letná |
 | St Anthony of Padua | 994, -1249 | **no** | front with the two towers |
 | Holešovice Market | 1769, -1272 | **no** | gate with the two bulls, main hall |
-| Governor's Summer Palace, Stromovka | -502, -1904 | **no** | whole building |
+| Governor's Summer Palace, Stromovka | -502, -1904 | yes (most sizes guessed) | whole building |
 | Sparta stadium, Letná | -377, -1369 | **no** | main stand from the street |
 | Electric Company building, Bubenská | 1085, -1239 | **no** | whole white building |
 
@@ -465,7 +465,7 @@ category are ours, so please move, add or strike whatever you like.
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Troja Château (new) | -596, -3215 | **no** | garden front with the staircase; gate side |
+| Troja Château (new) | -596, -3215 | yes (most sizes guessed) | garden front with the staircase; gate side |
 | Troja Bridge (new) | 1068, -2780 | **no** | the arch from the river |
 | Zoo: Indonesian Jungle (new) | -788, -3343 | **no** | the domed roof |
 | Zoo: Valley of the Elephants (new) | -1117, -3524 | **no** | house and enclosure |

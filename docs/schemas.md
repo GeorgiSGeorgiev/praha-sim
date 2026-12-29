@@ -382,6 +382,10 @@ These are binary containers (format above) with `kind` 2 = network, 3 = transit,
 
 **`crossings.bin.gz`** (kind 5, `pack/squares.py`, cut by `pp publish`): the zebra crossings of the whole area alone, with the stubs that lengthen them, in the format of `peds.bin`: all that is needed to paint them.
 
+**`near/{q}.json`** and **`seats.json`** (`pack/near.py`, written by `pp publish`): `near/` holds the rows of `furniture.json` (`benches`, `bins`, `lamps`) and `entrances.json` by the same squares of 1 km,
+`{furniture?: {benches, bins, lamps}, entrances?: {entrances}}`; `index.json` lists them in `near: {size, path, squares}`. The page loads those round the camera first and the whole files once the city can be used
+(`render/props/near-first.ts`). `seats.json` has `benches` and `picnics` of the furniture, all that the simulation needs.
+
 **`transit.bin.gz` as published** (version 2, `pack/thin.py`, rewritten by `pp publish`; `14_pack` writes version 1): sections as below, but 3 is u32 vertStart[S+1] Δ1 (counting every vertex) · i32 xz[2U] Δ2 · u16 y[U] Δ1 · u8 vflags[U] · u8 fill[U] · i32 no[K] Δ1. U different vertices, each once; the shapes run through `no`; `fill` even vertices lie between one and the next and are put back in by the web (within 3 cm).
 
 **`macro_flows.bin.gz`** (kind 4), from `11_demand_assignment` (OSM-derived, **ODbL**; demand is an **estimate** calibrated to published TSK 2025 counts). Hourly flow and speed per directed link, in the link order the web builds from `network.bin`: link `2e` = edge e `from → to`, link `2e + 1` = `to → from` (always present in the file; 0 flow and the limit as speed when the edge is one-way).

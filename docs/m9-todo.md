@@ -114,3 +114,30 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Census:** one small census district (342068) has no row in the published table and counts no residents.
 - **Not confirmed by a second source:** some addresses of notable houses, two legal graffiti walls (placed roughly), how many visitors the stadiums draw on a match day (estimates, marked as such). No published ringing times
   for the bells of Libeň and Vršovice were found, so these churches do not ring yet.
+
+## From ring 1, parts B and C: south, west and north (2026-12-29)
+
+- **Trojský most, north end:** a step of 4.6 m in the tram track and the street at (1030, -2911). The terrain survey (DMR 5G, 2009 to 2013) shows the open building pit of the Blanka tunnel there, at 182 m; the city model has the
+  bridge's end at 190.8 m. How high the junction was filled up afterwards is in none of our sources, so nothing was made up. A newer survey, or a measured height of the junction, solves it (`data/curated/dem_patches.yaml`).
+- **Deck ends off the ground going on** by over 0.5 m: 59 of 685 (8.6 %), next after Troja (1083, -2167) 4.5 m and (1023, 3329) 3.6 m.
+- **Crucial sights still without a model of their own:** Baba estate, O2 universum, Strašnice Crematorium, the arch of Trojský most, zoo (Indonesian Jungle, Valley of the Elephants), Fata Morgana. They stand with their real outline and
+  height. Photos would help most here.
+- **The 25 new models of the south, west and north:** nearly all heights of eaves, widths of bays and colours are estimates, as marked. Not drawn: the angel on Zlatý Anděl, the star of Hotel International, the garden staircase of Troja
+  Château, the waves in the front of Břevnov. The second ČSOB building stands on other ground and follows the city's own rules.
+- **Zoo without animals:** 27 sourced facts wait in `data/curated/zoo.R1C.yaml`; animals to see and hear need a round of their own (sounds: no free recordings yet, `docs/sights-by-district.md`).
+- **Bodies in walls** on 76 km²: houses 1,576, garden walls 11, retaining walls 65, parapets 119, walls under a road 224 (part A on 40 km²: 1,138, 5, 47, 122, 146). Largest new places: (-2860, 39), (658, 2714), (-1081, 2797).
+- **People in the air** beside bridges: 313 of 78,717 places on 88 walkways, longest (-2010, -420), (4368, 227), (-873, 4224).
+- **Twelve traffic lights in houses** (8 before), among them (-790, 3790), (-181, 2876), (-784, 3779), (-502, 4512).
+- **Stops close to a passing body:** post Klamovka (-2979, 1771), shelter (-1881, -1550), stairs Hradčanská E5 (-1234, -1102).
+- **Agents that go under ground away from a mouth:** the metro at the south end of Nusle Bridge (from its tunnel straight into the bridge), a car park at (3235, 2147), trains at (4240, -1864).
+- **Raw data for the build:** 2.8 GB (rule: under 3). Ring 2 will not fit without fetching district by district.
+- **First visit:** 9.8 MB of 10 until the city can be used. The next to cut: landmarks (583 kB), homes (345), crossings (251), content (215).
+- **Frame time in the old area:** mean 35.4 ms before the ring, 36.8 and 37.1 with it (limit +1; UHD 630, Medium, 1080p, 25 views). What is left is middle detail (LOD 1) of districts that were empty land before: 2.2 ms against 0.6. Every
+  further ring adds hardly anything in the middle (beyond 4 km at most 1 to 2 ms), since middle detail ends at 2.6 km. Tried without gain: drawing near to far, LOD 1 in 4 pieces instead of 9.
+- **Houses in other colours:** where the register has no building year, the period is estimated from the shares of the district. Vinohrady, Žižkov, Nusle and Karlín have better sourced shares now, so single houses near them got another
+  period and wall colour (seen at I. P. Pavlova and Anděl).
+- **Not confirmed by a second source:** state of the Šlechta restaurant's repair, coefficients and rents for Praha 6 and Troja, street art in the west and north (none taken in), ringing times of all new churches (they do not ring).
+- **Steps on the lanes** (`dropcheck.ts`): 110 places on 5,046 km of lanes (113 on 3,349 km with part A). Largest: (1112, -2650) 6.3 m and (1200, 144) 5.9 m, both there before; new: (-6504, -558) 3.6 m, (-1498, -5389) 3.2 m.
+- **Pieces of the walking network that touch no other:** 2,011 with 334 km (822 with 230 km before the ring), most of them at the new edge of the area. **Walkways with a wall on their middle:** 384 of 80,694 (232 of 53,314).
+- **Tunnel mouths:** of 71, one shows a fault inside the ring: at (1285, 3640), the tram tunnel at Pankrác, the paving climbs 0.6 m in front of the mouth and hides part of it (trams and buses run through). At (-2795, -149) an embankment cuts into a corner of one opening.
+  Three mouths lie outside the area, on the plain land without detail: (-3184, 5816), (-3311, 5906), (6610, 1954). They come right with ring 2.

@@ -85,7 +85,9 @@ def collect(ctx: Context, osm_path: Path, ipr_path: Path, ground: gpd.GeoDataFra
     counts["vehicles_left_out"] = int(vehicle.sum())
     df = df.assign(leaf=wood_leaf(osm_path, clip, df), place=place)
     df, named = tree_special.give(df, tree_special.named(ctx), place)
-    df = trees.name_kinds(df, place)
+    mixes = tree_special.mixes(df["x"].to_numpy(), df["y"].to_numpy())
+    df = trees.name_kinds(df, place, [m[1:] for m in mixes])
+    counts["in_parks_with_a_mix"] = {name: int(at.sum()) for name, at, _ in mixes}
     df, walls = trees.clear_buildings(df, solid)
     names = np.array(tree_kinds.KINDS)[df["kind"].to_numpy(dtype=int)]
     counts |= (

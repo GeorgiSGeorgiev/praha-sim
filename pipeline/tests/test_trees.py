@@ -155,3 +155,20 @@ def test_no_lamp_goes_through_a_crown():
     assert int(out[1, 3]) & st.RAISED and out[1, 4] == 8
     assert (out[2] == trees[2]).all()
     assert n == {"crowns_cut_back": 1, "crowns_raised": 1}
+
+
+def test_a_park_has_the_trees_its_sources_name():
+    from prague_pipeline import tree_special as ts
+
+    cx, cy = ts._to_5514([14.3997521], [50.0839275])[0]
+    rng = np.random.default_rng(4)
+    x, y = cx + rng.uniform(-120, 120, 800), cy + rng.uniform(-120, 120, 800)
+    got = ts.mixes(x, y)
+    assert {k for _, _, mix in got for k in mix} <= set(tree_kinds.KINDS)
+    assert sum(at.astype(int) for _, at, _ in got).max() == 1
+    kind = tree_kinds.guess(
+        x, y, np.full(800, 7.5), np.full(800, 5.0), np.full(800, "park", object), np.full(800, None, object),
+        [m[1:] for m in got],
+    )  # fmt: skip
+    fruit = np.isin(kind, [tree_kinds.ID["fruit"], tree_kinds.ID["cherry"]])
+    assert fruit.mean() > 0.8

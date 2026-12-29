@@ -296,7 +296,7 @@ def place_of(df: pd.DataFrame, ground: gpd.GeoDataFrame, water: np.ndarray) -> t
     return place.astype(str), cls
 
 
-def name_kinds(df: pd.DataFrame, place: np.ndarray) -> pd.DataFrame:
+def name_kinds(df: pd.DataFrame, place: np.ndarray, own_mix=()) -> pd.DataFrame:
     known = pd.to_numeric(df["known"], errors="coerce").to_numpy(dtype=float)
     kind = tree_kinds.guess(
         df["x"].to_numpy(),
@@ -305,6 +305,7 @@ def name_kinds(df: pd.DataFrame, place: np.ndarray) -> pd.DataFrame:
         df["crown_m"].to_numpy(dtype=float),
         place,
         df["leaf"].to_numpy(dtype=object),
+        own_mix,
     )
     sure = np.isfinite(known)
     kind[sure] = known[sure].astype(int)

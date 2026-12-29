@@ -1,6 +1,7 @@
-"""Trees somebody has named: the memorial trees of the state register (AOPK ČR, CC BY 4.0) and the
-trees of park signs (data/curated/parks/*_sign_trees.yaml, species and rough places). Each name goes to the
-measured crown that stands nearest to it, one crown each; a name without a crown near it is left out.
+"""Trees somebody has named: the memorial trees of the state register (AOPK ČR, CC BY 4.0) and the trees of
+park signs (data/curated/parks/*_sign_trees.yaml, species and rough places). Each name goes to the measured
+crown that stands nearest to it, one crown each; a name without a crown near it is left out. And the shares of
+kinds in parks whose trees a source describes (tree_mixes.yaml).
 """
 
 from __future__ import annotations
@@ -56,6 +57,18 @@ def named(ctx: Context) -> pd.DataFrame:
     if len(df):
         df[["x", "y"]] = _to_5514(df["x"].to_numpy(), df["y"].to_numpy())
     return df
+
+
+def mixes(x: np.ndarray, y: np.ndarray) -> list[tuple[str, np.ndarray, dict]]:
+    """(park, which of the trees stand in it, shares of its kinds); the first that has a tree keeps it."""
+    doc = yaml.safe_load((CURATED / "tree_mixes.yaml").read_text(encoding="utf-8"))
+    free, out = np.ones(len(x), bool), []
+    for a in doc["areas"]:
+        cx, cy = _to_5514([a["location"]["lon"]], [a["location"]["lat"]])[0]
+        at = free & (np.hypot(x - cx, y - cy) < a["r_m"])
+        free &= ~at
+        out.append((a["id"], at, a["mix"]))
+    return out
 
 
 def _words(name: str) -> list[str]:

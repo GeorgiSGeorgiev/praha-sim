@@ -1,0 +1,21 @@
+# What the trees of a park are drawn as where no survey names them: shares by the taxa the sources name for that
+# park (records in the park's own file here). A circle stands for the park; only its park and wood ground counts.
+# Where there are published shares (Šárka) they are used; elsewhere the shares are our estimate from the wording
+# of the sources. Kinds: pipeline tree_kinds.KINDS. Read by tree_special.mixes.
+verified: 2026-12-29
+estimate: true
+areas:
+  - { id: letna, location: { lat: 50.09503, lon: 14.41895 }, r_m: 620, from: letna.yaml,
+      mix: { plane: 26, lime: 14, maple: 12, oak: 10, beech: 9, chestnut: 8, locust: 6, poplar: 4, fruit: 4, ash: 3, willow: 1, spruce: 2, cherry: 1 } }
+  - { id: petrin-orchard, location: { lat: 50.0839275, lon: 14.3997521 }, r_m: 200, from: petrin.yaml,
+      mix: { fruit: 66, cherry: 26, maple: 3, lime: 3, ash: 2 } }
+  - { id: petrin-woods, location: { lat: 50.0803, lon: 14.3990 }, r_m: 420, from: petrin.yaml,
+      mix: { oak: 42, maple: 16, ash: 12, beech: 10, lime: 9, locust: 5, chestnut: 3, pine: 2, plane: 1 } }
+  - { id: riegrovy, location: { lat: 50.0801793, lon: 14.4412364 }, r_m: 260, from: riegrovy-sady.yaml,
+      mix: { lime: 26, chestnut: 21, oak: 18, plane: 17, maple: 9, poplar: 6, ash: 3 } }
+  - { id: vysehrad, location: { lat: 50.0642103, lon: 14.4197701 }, r_m: 330, from: vysehrad.yaml,
+      mix: { lime: 24, maple: 21, ash: 17, locust: 15, beech: 10, spruce: 6, thuja: 4, oak: 3 } }
+  - { id: kampa, location: { lat: 50.0838661, lon: 14.4079811 }, r_m: 190, from: kampa.yaml,
+      mix: { ash: 28, lime: 18, chestnut: 15, maple: 14, locust: 9, plane: 7, yew: 6, willow: 3 } }
+  - { id: sarka, location: { lat: 50.0976, lon: 14.3240 }, r_m: 1150, from: divoka-sarka.yaml,
+      mix: { oak: 34, pine: 15, redwood: 8, locust: 6, ash: 5, beech: 7, lime: 4, spruce: 4, cherry: 3, maple: 3, birch: 4 } }

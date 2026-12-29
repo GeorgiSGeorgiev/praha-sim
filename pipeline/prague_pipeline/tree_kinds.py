@@ -93,6 +93,7 @@ MIX = {
     ),
     "water": _mix("willow 24 alder 22 ash 15 poplar 8 maple 11 lime 9 oak 8 locust 3"),
 }
+PARKLAND = ("park", "wood", "garden")  # where a park's own mix counts, not on its streets or shores
 SMALL_M = 6.5  # lower trees are young, fruit trees or bushes
 
 
@@ -130,16 +131,19 @@ def _draw(mix: dict[str, float], r: np.ndarray) -> np.ndarray:
     return ids[np.minimum(np.searchsorted(edge / edge[-1], r), len(ids) - 1)]
 
 
-def guess(x, y, height, width, place: np.ndarray, leaf: np.ndarray) -> np.ndarray:
+def guess(x, y, height, width, place: np.ndarray, leaf: np.ndarray, own_mix=()) -> np.ndarray:
     """Kinds by place ("street", "park", "wood", "garden", "water"); `leaf`: "needleleaved", "broadleaved"
     or None where a survey tells. Trees of a kind stand together: half of them follow their patch of 35
-    m."""
+    m. `own_mix`: (which trees, shares) of the parks whose trees a source describes."""
     n = len(x)
     own, patch = rnd(x, y, 1), rnd(np.floor(x / 35) * 7, np.floor(y / 35) * 7, 2)
     r = np.where(rnd(x, y, 3) < 0.5, patch, own)
     out = np.zeros(n, int)
     for p, mix in MIX.items():
         at = place == p
+        out[at] = _draw(mix, r[at])
+    for at, mix in own_mix:
+        at = at & np.isin(place, PARKLAND)
         out[at] = _draw(mix, r[at])
     slim = width / np.maximum(height, 1)
     # what the shape rules out: a broad crown is no thuja, a narrow tall one no fruit tree

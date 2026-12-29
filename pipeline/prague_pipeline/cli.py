@@ -183,6 +183,22 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
         from .zoo import table
 
         return table.report(ctx)
+    if args.build:
+        from .zoo import build
+
+        bad = build.summary(ctx)
+        if bad:
+            return bad
+    if args.publish:
+        from .areas import WEB_DATA
+        from .zoo import build
+
+        idx_path = WEB_DATA / "index.json"
+        idx = json.loads(idx_path.read_text(encoding="utf-8"))
+        build.publish(ctx.paths.build("15_content") / "out" / "zoo.json", WEB_DATA, idx)
+        text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+        idx_path.write_text(text, encoding="utf-8")
+        print(f"[pp] zoo.json published, {len(idx['gone'])} houses taken away")
     return 0
 
 
@@ -222,6 +238,10 @@ def _cmd_publish(args: argparse.Namespace) -> int:
             if src_file.exists():
                 shutil.copy2(src_file, WEB_DATA / src_file.name)
                 idx["globals"][extra] = src_file.name
+        if content.with_name("zoo.json").exists():
+            from .zoo import build as zoo
+
+            zoo.publish(content.with_name("zoo.json"), WEB_DATA, idx)
     else:
         print("[pp] 15_content is not built: the web runs without curated places")
     # what the simulation loads by district (pack/squares.py)
@@ -425,6 +445,8 @@ def main(argv: list[str] | None = None) -> int:
     zo.add_argument("--box", default="-1600,-3790,-690,-3010", help="x0,z0,x1,z1 in scene metres")
     zo.add_argument("--bare", action="store_true", help="the sheet's photo without the map")
     zo.add_argument("--table", action="store_true", help="the enclosures and what is wrong with them")
+    zo.add_argument("--build", action="store_true", help="make zoo.json alone and check it")
+    zo.add_argument("--publish", action="store_true", help="only the zoo into the published data")
     zo.set_defaults(func=_cmd_zoo)
     nt = sub.add_parser("new-trams", help="the lines planned on a tram track still being built")
     nt.add_argument("--area", default="pilot")

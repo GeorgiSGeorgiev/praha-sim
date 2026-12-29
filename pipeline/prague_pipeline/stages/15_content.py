@@ -5,7 +5,8 @@ object and Wikidata point (content/coords.py; a failure stops the build), links 
 buildings they describe and writes `out/content.json.gz`. `pp publish` copies it next to the
 14_pack output and lists it in index.json; so does `out/greens.json` (content/greens.py: vines, hedges,
 flower strips, garden figures and fountains), `out/animals.json` (content/animals.py) and `out/projects.json`
-(content/projects.py).
+(content/projects.py) and
+`out/zoo.json` (zoo/build.py: Prague Zoo).
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from ..pack import fairs
 from ..pack.frame import to_scene
 from ..pack.grading import sample_dem
 from ..terrain import load_dem
+from ..zoo import build as zoo
 
 STAGE = "15_content"
 DEPENDS = [
@@ -183,6 +185,10 @@ def run(ctx: Context) -> StageReport:
     town, rep.counts["homes"] = homes.build(ctx)
     rep.outputs["homes.json"] = write_json(town, out / "homes.json")
     rep.outputs["overview.json"] = write_json(doc, out / "overview.json")
+    doc, rep.counts["zoo"] = zoo.build(ctx, ground, bld)
+    if rep.counts["zoo"]["problems"]:
+        raise RuntimeError("zoo check failed:\n  " + "\n  ".join(rep.counts["zoo"]["problems"]))
+    rep.outputs["zoo.json"] = write_json(doc, out / "zoo.json")
     rep.counts |= {
         "records": len(recs),
         "in_area": int(in_area.sum()),

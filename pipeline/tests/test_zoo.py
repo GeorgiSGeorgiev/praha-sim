@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 
 import numpy as np
 import pytest
@@ -10,9 +11,13 @@ import shapely
 from shapely.geometry import LineString, Polygon, box
 
 from prague_pipeline.era.build import load_curated
-from prague_pipeline.zoo.enclosures import _merge_short, sides
+from prague_pipeline.zoo.build import check_nav
+from prague_pipeline.zoo.enclosures import Enclosure, _merge_short, sides
 from prague_pipeline.zoo.faces import faces
+from prague_pipeline.zoo.furnish import furnish
+from prague_pipeline.zoo.nav import ways_for
 from prague_pipeline.zoo.osm_zoo import Thing
+from prague_pipeline.zoo.zone import closed, zone
 
 BARRIERS = {
     "rail", "wood", "logfence", "ropefence", "mesh", "wall", "glass", "ditch", "water", "rocks", "net",
@@ -86,3 +91,88 @@ def test_a_path_behind_the_yard_makes_no_visitors_side():
 def test_short_runs_join_their_longer_neighbour():
     kinds = ["back"] * 5 + ["front"] + ["back"] * 5
     assert _merge_short(kinds, np.full(11, 1.5)) == ["back"] * 11
+
+
+def yard(front, back, animals=(), water=None, **has) -> Enclosure:
+    ring = box(0, 0, 40, 30)
+    path = LineString([(-10, -4), (50, -4)])
+    rec = {
+        "id": "test", "part": "upper", "ground": "grass", "front": front, "back": back, "has": has,
+        "animals": [{"species": s, "form": f, "length": n, "count": [1, 2, 0]} for s, f, n in animals],
+    }  # fmt: skip
+    e = Enclosure(rec, ring, ring, Polygon())
+    e.sides = sides(ring, path, Polygon(), Polygon(), island=False, walk=False)
+    return e
+
+
+FENCE = [{"type": "mesh", "height_m": 2.0}]
+
+
+@pytest.mark.parametrize(
+    "front",
+    [
+        FENCE,
+        [{"type": "rail", "height_m": 1.1}, {"type": "ditch", "height_m": 2.0}],
+        [{"type": "ropefence", "height_m": 1.1}, *FENCE, {"type": "electric", "height_m": 1.0}],
+        [{"type": "water", "height_m": 1.2}],
+        [{"type": "wall", "height_m": 1.0}, {"type": "glass", "height_m": 2.5}],
+    ],
+)  # fmt: skip
+def test_the_ring_round_the_animals_is_closed(front):
+    e = yard(front, FENCE)
+    z = zone(e, Polygon())
+    assert closed(e, z) < 0.1
+    assert z.land.within(e.ring.buffer(0.01)) and z.land.area > 0.6 * e.ring.area
+    for hole, _, _ in z.holes:
+        assert z.land.intersection(hole).area < 0.01
+
+
+def test_a_missing_fence_is_noticed():
+    e = yard(FENCE, FENCE)
+    z = zone(e, Polygon())
+    z.lines = [line for line in z.lines if line[2] != "back"]
+    assert closed(e, z) > 50
+
+
+def test_animals_have_places_and_never_cross_a_barrier():
+    ditch = [{"type": "rail", "height_m": 1.1}, {"type": "ditch", "height_m": 2.0}]
+    e = yard(ditch, FENCE, [("lev", "lion", 1.9), ("slon", "elephant", 4.0)], rocks=4, gates=1)
+    z = zone(e, Polygon())
+    f = furnish(e, z, np.zeros((0, 2)), Polygon(), Polygon())
+    for a in e.rec["animals"]:
+        nav = ways_for(e, z, f, np.zeros((0, 2)), Polygon(), Polygon(), a)
+        assert len(nav.nodes) > 4 and nav.ways
+        assert check_nav(e, z, a, nav) == []
+        # a place moved out of the yard is found
+        nav.nodes[0] = (-30.0, -30.0, 0, 0.0)
+        assert check_nav(e, z, a, nav)
+
+
+def test_furniture_is_the_same_every_time_and_inside():
+    def make():
+        e = yard(FENCE, FENCE, [("a", "monkey", 0.5)], rocks=5, climb=2, feed=1, pool=1, gates=1)
+        return e, furnish(e, zone(e, Polygon()), np.zeros((0, 2)), Polygon(), Polygon())
+
+    (e, a), (_, b) = make(), make()
+    assert a.props == b.props and len(a.props) >= 5
+    assert all(e.ring.contains(shapely.Point(x, y)) for _, x, y, _, _ in a.props)
+    assert a.gates
+
+
+@pytest.mark.data
+def test_the_built_zoo_has_no_problems():
+    from prague_pipeline.context import Context
+
+    doc = json.loads(
+        (Context.for_area("pilot").paths.build("15_content") / "out" / "zoo.json").read_text("utf-8")
+    )
+    assert doc["version"] == 1 and len(doc["enclosures"]) >= 110
+    for e in doc["enclosures"]:
+        ring = Polygon(np.reshape(e["ring"], (-1, 2)))
+        for a in e["animals"]:
+            at = np.reshape(a["p"], (-1, 4))
+            assert sum(a["n"]) > 0 and len(at) > 1, (e["id"], a["s"])
+            assert shapely.distance(shapely.points(at[:, :2]), ring).max() < 2.5, (e["id"], a["s"])
+            assert a["s"] in doc["species"]
+        if not e["has"].get("walk"):
+            assert e["look"] or e["has"].get("closed") or not e["animals"], e["id"]

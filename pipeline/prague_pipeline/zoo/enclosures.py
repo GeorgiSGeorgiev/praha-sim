@@ -138,7 +138,9 @@ def _merge_short(kinds: list[str], lengths: np.ndarray) -> list[str]:
     return kinds
 
 
-def sides(ring: Polygon, paths, house, water, island: bool, walk: bool) -> list[tuple[str, np.ndarray]]:
+def sides(
+    ring: Polygon, paths, house, water, island: bool, walk: bool, view: float = FRONT_M
+) -> list[tuple[str, np.ndarray]]:
     """The outline cut into stretches (kind, points); the last point of one is the first of the next."""
     line = shapely.segmentize(ring.exterior, STEP_M)
     c = np.asarray(line.coords)
@@ -150,7 +152,7 @@ def sides(ring: Polygon, paths, house, water, island: bool, walk: bool) -> list[
     if not ring.contains(Point((a[0] + b[0]) / 2 - normal[0] * 0.05)):
         normal = -normal
     outside = shapely.points((a + b) / 2 + normal * WATER_M)
-    kind = np.where(shapely.distance(mid, paths) < FRONT_M, "front", "back").astype(object)
+    kind = np.where(shapely.distance(mid, paths) < view, "front", "back").astype(object)
     # a path behind a house or another yard is no view: the way there must not cross the enclosure itself
     if not walk:
         for i in np.flatnonzero(kind == "front"):
@@ -172,7 +174,8 @@ def sides(ring: Polygon, paths, house, water, island: bool, walk: bool) -> list[
     return out
 
 
-def resolve(things: dict[str, Thing], zoo_outline) -> list[Enclosure]:
+def resolve(things: dict[str, Thing], zoo_outline, drawn=None) -> list[Enclosure]:
+    """`drawn`: the houses the game really draws, when they are to be the walls (else those of OSM)."""
     records = load_curated("zoo_enclosures")
     get = Outlines(things)
     by_name = {r["id"]: r for r in records}
@@ -190,13 +193,19 @@ def resolve(things: dict[str, Thing], zoo_outline) -> list[Enclosure]:
             continue
         poly = shapely.orient_polygons(Polygon(poly.exterior).simplify(0.12), exterior_cw=False)
         own = {r["outline"].get("osm")} if r["has"].get("hidehouse") else set()
-        h = shapely.union_all([g for i, g in by_id.items() if i not in own and g.intersects(poly.buffer(3))])
+        near = poly.buffer(3)
+        if drawn is None:
+            h = shapely.union_all([g for i, g in by_id.items() if i not in own and g.intersects(near)])
+        else:
+            h = drawn.intersection(near)
         island = any(b["type"] == "water" for b in r["front"]) and r["front"][0]["type"] == "water"
         w = poly.intersection(wet)
         land = poly.buffer(-0.5).difference(h.buffer(0.4)).difference(w.buffer(0.25))
         parts = [p for p in shapely.get_parts(land) if p.geom_type == "Polygon" and p.area > 3]
         e = Enclosure(r, poly, shapely.union_all(parts), w)
-        e.sides = sides(poly, paths, h, wet, island, bool(r["has"].get("walk")))
+        e.sides = sides(
+            poly, paths, h, wet, island, bool(r["has"].get("walk")), r["has"].get("view", FRONT_M)
+        )
         if not parts:
             e.problems.append("no room for its animals")
         if not zoo_outline.buffer(4).contains(poly):

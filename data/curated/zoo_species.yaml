@@ -770,7 +770,7 @@
 - id: tayra
   name: { cs: "Tayra", en: "tayra" }
   latin: "Eira barbara"
-  form: otter
+  form: marten
   length_m: 0.62
   height_m: 0.3
   lives_in: [sa]

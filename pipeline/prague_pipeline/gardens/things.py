@@ -18,11 +18,11 @@ from .fences import rnd
 
 # as in web/src/render/gardens/things.ts
 (TABLE, PARASOL, BENCH, LINE, COMPOST, BUTT, BINS, LETTERBOX, SWING, TRAMPOLINE, SANDPIT, GREENHOUSE, GRILL,
- WOODPILE, SHRUB, FLOWERS, ROSE, CAR, KENNEL, BIKES, CARPET, METER, LAWN) = range(23)  # fmt: skip
+ WOODPILE, SHRUB, FLOWERS, ROSE, CAR, KENNEL, BIKES, CARPET, METER, LAWN, CLIMBER) = range(24)  # fmt: skip
 KINDS = (
     "table", "parasol", "bench", "line", "compost", "butt", "bins", "letterbox", "swing", "trampoline",
     "sandpit", "greenhouse", "grill", "woodpile", "shrub", "flowers", "rose", "car", "kennel", "bikes",
-    "carpet", "meter", "lawn",
+    "carpet", "meter", "lawn", "climber",
 )  # fmt: skip
 # half sides (m) of the ground a thing takes: along its front, in depth
 SIZE = {
@@ -30,7 +30,7 @@ SIZE = {
     BUTT: (0.35, 0.35), BINS: (0.9, 0.4), LETTERBOX: (0.2, 0.2), SWING: (1.4, 1.1), TRAMPOLINE: (1.6, 1.6),
     SANDPIT: (0.9, 0.9), GREENHOUSE: (1.6, 1.1), GRILL: (0.4, 0.4), WOODPILE: (1.2, 0.35), SHRUB: (0.8, 0.8),
     FLOWERS: (0.9, 0.5), ROSE: (0.4, 0.4), CAR: (0.95, 2.2), KENNEL: (0.6, 0.6), BIKES: (1.2, 0.8),
-    CARPET: (1.1, 0.5), METER: (0.3, 0.15), LAWN: (2.0, 2.0),
+    CARPET: (1.1, 0.5), METER: (0.3, 0.15), LAWN: (2.0, 2.0), CLIMBER: (0.9, 0.2),
 }  # fmt: skip
 SHED_AREA, BED_AREA, TERRACE_AREA = 7, 8, 4  # gardens/surfaces.py
 STEP_M = 1.1
@@ -68,6 +68,9 @@ ORDER = (TERRACE_AREA + 100, SHED_AREA + 100, GREENHOUSE, BED_AREA + 100, BINS, 
          TRAMPOLINE, SWING, SANDPIT, LINE, CARPET, BIKES, BENCH, TABLE, KENNEL, GRILL, FLOWERS, ROSE,
          SHRUB)  # fmt: skip
 AREA_HALF = {TERRACE_AREA: (2.4, 1.6), SHED_AREA: (1.4, 1.1), BED_AREA: (2.2, 1.0)}
+# share of the houses with ivy or vines on a wall (estimate)
+CLIMBS = {pl.VILLA: 0.3, pl.FAMILY: 0.18, pl.TERRACED: 0.12, pl.VILLAGE: 0.25, pl.FLATS: 0.12}
+CLIMB_SIDE_M, CLIMB_OUT_M, CLIMB_HIGH_M = 3.0, 0.12, (1.9, 3.3)
 
 
 @dataclass
@@ -195,6 +198,7 @@ def furnish(
                 near = np.hypot(*(p - q).T) < (2 * min(half) + GAP_M)
                 s[near] = -np.inf
                 break
+    out.things += climbers(ident, kind, house, free)
     if kind != pl.HUT and slope <= STEEP and not wild:
         # the biggest free square of lawn, for whoever mows it (nothing to see until somebody does)
         gap = np.minimum(clear, LAWN_MAX_M)
@@ -205,6 +209,34 @@ def furnish(
         if half >= LAWN_MIN_M:
             out.things.append((p[k][0], p[k][1], LAWN, hd, shrub_var(half, ident)))
     return out
+
+
+def climbers(ident: int, kind: int, house, free) -> list[tuple]:
+    """Three plants side by side up a wall of the house, where the ground before it is free (so not over a
+    path, a drive or a door that one leads to). None reaches higher than a ground floor and a half."""
+    r = rnd(np.full(5, ident) + np.arange(5) * 7919, 87)
+    if r[0] >= CLIMBS.get(kind, 0.0):
+        return []
+    shell = shapely.get_exterior_ring(max(shapely.get_parts(house), key=lambda g: g.area))
+    ring = shapely.get_coordinates(shell)
+    inside = shapely.Polygon(ring)
+    sides = [k for k in range(len(ring) - 1) if np.hypot(*(ring[k + 1] - ring[k])) >= CLIMB_SIDE_M]
+    for turn in range(len(sides)):
+        k = sides[(int(r[1] * len(sides)) + turn) % len(sides)]
+        a, b = ring[k], ring[k + 1]
+        long = float(np.hypot(*(b - a)))
+        u = (b - a) / long
+        n = np.array([u[1], -u[0]])
+        if inside.contains(shapely.Point((a + b) / 2 + 0.05 * n)):
+            n = -n
+        at = 1.4 + r[2] * (long - 2.8)
+        put = [(a + u * (at + d), h) for d, h in ((-0.75, 0.75), (0.0, 1.0), (0.7, 0.6))]
+        if not all(free.contains(shapely.Point(q + 0.95 * n)) for q, _ in put):
+            continue
+        high = CLIMB_HIGH_M[0] + r[3] * (CLIMB_HIGH_M[1] - CLIMB_HIGH_M[0])
+        face = float(np.arctan2(n[1], n[0]))
+        return [(*(q + CLIMB_OUT_M * n), CLIMBER, face, shrub_var(high * h, int(100 * r[4]))) for q, h in put]
+    return []
 
 
 def _axis(house) -> float:

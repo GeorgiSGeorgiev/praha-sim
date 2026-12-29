@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 import shapely
 import shapely.affinity
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Point, box
 
 from prague_pipeline.gardens import access as ac
 from prague_pipeline.gardens import colony
@@ -151,7 +151,9 @@ def test_a_garden_is_furnished_the_same_every_time_and_in_its_place():
     # nothing on the house, on the path or on the neighbours' ground, and nothing in each other's way
     for g in got:
         shapes = [
-            th.rect(x, z, a, th.SIZE[k]) for x, z, k, a, _ in g.things if k not in (th.TABLE, th.PARASOL)
+            th.rect(x, z, a, th.SIZE[k])
+            for x, z, k, a, _ in g.things
+            if k not in (th.TABLE, th.PARASOL, th.CLIMBER)
         ]
         shapes += [a[0] for a in g.areas]
         for i, s in enumerate(shapes):
@@ -316,3 +318,20 @@ def test_there_is_free_lawn_to_mow():
             )
             assert not any(sq.intersects(a[0]) for a in g.areas)
     assert seen >= 5
+
+
+def test_ivy_climbs_a_wall_of_the_house_and_no_path_runs_under_it():
+    house, ground = box(10, 10, 20, 20), box(0, 0, 30, 45)
+    path = box(14, 0, 16, 10)
+    seen = 0
+    for ident in range(60):
+        g = th.furnish(ident, pl.VILLA, ground, house, house.union(path), None, None, 0.0)
+        for x, z, what, a, _ in g.things:
+            if what != th.CLIMBER:
+                continue
+            seen += 1
+            at = Point(x, z)
+            assert not house.contains(at) and at.distance(house) < 0.2 and at.distance(path) > 0.1
+            # it looks away from the wall
+            assert Point(x + np.cos(a), z + np.sin(a)).distance(house) > 1.0
+    assert seen % 3 == 0 and seen >= 18

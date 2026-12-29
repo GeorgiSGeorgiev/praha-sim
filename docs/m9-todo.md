@@ -136,6 +136,7 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
   further ring adds hardly anything in the middle (beyond 4 km at most 1 to 2 ms), since middle detail ends at 2.6 km. Tried without gain: drawing near to far, LOD 1 in 4 pieces instead of 9.
 - **CI, job `layers`:** 35 minutes on the first run with the ring (rule: 30), 15 of them in the terrain stage, which takes 18 s without its downloads; the raw data is cached since. If a run that builds again is still over 30,
   stages 04 and 05 go into a job of their own.
+- **Not run on the south, west and north:** `crowdfuzz.ts` (crowds pushing through); `longrun.ts` and `pedwatch.ts` ran at 8 new places each.
 - **Houses in other colours:** where the register has no building year, the period is estimated from the shares of the district. Vinohrady, Žižkov, Nusle and Karlín have better sourced shares now, so single houses near them got another
   period and wall colour (seen at I. P. Pavlova and Anděl).
 - **Not confirmed by a second source:** state of the Šlechta restaurant's repair, coefficients and rents for Praha 6 and Troja, street art in the west and north (none taken in), ringing times of all new churches (they do not ring).

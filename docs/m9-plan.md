@@ -643,7 +643,7 @@ Marks as above. Every part is pushed on its own when its tests are green. The ri
 - [x] **6. Part C, west and north:** rest of Hradčany and Bubeneč; Dejvice, Střešovice, Břevnov, Troja; Stromovka, the zoo.
 - [-] **7. Roads drawn too low over others** ("wall under a road"): looked at again with the whole ring; the places are bridge heads, each different, not crossings with one cause. No general rule found; 232 places, `m9-todo.md`.
 - [-] **8. New sounds:** the metro inside Nusle Bridge. Not done: zoo, Podolí, chairlift (no free recordings yet); the new churches do not ring (no published times).
-- [ ] **9. Everything checked, looked at, measured, reported** (`M9_RING1_REPORT.md`); `films.spec.ts` reliable.
+- [x] **9. Everything checked, looked at, measured, reported** (`M9_RING1_REPORT.md`), live since 2026-12-29 (`1ecc11b`); `films.spec.ts` passed in its last three runs without a second try. The frame time misses its limit.
 
 ### Every ring, in this order
 

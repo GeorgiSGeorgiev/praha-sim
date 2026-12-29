@@ -2,7 +2,7 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## M9 round 2, ring 1: built 2026-12-29 (`docs/M9_RING1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
+## M9 round 2, ring 1: live since 2026-12-29 (`docs/M9_RING1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
 The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 districts new or completed, from Troja to Pankrác and from Břevnov to Libeň.
 - Room: everything along the streets comes by squares of 1 km (`sim/region/`, `render/agents/region.ts`, `pack/near.py`, `props/near-first.ts`); small street things are drawn by squares (`props/squares.ts`).
 - Areas `RING_1A/B/C` in `areas.py`; facts in `data/curated/*.R1A|R1B|R1C.yaml`; sights with categories `docs/sights-by-district.md`.

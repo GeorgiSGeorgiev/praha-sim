@@ -66,3 +66,13 @@ def test_build_takes_a_part_of_the_stages(make_ctx):
     assert calls == order
     with pytest.raises(RuntimeError, match="unknown stage"):
         build(ctx, stages, order, first="04_d")
+
+
+def test_a_report_takes_numbers_of_numpy(tmp_path):
+    """A count left as int64 ended a pack of 38 minutes at its last line (ring 1)."""
+    import numpy as np
+
+    from prague_pipeline.io import read_json, write_json
+
+    write_json({"n": np.int64(3), "deep": {"m": np.float32(1.5)}}, tmp_path / "r.json")
+    assert read_json(tmp_path / "r.json") == {"n": 3, "deep": {"m": 1.5}}

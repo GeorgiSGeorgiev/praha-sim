@@ -185,7 +185,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     import shutil
 
     from .areas import WEB_DATA
-    from .pack import squares, thin
+    from .pack import near, squares, thin
 
     src = _ctx(args).paths.build("14_pack") / "out"
     if not (src / "index.json").exists():
@@ -210,6 +210,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     # what the simulation loads by district (pack/squares.py)
     idx["squares"] = squares.publish(WEB_DATA)
     idx["globals"]["crossings"] = "crossings.bin.gz"
+    near.publish(WEB_DATA, idx)
     if "transit" in idx["globals"]:
         was, now = thin.publish(WEB_DATA / idx["globals"]["transit"])
         print(f"[pp] timetable: {was / 1e3:.0f} kB, its lines thinned: {now / 1e3:.0f} kB")
@@ -254,6 +255,12 @@ def _cmd_rings(args: argparse.Namespace) -> int:
     from .city_rings import report
 
     return report(_ctx(args), args.points, args.out)
+
+
+def _cmd_prune_raw(args: argparse.Namespace) -> int:
+    from .fetch.prune import report
+
+    return report(_ctx(args), args.delete)
 
 
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
@@ -418,6 +425,10 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("--out", type=Path, help="write rail_signals.json here")
     rs.set_defaults(func=_cmd_rail_signals)
 
+    pr = sub.add_parser("prune-raw", help="raw files of areas of before that the last build did not read")
+    pr.add_argument("--area", choices=areas, default="pilot")
+    pr.add_argument("--delete", action="store_true", help="delete them (CI, before it saves its cache)")
+    pr.set_defaults(func=_cmd_prune_raw)
     ri = sub.add_parser("rings", help="the rings of cadastral areas the city grows by, round a built area")
     ri.add_argument("--area", choices=areas, default="pilot")
     ri.add_argument(

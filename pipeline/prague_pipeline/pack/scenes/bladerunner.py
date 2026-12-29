@@ -13,7 +13,7 @@ RAIN_NIGHT = {"night": 1, "weather": "rain"}
 PINK, CYAN, AMBER, VIOLET, GREEN = 0xFF2F8F, 0x28D0F0, 0xFF9A2E, 0x8A4CFF, 0x38D070
 FRAMES = {
     f"{FILM}@nova-scena": ((50.08108, 14.41440), 180.0, "house"),
-    f"{FILM}@hradcanska-metro": ((50.09718, 14.40534), 180.0, None),
+    f"{FILM}@hradcanska-metro": ((50.09726, 14.40534), 180.0, None),  # (before the station, not in it)
 }
 BOX = {
     "spinner": (-7.1, 2.8, -1.5, 1.5),

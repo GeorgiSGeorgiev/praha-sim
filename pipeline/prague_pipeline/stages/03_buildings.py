@@ -37,7 +37,7 @@ IPR_ROOF = {3: "flat", 1: "gabled", 4: "complex", 5: "dome"}  # Podlažnosti `st
 
 
 def fetch(ctx: Context) -> dict:
-    return inputs.fetch(ctx, area_bbox(ctx, READ_MARGIN))
+    return inputs.fetch(ctx, area_bbox(ctx, READ_MARGIN), area_polygon(ctx).buffer(READ_MARGIN))
 
 
 def _codes(paths: dict) -> pd.DataFrame:
@@ -58,7 +58,7 @@ def _residential_uses(codes: pd.DataFrame) -> set[int]:
 def run(ctx: Context) -> StageReport:
     out = ctx.out(STAGE)
     bbox = area_bbox(ctx, READ_MARGIN)
-    got = inputs.fetch(ctx, bbox)
+    got = fetch(ctx)
 
     faces = inputs.read_ipr3d_faces(got["ipr_3d"], bbox)
     faces, split_done = split.apply(faces)  # wings held as one body (data/curated/building_splits.yaml)

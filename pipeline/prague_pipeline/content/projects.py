@@ -28,7 +28,7 @@ from .coords import osm_key
 from .over_rails import Rails
 
 VERSION = 1
-MOST = 12
+MOST = 14  # (12 for the pilot; two more came with ring 1)
 ID0 = 0xF0000000  # building ids of the projects' houses: far above the real ones
 GONE_SHARE = 0.5  # a house this far inside a new outline goes
 STAY_M = 0.4  # gap to a house that stays

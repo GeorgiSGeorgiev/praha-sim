@@ -48,14 +48,20 @@ def _snake(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # --- fetch ---------------------------------------------------------------------------------------
-def ipr3d_sheets(bbox: tuple[float, float, float, float]):
-    return [s for s in sheets_for_bbox(bbox) if s.ipr3d_item]
+def ipr3d_sheets(bbox: tuple[float, float, float, float], near: shapely.Geometry | None = None):
+    """The sheets of the bbox that hold 3D data; with `near`, only those that touch it (the corners of the
+    rectangle round the city hold none of its houses: 0.5 GB of 2.3 with ring 1)."""
+    sheets = [s for s in sheets_for_bbox(bbox) if s.ipr3d_item]
+    return sheets if near is None else [s for s in sheets if shapely.intersects(near, shapely.box(*s.bbox))]
 
 
-def fetch(ctx: Context, bbox: tuple[float, float, float, float]) -> dict[str, object]:
+def fetch(
+    ctx: Context, bbox: tuple[float, float, float, float], near: shapely.Geometry | None = None
+) -> dict[str, object]:
     return {
         "ipr_3d": [
-            ensure(ctx, "ipr_3d", ipr_3d(s.name, s.ipr3d_item, s.ipr3d_bytes)) for s in ipr3d_sheets(bbox)
+            ensure(ctx, "ipr_3d", ipr_3d(s.name, s.ipr3d_item, s.ipr3d_bytes))
+            for s in ipr3d_sheets(bbox, near)
         ],
         "ipr_floors": ensure(ctx, "ipr_floors", IPR_FLOORS),
         "ruian_vfr": ensure(ctx, "ruian_vfr", ruian_vfr()),
@@ -80,7 +86,15 @@ def read_ipr3d_faces(paths: list[Path], bbox) -> gpd.GeoDataFrame:
     wkb = shapely.to_wkb(faces.geometry.to_numpy(), output_dimension=3)
     faces = faces.loc[~pd.Series(wkb).duplicated(keep="first").to_numpy()]
     faces = gpd.GeoDataFrame(faces[["id_bud", "kind", "geometry"]], geometry="geometry", crs="EPSG:5514")
-    return faces.reset_index(drop=True)
+    return single(faces)
+
+
+def single(faces: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """One polygon a row. A few faces of the sheets have several pieces, and one of those is enough for a
+    GeoPackage to hand back every face of its layer as a multi-polygon."""
+    if (shapely.get_type_id(faces.geometry.to_numpy()) == shapely.GeometryType.POLYGON).all():
+        return faces.reset_index(drop=True)
+    return faces.explode(index_parts=False).reset_index(drop=True)
 
 
 # --- IPR floors (Podlažnosti) --------------------------------------------------------------------

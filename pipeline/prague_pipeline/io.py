@@ -48,8 +48,15 @@ def write_npy(arr: np.ndarray, path: Path) -> str:
     return hashlib.sha256(arr.tobytes()).hexdigest()[:16]
 
 
+def _plain(o: object) -> object:
+    if isinstance(o, np.generic):
+        return o.item()
+    raise TypeError(f"{type(o).__name__} is not JSON serializable")
+
+
 def write_json(obj: object, path: Path) -> str:
-    text = json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    # (a count that is still a number of numpy must not end a build of half an hour at its last line)
+    text = json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True, default=_plain) + "\n"
     path.write_text(text, encoding="utf-8", newline="\n")
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 

@@ -1,10 +1,11 @@
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 from shapely.geometry import Point, Polygon
 
 from prague_pipeline.buildings import ipr3d, merge
-from prague_pipeline.buildings.inputs import fold
+from prague_pipeline.buildings.inputs import fold, single
 from prague_pipeline.buildings.roofs import ROOF_ID, classify, face_stats
 
 E0, N0, Z0 = -742600.0, -1043000.0, 190.0
@@ -169,3 +170,11 @@ def test_osm_match_prefers_ruian_reference():
 
 def test_fold_strips_diacritics():
     assert fold("Základová deska") == "zakladova deska" and fold(None) == "" and fold(float("nan")) == ""
+
+
+def test_a_face_of_two_pieces_becomes_two_faces():
+    a, b = shapely.box(0, 0, 1, 1), shapely.box(2, 0, 3, 1)
+    f = gpd.GeoDataFrame({"id_bud": ["1", "2"]}, geometry=[shapely.MultiPolygon([a, b]), a], crs="EPSG:5514")
+    got = single(f)
+    assert list(got["id_bud"]) == ["1", "1", "2"]
+    assert set(got.geom_type) == {"Polygon"}

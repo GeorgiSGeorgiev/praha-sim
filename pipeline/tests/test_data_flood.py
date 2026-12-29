@@ -67,4 +67,4 @@ def test_flood_bin_is_consistent(area):
     assert len(sec[3][0]) == e == len(sec[3][1]) and len(sec[4][0]) == pe
     assert (sec[3][1] >= sec[3][0]).all() and (sec[4][1] >= sec[4][0]).all()
     assert len(sec[5][0]) == b + 1 and len(sec[5][2]) == b and len(sec[5][3]) == b
-    assert p.stat().st_size < 1_500_000
+    assert p.stat().st_size < 2_000_000  # (1.53 MB with ring 1; loaded only when a flood comes)

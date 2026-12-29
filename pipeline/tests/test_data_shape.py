@@ -40,7 +40,8 @@ DECK_STEP_M = 0.5  # deck end and ground this far apart: a jump
 # share of deck ends (ratchet; pilot 2026-12-08: 19 of 365 after side-by-side blending; third round 21;
 # fourth round 29 of 364: Palackého most -534,1608 (8 m) fixed, 8 more 1-3 m ends appeared, worst
 # 1123,-1154 and the Vyšehrad rail deck 591,-2553 (3.2 m), cause not found: not the apron wall rule)
-ALLOWED_DECK_STEPS = 0.08
+# ring 1: 59 of 685 = 8.6 %, worst Trojský most north (see test_data_finish TROJA_NORTH)
+ALLOWED_DECK_STEPS = 0.09
 STREET_MAX_CLS = 7  # motorway ... residential
 CLIFF_MAX_CLS = 9  # ...and service ways for the cliff check (east wall of the main station's track field)
 

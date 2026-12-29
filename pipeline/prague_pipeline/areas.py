@@ -59,6 +59,25 @@ RING_1A = (
 )
 """Ring 1, part A: the east."""
 
+RING_1B = (
+    "729051",  # Smíchov
+    "728161",  # Nusle
+    "728152",  # Podolí
+    "728641",  # Radlice
+    "728764",  # Košíře
+)
+"""Ring 1, part B: the south."""
+
+RING_1C = (
+    "727121",  # Hradčany
+    "730106",  # Bubeneč
+    "729272",  # Dejvice
+    "729302",  # Střešovice
+    "729582",  # Břevnov
+    "730190",  # Troja
+)
+"""Ring 1, part C: the west and north."""
+
 AREAS: dict[str, Area] = {
     "fixture": Area(
         "fixture",
@@ -72,7 +91,7 @@ AREAS: dict[str, Area] = {
         (14.385, 50.060, 14.460, 50.110),
         ("Praha 1", "Praha 2"),
         ("Praha 3", "Praha 5", "Praha 7", "Praha 8"),
-        RING_1A,
+        RING_1A + RING_1B + RING_1C,
     ),
     "city": Area("city", "All 57 municipal districts of Prague", (14.224, 49.942, 14.707, 50.177)),
 }

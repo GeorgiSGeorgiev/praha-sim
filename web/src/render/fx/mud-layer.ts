@@ -23,6 +23,8 @@ const FADE_M = 120;
 const MOVE_M = 80;
 const CAP = 26_000;
 const PER_FRAME = 400;
+/** Cells looked at again a frame once all are laid: finer ground may have come in under them. */
+const AGAIN = 100;
 /** A cell this deep under the river at the lowest flood of the data is its bed, not a street (m). */
 const BED_M = 0.4;
 const LIFT_M = TRAM_LIFT + 0.03;
@@ -99,6 +101,7 @@ export class MudLayer {
   private readonly ground: Float32Array;
   private readonly cellOf: Uint32Array;
   private todo: number[] = [];
+  private again = 0;
   private readonly uniforms = { uAlpha: { value: 0 }, uCell: { value: 5 } };
   private wet = false;
   private last = NaN;
@@ -220,8 +223,15 @@ export class MudLayer {
 
   /** Lays some cells on the ground whose tile is in. */
   private lay(): void {
-    if (!this.todo.length) return;
     const h = this.d.cell / 2;
+    const count = this.mesh!.count;
+    if (!this.todo.length)
+      for (let t = Math.min(AGAIN, count); t > 0; t--) {
+        const n = (this.again = (this.again + 1) % count);
+        const g = this.tiles.heightAt(this.at[2 * n]! - h, this.at[2 * n + 1]! - h);
+        if (!Number.isNaN(g) && Math.abs(g + LIFT_M - this.y[4 * n]!) > 0.02) this.todo.push(n);
+      }
+    if (!this.todo.length) return;
     let changed = false;
     for (let t = Math.min(PER_FRAME, this.todo.length); t > 0; t--) {
       const n = this.todo.pop()!;

@@ -90,10 +90,13 @@ export class ScaffoldLayer {
     for (let i = 0; i < MAX_SITES; i++) {
       const s = this.sites[i];
       if (!s) continue;
-      if (Number.isNaN(s.y)) {
-        s.y = this.tiles.heightAt(s.ring[0]!, s.ring[1]!);
-        if (Number.isNaN(s.y)) continue;
+      // (every time: finer ground may have come in under it)
+      const g = this.tiles.heightAt(s.ring[0]!, s.ring[1]!);
+      if (!Number.isNaN(g) && g !== s.y) {
+        s.y = g;
+        moved = true;
       }
+      if (Number.isNaN(s.y)) continue;
       const c = s.cur + (s.target - s.cur) * k;
       const next = Math.abs(c - s.target) < 0.002 ? s.target : c;
       if (next !== s.cur) moved = true;

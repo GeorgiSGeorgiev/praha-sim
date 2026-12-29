@@ -26,13 +26,14 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import clear_room, grading, outline_gaps
+from . import clear_room, footbridges, grading, outline_gaps
 from . import lines as ln
 from .frame import QSCALE
 from .outline_gaps import CLOSE_M, SAME_LEVEL_M
 
 KIND_PARAPET = 7
-CLS_WALL, CLS_RAILING = 0, 1  # a road or foot bridge's 1.1 m wall; a railway bridge's 1 m railing
+# a road bridge's 1.1 m wall; a railway bridge's 1 m railing; posts with rails on a small footbridge
+CLS_WALL, CLS_RAILING, CLS_POSTS = 0, 1, 2
 BLEND_M = 3.0  # side by side heights blend fully where the pads touch, not at all this far apart
 SAMPLE_M = 2.0
 LAND_M = 1.2  # ground this close to the deck top just outside the edge: the bridge has landed there
@@ -116,6 +117,11 @@ def build(
         bridge &= ~lines["deck_drop"].to_numpy(dtype=bool)
     hung = np.array([r in bh.hung for r in range(len(lines))], dtype=bool)
     rows = np.flatnonzero(bridge & ~hung & lines["kind"].isin([ln.KIND_ROAD, ln.KIND_RAIL]).to_numpy())
+    if "wood" in lines and len(rows):  # a timber bridge carries railings of its own
+        g, w = lines["geometry"].to_numpy(), lines["width_m"].to_numpy(dtype=float)
+        pads = np.empty(len(g), dtype=object)
+        pads[rows] = shapely.buffer(g[rows], w[rows] / 2, cap_style="flat")
+        rows = rows[~footbridges.alone(rows, pads[rows], lines["wood"].to_numpy())]
     out = Outline(rows)
     if not len(rows):
         return out
@@ -206,6 +212,8 @@ def build(
             else:
                 out.curved.append((*row, why))
         cls = CLS_RAILING if (kind[members] == ln.KIND_RAIL).all() else CLS_WALL
+        if footbridges.small(lines.iloc[rows[members]]):
+            cls = CLS_POSTS
         kept = []
         for poly in shapely.get_parts(shapely.orient_polygons(shape)):
             if poly.geom_type != "Polygon":

@@ -1,4 +1,5 @@
 // Ribbon details: bridge parapets, steel rails on tracks and tunnel portals (round 8).
+import { railing } from './footbridge';
 import { type Mesh, type RGB, offsets, sideWall, strip } from './ribbon-mesh';
 
 export const STEEL: RGB = [128, 128, 132];
@@ -70,8 +71,9 @@ export function parapets(
   }
 }
 
-/** Railing class of a deck outline (pack/deck_outline.py): 1 = a railway bridge's low railing. */
+/** Railing class of a deck outline (pack/deck_outline.py): 1 = a railway bridge's low railing, 2 = posts and rails. */
 const OUTLINE_RAILING = 1;
+const OUTLINE_POSTS = 2;
 
 /**
  * The railing of a whole bridge along its deck outline (line kind 7): the line is the outer edge, the
@@ -80,6 +82,11 @@ const OUTLINE_RAILING = 1;
 export function outlineParapet(m: Mesh, xs: number[], zs: number[], top: number[], cls: number): void {
   const n = xs.length;
   if (n < 2) return;
+  if (cls === OUTLINE_POSTS) {
+    const o = offsets(xs, zs, 0.1);
+    railing(m, xs.map((_, k) => o[k * 4 + 2]!), xs.map((_, k) => o[k * 4 + 3]!), top, false); // prettier-ignore
+    return;
+  }
   const rail = cls === OUTLINE_RAILING;
   const t = rail ? 0.15 : PARAPET_T;
   const h = rail ? 1.0 : PARAPET_H;

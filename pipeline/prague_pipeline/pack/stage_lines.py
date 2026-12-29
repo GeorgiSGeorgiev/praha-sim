@@ -17,6 +17,7 @@ import pandas as pd
 import shapely
 
 from .. import landmarks
+from ..areas import DATA_CURATED
 from ..boundaries import area_bbox
 from ..context import Context, StageReport
 from ..era.build import load_curated
@@ -35,6 +36,7 @@ from . import (
     deck_surface,
     edge_walls,
     extras,
+    footbridges,
     grading,
     level_lines,
     meta,
@@ -126,6 +128,8 @@ def ground(
     ways = ways[~loose].reset_index(drop=True)
     rail = here(meta.scene_frame(read_layer(rgpkg, "rail")))
     rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
+    ways = ways.assign(wood=footbridges.wood_class(ways, DATA_CURATED))
+    rep.counts["wooden_bridges"] = int((ways["wood"] > 0).sum())
     lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
     rep.counts["tram_gaps"] = tj
     # a mouth stands clear of the street crossing behind it (pack/mouth_shift.py)

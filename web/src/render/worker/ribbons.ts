@@ -7,6 +7,7 @@ import { type TubeTrack, tunnelPortal } from './tunnel-portal';
 import { wallLine } from './wall-line';
 import { Mesh, densify, merge, offsets, sideWall, strip, type RGB } from './ribbon-mesh';
 import { slab } from './ribbon-slab';
+import { BEAM, isWood, PLANKS, woodenRailings } from './footbridge';
 import {
   HALF_GAUGE,
   PARAPET,
@@ -389,6 +390,16 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         continue;
       }
       const top = ys.map((y) => y + lift);
+      if (L.kind[i] === LINE_KIND.road && isWood(L.cls[i]!)) {
+        strip(bridges, off, top, top, PLANKS);
+        for (const [o, sign] of [
+          [0, 1],
+          [2, -1],
+        ] as const)
+          sideWall(bridges, xs.map((_, k) => off[k * 4 + o]!), xs.map((_, k) => off[k * 4 + o + 1]!), top, sign, BEAM, 0.45); // prettier-ignore
+        woodenRailings(bridges, xs, zs, half, top, L.cls[i]!);
+        continue;
+      }
       if (tram && half > TRAM_BED_HALF + 0.2) {
         // the pipeline widens a deck to close the gap to its neighbour: that part is roadway, not track
         // (Čechův most: 5 m wide patches of track lay over the next line's rails, user 2026-12-23)

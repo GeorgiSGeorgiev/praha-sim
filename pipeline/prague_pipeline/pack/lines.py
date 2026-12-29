@@ -284,6 +284,7 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
             "drivable": drivable,
             "width_m": np.clip(width, 1.0, 40.0),
             "layer": _layer(w),
+            "wood": w["wood"].to_numpy(dtype=int) if "wood" in w else 0,  # pack/footbridges.py
         }
     )
     roads, _ = land_at_mouths(roads, road_mouths)
@@ -347,6 +348,7 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     roads["underpass"] = False
     rails["underpass"] = False
     out = pd.concat([roads, rails, tunnels], ignore_index=True)
+    out["wood"] = out["wood"].fillna(0).astype(int)
     # no portal where the line end lies on or beside a bridge deck (yard tracks over a tram
     # underpass): the track continues on the bridge, there is no tunnel mouth to draw
     deck = out[out["bridge"].to_numpy(dtype=bool)]["geometry"].to_numpy()
@@ -425,7 +427,7 @@ def tile_lines(
         sub.index,
         geoms,
         sub["kind"],
-        sub["cls"],
+        np.where(sub["wood"] > 0, sub["wood"], sub["cls"]) if "wood" in sub else sub["cls"],
         sub["bridge"],
         sub["drivable"],
         sub["width_m"],

@@ -2,45 +2,45 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
+## M9 round 2, ring 1: built 2026-12-29 (`docs/M9_RING1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
+The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 districts new or completed, from Troja to Pankrác and from Břevnov to Libeň.
+- Room: everything along the streets comes by squares of 1 km (`sim/region/`, `render/agents/region.ts`, `pack/near.py`, `props/near-first.ts`); small street things are drawn by squares (`props/squares.ts`).
+- Areas `RING_1A/B/C` in `areas.py`; facts in `data/curated/*.R1A|R1B|R1C.yaml`; sights with categories `docs/sights-by-district.md`.
+- CI builds the data in four jobs; raw data 2.8 of 3 GB: **ring 2 must fetch district by district first**.
+- Misses: frame time in the old area +1.4 to 1.7 ms (limit 1); bodies in walls; the north end of Trojský most; 7 crucial sights without a model; zoo without animals.
+
 ## Walls, fixture, 13 points of the user: done 2026-12-28
 - Vehicles and walls: `pack/clear_room.py` (walls step back from the vehicles' room, decks as wide as theirs, no parapet across a lane); check `web/tests/unit/walls-pilot.test.ts`, tool `bodycheck.ts` on `bodies.ts`; what is left in `docs/m9-todo.md`.
-- The `fixture` area builds again and its data tests run on it.
 - Film sets: women and men as Wikidata has them (`film_people.yaml`), a click on nobody lets go, a small camera panel.
-- Benches in rings and single rows (`pack/bench_rows.py`), markets clear of them; St Ignatius' portico on its church.
 - Sound: steadier tram whine, one siren per vehicle, louder fire, the hoses' water, crickets June to August, six more towers that count the hour (`docs/SOUND_ROUND_REPORT.md`; judged good by the user).
 
 ## Fix-up round for M9 round 1: done 2026-12-28 (`docs/M9_FIXUP_REPORT.md`, left over `docs/m9-todo.md`)
 - Film sets shut all round (`setcheck.ts`), a camera that holds, things held in the fist; police stops only with police.
 - Trees, benches, bins, lamps, stairs: `pack/{vehicle_room,street_trees,furniture,staircases,solids}.py`, `render/props/`; checked on the real city by `bodycheck.ts` and `pedwatch.ts`.
 - People: who goes where by room and distance `sim/peds/{populate,share,spots,waiting}.ts`; seats and picnics `seats.ts`; lives `core/life.ts` + `ui/PersonLife.tsx`.
-- Sky `render/{gradient-sky,sky-noise,sky-look}.ts`, lightning `render/fx/bolt.ts`.
 
 ## M9 round 1: done 2026-12-27 (`docs/M9_ROUND1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
 Everything of parts 1-14 and the film shoots, before the rings of the city are added.
 - Traffic: Czech rules per way, roundabouts, circles of waiting let out in turn; tools `longrun.ts`, `crowdfuzz.ts`.
-- Cards for all vehicles, stops, sweepers, follow camera, flyovers, more cars and trams, visitors from abroad, protests and yearly events.
 - Film shoots `pipeline/.../pack/scenes/`, `web/src/render/street/film/`; who plays is worked out ahead in `core/acting/`; check with `film-frames.mjs`.
 - People and things beside the roads no longer hang 25 cm in the air: ask `tiles.streetAt`, not `heightAt`, for what one stands on.
-- All words on signs go through `render/lettering.ts`, which measures them.
 
 ## Sound round: done 2026-12-28 (`docs/SOUND_ROUND_REPORT.md`, plan `docs/sound-round-plan.md`)
 Recordings with credits (5.5 of 6 MB), a new mix, sirens by service, bells, birds by season; every sound judged good by the user. In the full city street traffic had been silent (height over the street read as height above the sea): fixed. An agent's height for the ear: `heightOf` in `audio/scene.ts`.
 
 ## Done before: M8 citizens and constructions, done 2026-12-25 (`docs/M8_REPORT.md`, plan `docs/m8-plan.md`)
 Done when (met, `m8-finish.test.ts`): finishing a project changes the network, happiness and lorry routes, and undoing gives them back.
-- Three bugs of the user first (window flicker, people wiggling, deadlocks `sim/traffic/jams.ts`), and shadows that glide.
 - Projects `web/src/projects/`, `data/curated/constructions.C*.yaml`, sites `render/sites/`; traffic `demand/projects.py`, `sim/traffic/project-flows.ts`.
 - Happiness `sim/mood/`, people `sim/mood/people.ts` + `ui/PersonCard.tsx`, map views `render/{home,area}-lens.ts`, city feed `sim/feed/` + `ui/feed/`.
 
 ## Polish round after M7 (38 points of the user), done 2026-12-24 (`docs/POLISH_REPORT.md`)
 ## M7 environment (done 2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
 Finish test met: weather and season change what people and traffic do (`weather-effects.test.ts`); no sound without its source (`sound.test.ts`).
-- Landmark checks: loose parts, fronts behind walls, traffic lights. Misses: look 2.86 (4.0), 60 fps on the UHD 630, bus lanes, flood walls and pumping.
 
 ## Next, in order
-1. The user checks the live site.
-2. Roads drawn too low over others (`docs/m9-todo.md`, "wall under a road").
-3. M9 round 2: the rings of the city (`docs/m9-plan.md`). Not started. Points marked `[-]` in `docs/m7-todo.md`.
+1. The user checks the live site and puts photos of sights into `inbox/photos/` (list: `docs/sights-by-district.md`).
+2. Ring 2 (`docs/m9-plan.md`): its list of sights first, then fetching by district, then the build. Not started.
+3. Points of `docs/m9-todo.md` ("wall under a road", bodies in walls). Points marked `[-]` in `docs/m7-todo.md`.
 
 ## M3-M6, done (`docs/M4_REPORT.md`, `M5_REPORT.md`, `M6_REPORT.md`)
 - Open from M6: flood pumping; fixed flood walls not drawn; buses at closures; free-flow dispatch; no soot on landmarks. Q100 without barriers IoU 0.51, a miss.
@@ -55,5 +55,5 @@ Finish test met: weather and season change what people and traffic do (`weather-
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-28, after the walls, UHD 630, Medium, 1080p, 25 views): mean 34.7 ms (34.5 before); Old Town Square 45.0, near 51.8, castle panorama 45.6. Sim step 2.2–5.5 ms (2–5.2 before); widest view 8.1 before, not measured again (limit 8). Another build: `npm run perf -- --base <url>`.
+- Perf (2026-12-29, whole ring 1, UHD 630, Medium, 1080p, 25 views): mean 36.8 and 37.1 ms (35.4 the build before, same day); Old Town Square 48.0, near 53.0, castle panorama 49.6. Sim step 2.7–5.7 ms, widest view 3.0 (limit 8). First visit 9.84 MB. Another build: `npm run perf -- --base <url>`.
 - Visual benchmark: **2.83** (2026-12-25; 2.86 the day before, 3.13 on 2026-12-01).

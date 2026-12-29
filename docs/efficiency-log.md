@@ -961,3 +961,14 @@ Track whether that actually happens.
 - Helped: three variants side by side (walls not moved, as it was, new) with the same measures; a data test written after the picture already "looked right" found benches in the stalls of seven markets.
 - Hurt / missing: nothing tells after a pack which ground tests got worse, by how much and where.
 - Setup change proposed, not applied: build the fixture area in CI once a week, so that it cannot rot unseen.
+
+### 2026-12-29 — M9 round 2, ring 1 — attach the first ring of neighbouring districts
+- Outcome: done, with misses — frame time +1.4 to 1.7 ms against a limit of 1; bodies in walls; north end of Trojský most.
+- Main session tokens / cost: n/a (several context windows).
+- Subagents: fact-researcher for sights, places and dates of the new districts; tokens n/a.
+- Files read (approx.): n/a; large reads avoided via: `pp stats`, `pp inspect`, contact sheets.
+- Rework: published once before the last stage had ended, so all tests spoke about old data; about four packs of 40 to 50 minutes, one for a number type JSON does not know, one because buses that really drive through the Blanka tunnel had been
+  brought up to the street together with those above it. Hours went into draw calls before an experiment (new program, old data) showed that the frame time is the new city itself.
+- Helped: exchanging program and data separately; `frameprof.mjs --census`; the wall check, which found the buses.
+- Hurt / missing: the pack has no way to redo a single part of stage 14; nothing refuses to publish while a pack still runs.
+- Setup change proposed, not applied: `pp build --stage 14_pack --only transit`, and `pp publish` that refuses while a build is running.

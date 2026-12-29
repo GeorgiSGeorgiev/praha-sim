@@ -49,6 +49,14 @@ def test_jetties_and_drowned_walls_go_but_bridges_and_river_walls_stay():
     assert kept == [(0, 13, True), (0, 13, False), (0, 13, False), (4, 16, False)]
 
 
+def test_walls_that_enter_the_water_twice_or_only_touch_it():
+    bays = shapely.union(shapely.box(0, 0, 100, 60), shapely.box(0, 61, 100, 200))  # a pier 1 m wide between
+    pieces = {(0, 0): [(bays, 201.0)]}
+    lines = _lines([([(50, 10), (50, 190)], 4, 4, False), ([(0, -50), (0, 0)], 4, 4, False)])
+    out, counts = water.drop_submerged(lines, pieces, _flat_dem())
+    assert counts["walls"] == 1 and len(out) == 1
+
+
 def test_nothing_to_do_without_water():
     lines = _lines([([(0, 0), (10, 0)], 0, 13, False)])
     out, counts = water.drop_submerged(lines, {}, _flat_dem())

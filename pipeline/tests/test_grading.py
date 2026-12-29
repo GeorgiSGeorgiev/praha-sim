@@ -47,6 +47,11 @@ def test_kinds_match_lines_module():
     assert (grading.KIND_ROAD, grading.KIND_RAIL) == (lines.KIND_ROAD, lines.KIND_RAIL)
 
 
+def test_a_street_that_runs_on_beyond_the_height_model_keeps_a_level():
+    out = _lines().assign(geometry=[LineString([(-300, 0), (3000, 0)])])
+    assert np.isfinite(grading.profiles(out, _slope_dem()).h).all()
+
+
 def test_profile_is_smooth_and_follows_the_road_level():
     dem = _slope_dem()
     P = grading.profiles(_lines(), dem)

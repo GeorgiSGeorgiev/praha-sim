@@ -143,6 +143,8 @@ def run(ctx: Context) -> StageReport:
     # Square got a grove), while OSM parks are the green ones, including district parks the tree
     # inventory misses (Mahlerovy sady by the TV tower)
     parks = shapely.get_parts(o.loc[o["tag"] == "leisure=park"].geometry.to_numpy())
+    graves = shapely.get_parts(o.loc[o["tag"].isin(["landuse=cemetery"])].geometry.to_numpy())
+    parks = np.concatenate([parks, graves[shapely.area(graves) >= trees.CEMETERY_MIN_HA * 1e4]])
     taken_all = np.vstack([taken, fill[["x", "y"]].to_numpy()]) if len(fill) else taken
     pfill = trees.park_fill(parks, taken_all)
     named = o[(o["class_id"] == trees.PARK_CLASS) & o["name"].notna()]

@@ -92,3 +92,36 @@ def test_an_open_stretch_between_a_girder_deck_and_a_tunnel_counts_as_enclosed()
     assert _enclosed_gaps(xz, open_, hung)[5:10].all()
     open_[0:10] = True  # 90 m: a real surface section
     assert not _enclosed_gaps(xz, open_, hung).any()
+
+
+def test_a_footway_starts_level_with_the_roadway_beside_it():
+    import shapely
+
+    bh = ln.BridgeHeights.__new__(ln.BridgeHeights)
+    pts = np.array([[0.0, 0.0], [100.0, 0.0], [0.0, 6.5], [100.0, 6.5], [40.0, 7.0]])
+    bh.ends = {0: (pts, np.array([218.3, 230.0, 214.6, 229.8, 210.0]))}
+    bh.planes = {}
+    roads = shapely.STRtree(shapely.points(pts[:2]))
+    raised = de._paths_beside(bh, roads)
+    # the one below its road's end is lifted; the nearly level one and the stairs at mid-bridge stay
+    assert raised == [[0.0, 6.5, 3.7]]
+    assert bh.ends[0][1].tolist() == [218.3, 230.0, 218.3, 229.8, 210.0]
+
+
+def test_a_path_that_winds_under_a_bridge_keeps_its_own_deck():
+    from prague_pipeline.pack.bridge_sides import bridge_neighbours
+
+    rows = [
+        ([(0.0, 0.0), (200.0, 0.0)], ln.KIND_ROAD, True),
+        (
+            [(0.0, 40.0), (70.0, 1.0), (130.0, 1.0), (200.0, 40.0)],
+            ln.KIND_ROAD,
+            True,
+        ),  # inside at its middle only
+        ([(20.0, 2.0), (180.0, 2.0)], ln.KIND_RAIL, True),  # a track all along the road's deck
+    ]
+    df = _lines(rows)
+    df["width_m"] = [16.0, 1.0, 2.6]
+    df["cls"] = [3, 13, 2]
+    inside = (bridge_neighbours(df)["deck_flags"].to_numpy() & 128) != 0
+    assert inside.tolist() == [False, False, True]

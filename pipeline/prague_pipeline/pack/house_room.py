@@ -30,6 +30,7 @@ LANE_M = 3.2
 NODE_M = 14.0  # a turn's curve ends this far from the node
 CORNER_UNIT_M = 0.12  # web sim/data/network.ts
 CUT_M = 1.3  # a turn comes this much nearer to the inner corner than the lanes themselves
+SWING_OUT_M = 1.6  # ... and one that keeps off that corner this much farther out, to a wall opposite
 WALL_THIN_M = 0.6  # points of one node are at least about this far apart
 
 
@@ -157,9 +158,9 @@ def corners(
             c = polys[k][::-1] if back else polys[k]
             own = shapely.distance(shapely.linestrings(c), pts) - body_reach(lanes_f[k], lanes_b[k])
             gap = np.minimum(gap, own)
-        if gap.min() > CUT_M:
+        if gap.min() > CUT_M:  # (no corner in the way: nothing makes it swing out)
             continue
-        p = np.rint((p[gap <= CUT_M] - node_xz[n]) / CORNER_UNIT_M).astype(int) + 128
+        p = np.rint((p[gap <= CUT_M + SWING_OUT_M] - node_xz[n]) / CORNER_UNIT_M).astype(int) + 128
         _, i = np.unique((p // int(WALL_THIN_M / CORNER_UNIT_M)), axis=0, return_index=True)
         p = p[np.sort(i)].clip(0, 255)
         out.append(n)

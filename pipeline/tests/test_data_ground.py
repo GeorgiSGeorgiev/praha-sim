@@ -17,6 +17,7 @@ import json
 import numpy as np
 import pytest
 import shapely
+from area_scale import scaled
 from helpers import area_params
 
 from prague_pipeline.areas import DATA_BUILD
@@ -203,6 +204,6 @@ def test_streets_and_tracks_run_evenly():
     if not path.exists():
         pytest.skip("not built")
     got = json.loads(path.read_text(encoding="utf-8"))["counts"]["street_evenness"]
-    assert got["joints"] <= MAX_JOINTS, got["worst_joints"]
-    assert got["bumps"] <= MAX_BUMPS, got["worst_bumps"]
-    assert got["bumps_over_30_cm"] <= MAX_BUMPS_30, got["worst_bumps"]
+    assert got["joints"] <= scaled(MAX_JOINTS), got["worst_joints"]
+    assert got["bumps"] <= scaled(MAX_BUMPS), got["worst_bumps"]
+    assert got["bumps_over_30_cm"] <= scaled(MAX_BUMPS_30), got["worst_bumps"]

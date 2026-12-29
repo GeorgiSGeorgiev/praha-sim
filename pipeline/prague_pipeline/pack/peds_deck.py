@@ -16,7 +16,7 @@ import shapely
 
 from . import lines as ln
 from .bridge_heights import DECK_LIFT_M
-from .sim_heights import DRAPE, H_OFFSET_M, densify_flagged, walk_heights
+from .sim_heights import DRAPE, H_OFFSET_M, densify_flagged, to_u16, walk_heights
 
 KIND_SLAB, KIND_PARAPET = 5, 7
 LEVEL_M = 0.75  # a deck this near in height is the one they walk on
@@ -25,6 +25,8 @@ RAIL_M = 0.5  # a railing and half a person
 NEAR_M = 9.0  # how far a deck may lie beside its walkway
 STEP_M = 3.0
 LEAST_M2 = 2.0  # a sliver of deck outside the railing is no place to walk
+OWN_M = 0.4  # a deck whose middle line runs this near the walkway is its own ...
+OWN_SHARE = 0.8  # ... where that is so for this share of it (not a deck that only crosses it)
 INSETS_M = (1.0, 0.7, 0.4, 0.1)  # room wished to both sides, less where there is less
 EASY_M = 2.5  # ... as far as the way does not move more than this for it
 
@@ -34,7 +36,7 @@ class Drawn:
 
     def __init__(self, tiles: dict, ground):
         self.ground = ground
-        shapes, tops, rails, rail_h = [], [], [], []
+        shapes, tops, rails, rail_h, axes = [], [], [], [], []
         for line in (q for t in tiles.values() for q in t if q.h is not None and len(q.xz) >= 2):
             xz, h = np.asarray(line.xz, dtype=float), np.asarray(line.h, dtype=float)
             if line.kind == KIND_PARAPET:
@@ -48,9 +50,12 @@ class Drawn:
                 pad = shapely.buffer(shapely.linestrings(xz), line.width_m / 2, cap_style="flat")
                 shapes.append(pad)
                 tops.append((xz, h + DECK_LIFT_M))
+                axes.append(len(shapes) - 1)
         self.shapes = np.array(shapes, dtype=object)
         self.tops = tops
         self.tree = shapely.STRtree(self.shapes)
+        self.axis_of = np.array(axes, dtype=int)
+        self.axis_tree = shapely.STRtree([shapely.linestrings(tops[k][0]) for k in axes])
         self.rails = np.array(rails, dtype=object)
         self.rail_h = np.array(rail_h)
         self.rail_tree = shapely.STRtree(self.rails)
@@ -64,6 +69,27 @@ class Drawn:
         off = np.hypot(*(xz[:-1] + d * t[:, None] - [x, z]).T)
         i = int(np.argmin(off))
         return float(h[i] + (h[i + 1] - h[i]) * t[i])
+
+    def as_drawn(self, xz: np.ndarray, y: np.ndarray) -> np.ndarray:
+        """The heights `y` (u16) of a walkway whose own deck is drawn at another level. Decks side by side
+        are drawn level with each other (pack/deck_outline.py): the pavement of a ramp of Most Barikádníků
+        ended on the slope below by its own line and was drawn up on the ramp; people walked 6 m under it."""
+        on = np.flatnonzero(y != DRAPE)
+        if not len(on) or not len(self.axis_of):
+            return y
+        i, k = self.axis_tree.query(shapely.points(xz[on]), predicate="dwithin", distance=OWN_M)
+        tops: dict[int, float] = {}
+        for a, b in zip(on[i].tolist(), self.axis_of[k].tolist(), strict=True):
+            t = self._top(b, *xz[a])
+            if a not in tops or abs(t - H_OFFSET_M - y[a] / 100) < abs(tops[a] - H_OFFSET_M - y[a] / 100):
+                tops[a] = t
+        if len(tops) < OWN_SHARE * len(on):
+            return y
+        out = y.copy()
+        for a, t in tops.items():
+            if abs(t - H_OFFSET_M - y[a] / 100) > LEVEL_M:
+                out[a] = to_u16(np.array([t]))[0]
+        return out
 
     def around(self, x: float, z: float, y: float):
         """The deck within NEAR_M of (x, z) at height y, less what its railings take."""
@@ -144,6 +170,7 @@ def settle_nodes(
     for src, seg, a, b in pieces:
         p = densify_flagged(np.asarray(seg, dtype=float), np.ones(len(seg), dtype=bool), STEP_M)
         y, *_ = walk_heights(hm, p, True)
+        y = drawn.as_drawn(p, y)
         for node, k in ((a, 0), (b, -1)):
             if node in done or y[k] == DRAPE:
                 continue
@@ -159,7 +186,7 @@ def _half(width: float) -> float:
 
 def on_decks(drawn: Drawn, p: np.ndarray, y: np.ndarray, width: float, count: dict):
     """A bridge walkway's points and heights on the deck drawn (its ends are nodes: they stay)."""
-    q, h, n = drawn.settle(p, y, _half(width))
+    q, h, n = drawn.settle(p, drawn.as_drawn(p, y), _half(width))
     q[0], q[-1] = p[0], p[-1]
     for k in ("moved", "draped", "nowhere"):
         count[k] += n[k]

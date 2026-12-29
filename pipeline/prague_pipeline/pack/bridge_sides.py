@@ -81,6 +81,15 @@ def bridge_neighbours(lines: pd.DataFrame) -> pd.DataFrame:
         if shapely.length(shapely.difference(geoms[j], pads)) > BARE_M:
             drop.discard(j)
             flags[j] |= FLAG_NO_PARAPET_LEFT | FLAG_NO_PARAPET_RIGHT
+    # ... and the same for a deck that lies inside another at its middle: the path that winds under Most
+    # Barikádníků for 190 m got no deck, and people walked in the air (2026-12-29)
+    inside = [i for i in kept if flags[i] & FLAG_DECK_INSIDE]
+    outer = [i for i in kept if not flags[i] & FLAG_DECK_INSIDE]
+    if inside and outer:
+        pads = shapely.union_all(shapely.buffer(geoms[outer], width[outer] / 2 + COVER_M, cap_style="flat"))
+        for j in inside:
+            if shapely.length(shapely.difference(geoms[j], pads)) > BARE_M:
+                flags[j] &= ~FLAG_DECK_INSIDE
     out["width_m"] = width
     out.loc[out.index[list(drop)], "deck_drop"] = True
     out["deck_flags"] = [flags.get(i, 0) for i in range(len(out))]

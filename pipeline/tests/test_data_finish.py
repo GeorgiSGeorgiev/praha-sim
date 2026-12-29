@@ -364,6 +364,8 @@ def test_no_deck_end_far_off_the_line_going_on(area):
     assert not bad, _report(bad, f"{len(bad)} deck ends more than {DECK_END_MAX_M} m off the line going on")
 
 
+# the wall along the railway at the foot of a bank, 1 m beside the footway on top of it (looked at 2026-12-29)
+BANK_ABOVE = ((3813.5, -1199.4),)
 ABUTMENT_LOW_M = 2.6  # (ten walls are 1.5 to 2.5 m low, 2026-12-24: docs/m7-todo.md A7)
 
 
@@ -377,11 +379,15 @@ def test_walls_at_deck_ends_reach_the_deck(area):
     at = np.array([shapely.LineString(a[:, :2]) for a in walls], dtype=object)
     tree = shapely.STRtree(at)
     bad = []
-    for _key, kind, xz, h in _decks(g):
-        if kind not in (0, 1):
-            continue
+    decks = [d for d in _decks(g) if d[1] in (0, 1)]
+    ends = np.array([[*xz[j], h[j]] for _, _, xz, h in decks for j in (0, -1)])
+    for _key, _kind, xz, h in decks:
         for j in (0, -1):
             p = shapely.Point(xz[j])
+            # the bridge goes on as another piece: the wall only passes below it (3863, -999)
+            here = np.hypot(ends[:, 0] - xz[j, 0], ends[:, 1] - xz[j, 1]) < 0.5
+            if (here & (np.abs(ends[:, 2] - h[j]) < 0.5)).sum() > 1:
+                continue
             for k in tree.query(p, predicate="dwithin", distance=2.0):
                 a = walls[k]
                 s = shapely.line_locate_point(at[k], shapely.points(a[:, :2]))
@@ -389,6 +395,6 @@ def test_walls_at_deck_ends_reach_the_deck(area):
                 if not 6.0 < f < at[k].length - 6.0:  # (a wall's end tapers)
                     continue
                 low = float(h[j]) - float(np.interp(f, s, a[:, 2]))
-                if low > ABUTMENT_LOW_M:
+                if low > ABUTMENT_LOW_M and not any(np.hypot(*(xz[j] - q)) < 3 for q in BANK_ABOVE):
                     bad.append((low, xz[j, 0], xz[j, 1]))
     assert not bad, _report(bad, f"{len(bad)} deck ends stand over a wall more than {ABUTMENT_LOW_M} m lower")

@@ -160,6 +160,15 @@ def loose_ways(ways, geoms: np.ndarray, bodies: np.ndarray) -> np.ndarray:
     return gangways(geoms, bridge, ~ways["drivable"].to_numpy(dtype=bool), bodies)
 
 
+def _longest(parts: np.ndarray) -> np.ndarray:
+    """The longest line of each cut (a wall may enter the water twice, or only touch it: None)."""
+    out = np.full(len(parts), None, dtype=object)
+    for i, g in enumerate(parts):
+        lines = [q for q in shapely.get_parts(g) if q.geom_type == "LineString"]
+        out[i] = max(lines, key=shapely.length, default=None)
+    return out
+
+
 def drop_submerged(lines, pieces: dict, dem: Grid) -> tuple:
     """Drop lines lying mostly in the water that would be drawn under its surface (user, 2026-12-04:
     "structures under the water of Vltava"): ground footways and tracks on jetties and pontoons
@@ -186,7 +195,7 @@ def drop_submerged(lines, pieces: dict, dem: Grid) -> tuple:
         np.add.at(inside, li, shapely.length(part))
         w = wall[li]
         if w.any():
-            mid = shapely.line_interpolate_point(part[w], 0.5, normalized=True)
+            mid = shapely.line_interpolate_point(_longest(part[w]), 0.5, normalized=True)
             x, z = shapely.get_x(mid), shapely.get_y(mid)
             ok = np.isfinite(x)
             hi = np.full(len(x), -np.inf)

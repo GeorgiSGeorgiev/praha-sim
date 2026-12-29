@@ -38,6 +38,8 @@ JOIN_M = 0.5
 RAIL_GRADE = 0.035
 ROAD_GRADE = 0.08
 RAMP_MAX_M = 250.0
+BESIDE_M = 8.0  # a path's land end this close to its bridge's street or track end lies on the same abutment
+BESIDE_LOW_M = 1.0  # ... and is level with it, unless it is less than this lower
 LOOSE_GAP_M = 4.0  # a loose end this close to another deck of its group lies on the bridge
 
 
@@ -90,6 +92,24 @@ def _graded(lines: pd.DataFrame) -> np.ndarray:
     return ~lines["bridge"].to_numpy(dtype=bool) & (
         ((kind == ln.KIND_ROAD) & (cls <= grading.GRADE_MAX_ROAD_CLASS)) | (kind == ln.KIND_RAIL)
     )
+
+
+def _paths_beside(bh: ln.BridgeHeights, graded_heads: shapely.STRtree) -> list:
+    """A path's end beside the roadway's end of the same bridge takes its height (in place): the footway of
+    the Krejcárek bridge began on the slope below the abutment, 4 m under the roadway 6 m beside it."""
+    raised = []
+    for gid, (pts, hs) in bh.ends.items():
+        if gid in bh.planes or len(pts) < 2:
+            continue
+        graded = np.zeros(len(pts), dtype=bool)
+        graded[graded_heads.query(shapely.points(pts), predicate="dwithin", distance=JOIN_M)[0]] = True
+        for j in np.flatnonzero(~graded) if graded.any() else ():
+            d = np.where(graded, np.hypot(*(pts - pts[j]).T), np.inf)
+            k = int(np.argmin(d))
+            if d[k] <= BESIDE_M and hs[k] - hs[j] > BESIDE_LOW_M:
+                raised.append([round(float(v), 1) for v in (*pts[j], hs[k] - hs[j])])
+                hs[j] = hs[k]
+    return raised
 
 
 def probe_land_ends(
@@ -152,6 +172,7 @@ def probe_land_ends(
                 counts["land_ends_raised"] += 1
                 if gid in bh.planes:
                     refit.add(gid)
+    counts["path_ends_raised_x_z_m"] = _paths_beside(bh, tree)
     # a slab's plane goes through its ends: the station throat over Seifertova tilted 10 % across the
     # tracks (ends at 203.5 m in the street cutting, the tracks at 210 m), and every track ribbon, level
     # across its width, stood a step above its neighbour (user 2026-12-03)

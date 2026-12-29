@@ -33,6 +33,7 @@ PARK_CLASS = 15
 # PARK_COVER_M of a mapped tree (street rows along its edge do not count as cover for its middle),
 # the uncovered part is filled on a PARK_SPACING grid, keeping PARK_KEEP of the points.
 PARK_MIN_HA = 0.3
+CEMETERY_MIN_HA = 2.0  # Prague's large cemeteries stand under old trees (Olšany); churchyards often do not
 PARK_COVER_M = 12.0
 PARK_COVER_MIN = 0.35
 PARK_EDGE_M = 15.0  # the interior on which cover is measured starts this far in from the edge

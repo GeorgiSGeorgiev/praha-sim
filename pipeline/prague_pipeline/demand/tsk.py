@@ -26,6 +26,8 @@ OTHER_STREET = 3.0  # cost of a metre on another street, relative to the section
 UNNAMED = 1.3  # and on an unnamed edge
 LENGTH_TOL = (0.6, 1.4, 50.0)  # way length against TSK's: factors, and metres of slack
 LAST_M = 700.0  # a whole section ending this close to a gate still tells its volume
+LAST_BIG_M = 2500.0  # ... on a main road into the city, which few leave on the way (Liberecká)
+BIG_VEHICLES = 40_000
 COVER_MIN = 0.6  # share of the way that carries the section's street name
 
 
@@ -169,8 +171,8 @@ class CountNetwork:
         """Two-way daily count of the street that leaves the area at `nodes`, or None.
 
         First the section with one junction in the area that reaches the nodes along the street; else the
-        last whole section before them (at most LAST_M away); else the median of the street's sections
-        with no junction in the area (it runs on outside)."""
+        last whole section before them (at most LAST_M away, LAST_BIG_M on a main road); else the
+        median of the street's sections with no junction in the area (it runs on outside)."""
         net = self.net
         at = np.isin(net.edge_u, nodes) | np.isin(net.edge_v, nodes)
         names = set(net.edge_name[at & (net.edge_cls == net.edge_cls[at].min())]) - {""}
@@ -187,7 +189,7 @@ class CountNetwork:
             d = min(float(self._dist(e, cost)[nodes].min()) for e in ends)
             if len(ends) == 1 and d <= LENGTH_TOL[1] * r.length_m + LENGTH_TOL[2]:
                 reach.append((d, r.vehicles))
-            elif len(ends) == 2 and d <= LAST_M:
+            elif len(ends) == 2 and d <= (LAST_BIG_M if r.vehicles >= BIG_VEHICLES else LAST_M):
                 last.append((d, r.vehicles))
         for found in (reach, last):
             if found:

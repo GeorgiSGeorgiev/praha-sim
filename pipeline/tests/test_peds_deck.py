@@ -60,3 +60,15 @@ def test_nobody_is_put_beside_the_deck():
     assert side_room(B, [xz], [y], side, width, np.array([1])) == 1
     assert side[0] + width[0] / 2 <= 4.55
     assert shapely.LineString(xz).length == 100
+
+
+def test_a_pavement_takes_the_height_its_deck_is_drawn_at():
+    B = _bridge()  # drawn at 190.25 m; by its own line it runs down to 184 m
+    xz, y = _row(0.0)
+    low = to_u16(np.linspace(190.25, 184.0, len(xz)))
+    assert (np.abs(B.as_drawn(xz, low).astype(int) - y) < 80).all()
+    # a way that only crosses under the bridge keeps its own height
+    z = np.arange(-30.0, 31.0, 5.0)
+    under = np.column_stack([np.full(len(z), 50.0), z])
+    h = to_u16(np.full(len(z), 183.0))
+    assert (B.as_drawn(under, h) == h).all()

@@ -19,6 +19,7 @@ import json
 import numpy as np
 import pytest
 import shapely
+from area_scale import scaled
 from helpers import area_params
 from test_data_ground import _ground, _lines, on_stairs
 
@@ -220,7 +221,7 @@ def test_drawn_steps_keep_off_grid_vertices(area):
                 close.append((float(shapely.distance(p, ln)), p.x, p.y))
     if not n:
         pytest.skip(f"no walls in {area}")
-    assert len(close) <= ALLOWED_NEAR_VERTICES, _report(
+    assert len(close) <= scaled(ALLOWED_NEAR_VERTICES, area), _report(
         close, f"{len(close)} grid vertices within {VERTEX_CLEAR_M} m of a drawn step"
     )
 

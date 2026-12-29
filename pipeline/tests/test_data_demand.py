@@ -7,6 +7,7 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+from area_scale import scaled
 from helpers import area_params
 
 from prague_pipeline.areas import DATA_BUILD
@@ -72,13 +73,13 @@ def test_main_roads_enter_with_their_counts(area):
     assert meta["gates"]["counted"] >= 25
     z = pd.read_csv(_d(area) / "zones.csv")
     big = z.loc[z["kind"] == "cordon", "cordon_daily_in"].nlargest(3)
-    assert big.min() > 30000  # Dobříšská, 5. května and Liberecká: half of 73 400 to 93 300 a day
+    assert big.min() > 30000  # Jižní spojka, Dobříšská, Cínovecká: half of 90 900 to 110 350 a day
 
 
 @pack_params
 def test_macro_flows_file(area):
     path = DATA_BUILD / area / "14_pack" / "out" / "macro_flows.bin.gz"
-    assert path.stat().st_size <= MACRO_BUDGET
+    assert path.stat().st_size <= scaled(MACRO_BUDGET, area)
     kind, s = decode_container(path.read_bytes())
     assert kind == KIND_MACRO
     version, n_links, hours = s[0][0].tolist()

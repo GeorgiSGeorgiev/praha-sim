@@ -34,6 +34,15 @@ def sample_dem(dem: Grid, x: np.ndarray, z: np.ndarray) -> np.ndarray:
     return dem.sample(e, n)
 
 
+def sample_dem_on(dem: Grid, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """`sample_dem`, but beyond the DEM its nearest edge value, as the terrain has it (terrain_tiles.py): a
+    street that runs on over the edge keeps a level (without one a tile at the edge could not be written)."""
+    e, n = scene_to_krovak(x, z)
+    w, s, ea, no = dem.bounds
+    half = dem.cell / 2
+    return dem.sample(np.clip(e, w + half, ea - half), np.clip(n, s + half, no - half))
+
+
 @dataclass
 class Profiles:
     """Graded lines (scene frame) with their smoothed height profiles, indexed for nearest queries."""

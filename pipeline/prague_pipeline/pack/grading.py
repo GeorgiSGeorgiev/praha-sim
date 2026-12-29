@@ -46,6 +46,7 @@ from .grading_base import (
     Profiles,
     profile_height,
     sample_dem,
+    sample_dem_on,
 )
 from .grading_decks import (  # noqa: F401  (the public names stay importable from here)
     APRON_BLEND_CELLS,
@@ -158,7 +159,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     dl[dl == 0] = 1.0
     nx, nz = -dz / dl, dx / dl
     w = width[line_of]
-    samples = np.stack([sample_dem(dem, px + a * w * nx, pz + a * w * nz) for a in ACROSS])
+    samples = np.stack([sample_dem_on(dem, px + a * w * nx, pz + a * w * nz) for a in ACROSS])
     raw = np.nanmedian(samples, axis=0)
     h = np.empty_like(raw)
     is_rail = (kind[sel] == KIND_RAIL)[ok]

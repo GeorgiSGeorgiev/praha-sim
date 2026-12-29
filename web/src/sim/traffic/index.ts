@@ -127,6 +127,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.parking?.clear(w);
     const macro = this.demand?.macro ?? null;
     this.setNetwork(editNetwork(this.base!, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
+    this.window!.tripsOf(w); // (the region may grow before the next tick: its tables must be there)
     this.demand!.macro = macro;
     w.signals = null;
     w.netRev++;
@@ -347,6 +348,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       this.otherWay!.begin(this.stepper!.t);
       this.kerbs?.tick(w);
       this.jams!.tick(w, dt, this.stepper!.t);
+      this.window.tripsOf(w).begin(this.veh!, this.stepper!.t, w.tick);
     }
     t0 = this.lap(0, t0);
     if (dt > 0) {

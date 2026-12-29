@@ -9,7 +9,7 @@
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
-import { ARTIC_LEN, KIND, laneLength } from '../kinds';
+import { ARTIC_LEN, isUnitKind, KIND, laneLength } from '../kinds';
 import { Hitches } from './hitch';
 import { Freight } from './freight';
 import { Loops } from './loops';
@@ -28,6 +28,7 @@ import { TOP_SPEED, type TwoWheel } from './two-wheel';
 import { carLane0 } from './lanes0';
 import { Balance, thinHidden } from './thin';
 import type { Routes } from './routes';
+import { Trips } from './trips';
 import { markEnds, spawnVehicle } from './spawn';
 
 export { carLane0 };
@@ -159,11 +160,20 @@ export class TrafficWindow {
     return any;
   }
 
-  /** Next link for vehicle i at the end of l: along its route (scenes.ts), else chooseNext. */
-  nextOf(w: SimWorld, V: Vehicles, i: number, l: number, hour: number): number {
+  /**
+   * Next link for vehicle i at the end of l: along its route (scenes.ts), on the quickest way to its goal
+   * (trips.ts; not with `byFlow`: its lane does not lead there), else chooseNext.
+   */
+  nextOf(w: SimWorld, V: Vehicles, i: number, l: number, hour: number, byFlow = false): number {
     const R = this.routes;
     if (R) {
       const n = R.after(V.slot[i]!, l);
+      if (n >= 0) return n;
+    }
+    const from = this.cameBy(V, i, l);
+    if (!byFlow && !V.keep[i] && !isUnitKind(V.kind[i]!) && !this.atEdge(l)) {
+      const slot = V.slot[i]!;
+      const n = this.tripsOf(w).next(slot, w.agents.id[slot]!, l, hour, this.forbidOf(V, i), from, V, i);
       if (n >= 0) return n;
     }
     // a vehicle the window keeps (a lorry the police are after) stays in the area where it can: it
@@ -175,12 +185,26 @@ export class TrafficWindow {
       hour,
       this.forbidOf(V, i),
       V.keep[i] !== 0,
-      this.cameBy(V, i, l),
+      from,
       this.loops.at(V, i, l),
     );
   }
 
   private readonly mind = new Mind();
+
+  /** Where the drivers go (made with the first tick: it knows how many there can be). */
+  trips: Trips | null = null;
+  tripsOf(w: SimWorld): Trips {
+    return (this.trips ??= new Trips(
+      this.net,
+      this.L,
+      this.J,
+      this.M,
+      this.demand,
+      this.dead,
+      w.agents.capacity,
+    ));
+  }
 
   /** Link l ends at the edge of the network. */
   atEdge(l: number): boolean {
@@ -191,6 +215,9 @@ export class TrafficWindow {
   foresee(w: SimWorld, V: Vehicles, i: number, l: number, from: number, hour: number): number {
     const n = this.routes?.after(V.slot[i]!, l) ?? -1;
     if (n >= 0) return n;
+    const slot = V.slot[i]!;
+    const on = this.trips?.after(slot, w.agents.id[slot]!, l) ?? -1;
+    if (on >= 0) return on;
     const forced = this.freight?.forcedIn ?? 0;
     const m = this.chooseNext(
       this.mind.at(w.agents.id[V.slot[i]!]!, l),
@@ -495,6 +522,11 @@ export class TrafficWindow {
       lorryPermits: f?.permits ?? 0,
       lorriesForcedIn: f?.forcedIn ?? 0,
       trailers: this.hitches?.attached ?? 0,
+      tripGoals: this.trips?.goals ?? 0,
+      tripWays: this.trips?.found ?? 0,
+      tripWaysFailed: this.trips?.failed ?? 0,
+      streetsDriven: this.loops.driven,
+      streetsDrivenAgain: this.loops.again,
     };
   }
 }

@@ -59,6 +59,13 @@ export class Demand {
     return ((PEAK_DENSITY[L.cls[l]!] ?? 1) * p) / 1000;
   }
 
+  /** Speed on link l at hour h (m/s): what the traffic of that hour leaves of the limit. */
+  speed(l: number, h: number): number {
+    const m = this.src ? this.src[l]! : l;
+    if (!this.macro || m < 0 || m >= this.macro.n) return this.links.speed[l]!;
+    return this.macro.speed[(Math.floor(h) % 24) * this.macro.n + m]! / 3.6 || this.links.speed[l]!;
+  }
+
   /** Share of lorries over 3.5 t on link l (macro heavy class), or -1 where it is not known. */
   heavyShare(l: number): number {
     const m = this.src ? this.src[l]! : l;

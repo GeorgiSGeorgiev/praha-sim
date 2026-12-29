@@ -34,6 +34,9 @@ export class Loops {
   private i = 0;
   private l = 0;
   private turned = 0;
+  /** Streets driven onto, and those driven lately by the same car (stats). */
+  driven = 0;
+  again = 0;
 
   constructor(
     private readonly net: NetworkData,
@@ -79,6 +82,12 @@ export class Loops {
 
   /** Vehicle i goes from link l onto n. */
   passed(V: Vehicles, i: number, l: number, n: number): void {
+    this.driven++;
+    for (let k = i * MEMORY, e = k + MEMORY; k < e; k++)
+      if (V.been[k] === n >> 1) {
+        this.again++;
+        break;
+      }
     V.been[i * MEMORY + V.beenAt[i]!] = l >> 1;
     V.beenAt[i] = (V.beenAt[i]! + 1) % MEMORY;
     const keep = Math.exp(-this.length[l]! / FORGET_M);

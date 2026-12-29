@@ -5,7 +5,7 @@
 // (one place for each process: the preview server closes the connection meanwhile, and the next place runs without its trams)
 //   node <dir>/longrun.js [places "x,z;x,z"] [ticks=6000] [part=0/1] [base=http://localhost:4173/]
 // Env: WHO=id (follow one vehicle; -link: whoever is on that link), CHAIN=link (whom its first vehicle waits for),
-// SEED=1, DENS=2 (traffic over the measured one), H=17 (hour), SPEED=1, ROWS=6 examples, PEDS=1500, VEH=2500.
+// TRIPS=0 (drivers without a goal), SEED=1, DENS=2 (traffic over the measured one), H=17 (hour), SPEED=1, ROWS=6 examples, PEDS=1500, VEH=2500.
 import { SimCore } from '../../../src/sim/core';
 import { createSystems } from '../../../src/sim/registry';
 import { PROTOCOL_VERSION } from '../../../src/sim/protocol';
@@ -160,6 +160,7 @@ for (let pi = part; pi < all.length; pi += parts) {
   const dens = D.density.bind(D);
   const DENS = env('DENS', 2);
   D.density = (l: number, hour: number) => dens(l, hour) * DENS;
+  tr.window.tripsOf((core as any).world).on = env('TRIPS', 1) !== 0;
   let watch: CityWatch | null = null;
   let rings: RingWatch | null = null;
   let ms = 0;
@@ -207,7 +208,9 @@ for (let pi = part; pi < all.length; pi += parts) {
         ),
       },
       sim: Object.fromEntries(
-        Object.entries(st).filter(([k]) => /^(jam|deadlock|collisions|leftUnseen|group)/.test(k)),
+        Object.entries(st).filter(([k]) =>
+          /^(jam|deadlock|collisions|leftUnseen|group|trip|streets|stuck)/.test(k),
+        ),
       ),
     }),
   );

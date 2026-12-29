@@ -393,7 +393,7 @@ function goWithLane(c: StepCtx, w: SimWorld, i: number, l: number, turn: number)
   if (c.M.allows(l, V.lane[i]!, arrowOf(turn)) || c.win.routed(V, i, l)) return turn;
   const was = [V.next[i]!, V.next2[i]!, V.next3[i]!];
   for (let k = 0; k < LANE_TRIES; k++) {
-    V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour);
+    V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour, true);
     V.next2[i] = V.next3[i] = -1;
     const t = overallTurn(c.entry, w, i, l);
     if (c.M.allows(l, V.lane[i]!, arrowOf(t))) return t;

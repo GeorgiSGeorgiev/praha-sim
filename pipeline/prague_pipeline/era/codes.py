@@ -41,7 +41,9 @@ TYPOLOGY_ID: dict[str, int] = {code: i + 1 for i, code in enumerate(TYPOLOGIES)}
 WINDOW_SHAPES = (
     "rect", "segmental", "arched", "lancet", "square", "ribbon", "panel", "curtain", "multipane",
     "tower",  # sparse small openings: bell, gate and lookout towers (facade/params.py is_tower)
-    "none",  # blank: tall technical structures (masts, chimneys, the TV tower)
+    "none",  # blank: tall technical structures (masts, chimneys, the TV tower), tanks and silos
+    "gates",  # industrial halls: gates and a high strip of windows (facade/plain.py)
+    "door",  # garages, sheds, transformer houses: a door and no window
 )  # fmt: skip
 WALL_MATERIALS = ("plaster", "stone", "brick", "ceramic_tile", "concrete", "glass", "metal", "timber")
 ROOF_MATERIALS = ("tile", "slate", "sheet", "copper", "bitumen", "glass", "green")

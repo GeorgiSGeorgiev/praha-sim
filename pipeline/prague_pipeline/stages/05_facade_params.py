@@ -20,6 +20,7 @@ from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..facade import edges as E
 from ..facade import params as F
+from ..facade import plain
 from ..facade import roof_photo as R
 from ..facade.palettes import Palettes, calm_tile
 from ..fetch.common import ensure
@@ -27,7 +28,7 @@ from ..fetch.sources import ipr_ortho
 from ..io import read_layer, write_csv
 
 STAGE = "05_facade_params"
-DEPENDS = ["03_buildings", "04_era_classify", "06_roads", "07_landuse", "08_pois"]
+DEPENDS = ["03_buildings", "04_era_classify", "06_roads", "07_landuse", "08_pois", "13_use"]
 STREET_HIGHWAYS = {
     "motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street",
     "pedestrian", "road", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
@@ -90,6 +91,8 @@ def run(ctx: Context) -> StageReport:
         .set_index("building_id")
         .reindex(b["building_id"])
     )
+    use = pd.read_csv(ctx.paths.build("13_use") / "use.csv", keep_default_na=False)
+    use = use.set_index("building_id").reindex(b["building_id"])
     ways = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
     land = read_layer(ctx.paths.build("07_landuse") / "landuse.gpkg", "landuse")
     land = land[land["class_id"].isin(STREET_LAND) & land["ground"].astype(bool)]
@@ -167,9 +170,17 @@ def run(ctx: Context) -> StageReport:
             roof = _hex(ov.get("roof")) or roof
         if p["roof_material"] == "tile":
             roof = calm_tile(roof)
+        u = use.iloc[i]
+        no_house = plain.fits(u["look"], code, bool(u["estimated"]), ov)
+        if no_house:
+            p, painted = plain.walls(
+                p, u["look"], u["kind"], row["building_id"], row["footprint_m2"], row["eave_h"]
+            )
+            wall, trim = _hex(painted), _hex(plain.TRIM)
         out.append(
             {
                 "building_id": row["building_id"],
+                "look": u["look"] if no_house else "",
                 **p,
                 **F.ids(p),
                 "prominent": bool(prominent[i]),
@@ -212,6 +223,7 @@ def run(ctx: Context) -> StageReport:
         "roof_material": fac["roof_material"].value_counts().to_dict(),
         "roof_source": fac["roof_source"].value_counts().to_dict(),
         "roof_class_seen": roofs["roof_class"].value_counts().to_dict(),
+        "look": fac["look"].value_counts().to_dict(),
         "window": fac["window"].value_counts().to_dict(),
         "kits": {k: int((fac["kit_bits"] & v).astype(bool).sum()) for k, v in F.KIT.items()}
         | {k: int((fac["kit_extra"] & v).astype(bool).sum()) for k, v in F.KIT_EXTRA.items()}

@@ -18,7 +18,7 @@ from ..io import read_layer, write_csv
 from ..population.allocate import allocate
 
 STAGE = "09_population"
-DEPENDS = ["01_boundaries", "03_buildings"]
+DEPENDS = ["01_boundaries", "03_buildings", "13_use"]
 UKAZ_RESIDENTS = "3162"  # obvykle bydlící obyvatelstvo
 UKAZ_FLATS = "2607"  # obydlené byty
 CIS_ZSJ, CIS_MOMC = "47", "44"
@@ -59,12 +59,16 @@ def read_momc_census(path) -> pd.Series:
 def weights(b: pd.DataFrame) -> pd.DataFrame:
     """Weight and its source per building, chosen per ZSJ (first rule with a positive ZSJ sum)."""
     vol = b["footprint_m2"].fillna(0) * b["floors"].fillna(1).clip(lower=1)
+    every = vol
+    if "no_home" in b:  # tanks, halls, garages: nobody lives there, whatever the fallback
+        vol = vol.where(~b["no_home"], 0.0)
     res = b["residential"].fillna(False).astype(bool)
     rules = (
         ("flats", b["flats"].fillna(0).astype(float)),
         ("floor_area", b["floor_area"].fillna(0).where(res, 0.0)),
         ("residential_volume", vol.where(res, 0.0)),
         ("any_volume", vol),
+        ("any_volume", every),  # (a unit of nothing else: the census is kept)
     )
     w = pd.Series(0.0, index=b.index)
     src = pd.Series("none", index=b.index, dtype=object)
@@ -109,6 +113,9 @@ def run(ctx: Context) -> StageReport:
     if no_zsj.any():
         ctx.warn(f"{int(no_zsj.sum())} buildings outside every ZSJ get no population")
     b = b[~no_zsj].reset_index(drop=True)
+    use = pd.read_csv(ctx.paths.build("13_use") / "use.csv", usecols=["building_id", "class"])
+    nobody = use.loc[use["class"].isin(["technical", "outbuilding"]), "building_id"]
+    b["no_home"] = b["building_id"].isin(nobody) & ~(b["flats"].fillna(0) > 0)
     b = pd.concat([b, weights(b)], axis=1)
     b["momc_kod"] = b["momc_kod"].fillna("unknown")
     alloc = allocate(
@@ -146,6 +153,7 @@ def run(ctx: Context) -> StageReport:
         "zsj_mismatched": int((zc["diff"] != 0).sum()),
         "momc_complete_mismatched": int((mc["diff"].fillna(0) != 0).sum()),
         "buildings_with_population": int((b["population"] > 0).sum()),
+        "residents_in_technical_or_outbuildings": int(b.loc[b["no_home"], "population"].sum()),
         "buildings_estimated_weight": int(
             (b["weight_source"].isin(["floor_area", "residential_volume", "any_volume"])).sum()
         ),

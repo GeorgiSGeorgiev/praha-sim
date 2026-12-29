@@ -24,6 +24,8 @@ export const WINDOW = {
   multipane: 9,
   tower: 10,
   none: 11,
+  gates: 12,
+  door: 13,
 };
 
 export const FACADE_VERTEX_DECL = /* glsl */ `
@@ -199,6 +201,34 @@ vec3 facTower(vec3 wall, float y, vec2 fw, float pix, float pixMax, out vec3 glo
   return mix(avg, mix(wall * (0.92 + 0.08 * facHash(vec3(floor(vUV * 0.4), fFac2.w))), dark, win), detail);
 }
 
+// what is no house (pipeline facade/plain.py). Halls: wide sheets, a gate in some bays, a strip of windows
+// high up; garages, sheds and transformer houses: a door on the street side or on one or two others
+vec3 facPlain(vec3 wall, float y, vec2 fw, float pix, float pixMax, bool hall, int role, float bays, inout vec3 glow) {
+  float bw = fEdgeLen / bays;
+  float bi = floor(vUV.x / bw);
+  float lx = vUV.x - bi * bw - 0.5 * bw;
+  float detail = (1.0 - smoothstep(0.5, 1.6, pix)) * (1.0 - smoothstep(1.6, 3.0, pixMax));
+  float fine = 1.0 - smoothstep(0.05, 0.2, pixMax);
+  float seed = facHash(vec3(fFac2.w, floor(fEdgeLen * 4.0), 5.0));
+  vec3 col = wall * (0.93 + 0.05 * facHash(vec3(floor(vUV * 0.5), fFac2.w)));
+  vec3 leaf = mix(vec3(0.30, 0.32, 0.34), facHash(vec3(fFac2.w, 2.0, 9.0)) < 0.5 ? vec3(0.13, 0.2, 0.16) : vec3(0.2, 0.13, 0.09), hall ? 0.0 : 0.7);
+  leaf *= 1.0 - 0.16 * fine * step(0.5, fract(hall ? y / 0.4 : vUV.x / 0.14));
+  if (hall) {
+    float h = max(fFac0.y, 3.0);
+    col *= 1.0 - 0.1 * fine * (1.0 - smoothstep(0.02, 0.02 + fw.x, abs(fract(vUV.x) - 0.5)));
+    float gate = facHash(vec3(seed, bi, 3.0)) < 0.24 ? 1.0 : 0.0;
+    float d = gate * facBox(vec2(lx, y), vec2(-min(1.9, 0.42 * bw), 0.0), vec2(min(1.9, 0.42 * bw), min(4.2, 0.68 * h)), fw);
+    float s0 = 0.74 * h;
+    float strip = h > 5.0 ? facBox(vec2(lx, y), vec2(-0.45 * bw, s0), vec2(0.45 * bw, s0 + min(1.1, 0.14 * h)), fw) : 0.0;
+    glow = strip * step(facHash(vec3(seed, bi, 8.0)), 0.25) * (uNight * vPower) * vec3(0.9, 0.92, 0.85) * 0.35 * detail;
+    col = mix(col, facReflect(vec3(0.10, 0.12, 0.13), 0.7), strip * detail * 0.9);
+    return mix(col, leaf, d * detail);
+  }
+  if (bi > 0.5 || (role != 1 && seed > 0.45)) return col;
+  float hw = bw > 2.5 ? 1.12 : 0.45;
+  return mix(col, leaf, detail * facBox(vec2(lx, y), vec2(-hw, 0.0), vec2(hw, min(2.15, 0.85 * max(fFac0.y, 2.2))), fw));
+}
+
 vec3 facadeShade(vec3 wall, out vec3 glow) {
   facSnap();
   glow = vec3(0.0);
@@ -227,7 +257,8 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   int gf = int(fEdge.z + 0.5);
   bool streetGround = role == 1 && y < fFac0.y && !(fFac0.x < 1.5 && fFac0.y > 6.0) && shape < 10;
   vec3 groundAvg = facGroundAvg(wall, gf);
-  if (shape == 11) return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), fFac2.w))); // masts
+  if (shape == 11) return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), fFac2.w))); // masts, tanks
+  if (shape >= 12) return facPlain(wall, y, fw, pix, pixMax, shape == 12, role, bays, glow);
   if (role == 7 || shape == 10) return facTower(wall, y, fw, pix, pixMax, glow);
   if (pix > 1.1 || pixMax > 2.5) { // far, or so oblique that floor bands would be sub-pixel anyway
     // far away: average wall and glass colour only (the detailed path fades to the same value)

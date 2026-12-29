@@ -7,7 +7,7 @@ import shapely
 
 from prague_pipeline.facade import plain
 from prague_pipeline.landmarks import works
-from prague_pipeline.usage import corrections, evidence, rules
+from prague_pipeline.usage import corrections, evidence, report, rules
 
 FLAGS = ["record", "tag", "small", "by_house", *rules.TECH_SIGNS, *rules.HOME_SIGNS]
 
@@ -135,3 +135,13 @@ def test_works_hide_only_what_they_replace():
     area = works.outline(p)
     assert area.contains(shapely.Point(0, 0))
     assert not area.contains(shapely.Point(80, 0))
+
+
+def test_the_map_shows_the_changed_ones_on_top():
+    x, z = np.array([10.0, 12.0, 900.0]), np.array([20.0, 20.0, 500.0])
+    img, corner = report.draw(
+        x, z, np.full(3, 900.0), np.array(["blank", "other", "uncertain"], dtype=object)
+    )
+    assert corner == [0.0, 0.0]
+    assert tuple(img[2, 1]) == report.COLOURS["blank"]
+    assert tuple(img[62, 112]) == report.COLOURS["uncertain"]

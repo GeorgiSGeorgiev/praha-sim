@@ -247,6 +247,8 @@ def _cmd_gardens(args: argparse.Namespace) -> int:
 def _cmd_use(args: argparse.Namespace) -> int:
     from .usage import probe
 
+    if args.report:
+        return report.write(_ctx(args), args.report)
     if args.sheets:
         return probe.sheets(_ctx(args), args.which, args.sample, args.seed, args.sheets)
     x, z = (float(v) for v in args.at.split(","))
@@ -506,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
     us.add_argument("--area", choices=areas, default="pilot")
     us.add_argument("--at", default="0,0", help='scene point "x,z"')
     us.add_argument("--sheets", type=Path, help="write orthophoto sheets of a sample here, to check by eye")
+    us.add_argument("--report", type=Path, help="write a map, a list of the uncertain ones and the numbers")
     us.add_argument("--which", default="unknown", help="unknown, or an estimated class")
     us.add_argument("--sample", type=int, default=200)
     us.add_argument("--seed", type=int, default=2026)

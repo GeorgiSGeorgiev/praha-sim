@@ -144,3 +144,12 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Pieces of the walking network that touch no other:** 2,011 with 334 km (822 with 230 km before the ring), most of them at the new edge of the area. **Walkways with a wall on their middle:** 384 of 80,694 (232 of 53,314).
 - **Tunnel mouths:** of 71, one shows a fault inside the ring: at (1285, 3640), the tram tunnel at Pankrác, the paving climbs 0.6 m in front of the mouth and hides part of it (trams and buses run through). At (-2795, -149) an embankment cuts into a corner of one opening.
   Three mouths lie outside the area, on the plain land without detail: (-3184, 5816), (-3311, 5906), (6610, 1954). They come right with ring 2.
+
+## Technical structures and the wastewater plant (2026-12-29)
+
+- **Uncertain on purpose:** about 7,300 buildings without a recorded use have too few signs either way. They keep the look they had and the panel says "use uncertain". List by how much one sees of them: `pp use --report DIR` (`uncertain.csv`); corrections go in `data/curated/building_use.yaml`.
+- **Technical structures missed:** with their use hidden the rules find only 6 to 9 of 100 again, and 8 of the 9 seen by eye among 200 stay uncertain. That is the price of taking no home for a tank.
+- **Two low annexes of the 200** ((-6057, -1), (1402, -3760)) looked like part of a home by eye and are drawn as garages.
+- **Halls** have gates and a high strip of windows, but no roof lights or vents of their own yet.
+- **Outside the built area, so not checked:** Malešice incinerator and heating plant, Kačerov metro depot, Michle gasworks. The rules apply there as soon as a ring reaches them.
+- **Wastewater plant:** what the four grey tanks, the white silo with the red band, the middle buildings and the long hall are for stands in no source found; the panel says so. The old line is shut for rebuilding since October 2026, yet drawn as in the aerial photo (turning bridges, water in 11 of 19 basins). The bridges turn faster than real ones, the drained basins have shallow floors, and the truss bridge over the canal is a plain slab.

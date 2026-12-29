@@ -35,9 +35,14 @@ await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !
 const shots = [];
 if (process.env.RUN) await page.evaluate((c) => void window.eval(c), process.env.RUN);
 for (const [name, x, z, d, h, p] of JSON.parse(json)) {
-  await page.evaluate((a) => window.__praha.look(...a), [x, z, d, h, p]);
+  // (distance 0: at eye height on the ground there, looking along the heading)
+  if (d) await page.evaluate((a) => window.__praha.look(...a), [x, z, d, h, p]);
+  else await page.evaluate((a) => window.__praha.eye(...a), [x, z, 1.7, h, p]);
   await page.waitForTimeout(600);
   await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 }).catch(() => {});
+  await page
+    .waitForFunction(() => window.__praha.zooStats?.().idle !== false, null, { timeout: 60_000 })
+    .catch(() => {});
   await page.waitForTimeout(1500);
   const file = `${out}/${name}.png`;
   await page.screenshot({ path: file });

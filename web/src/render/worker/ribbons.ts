@@ -179,6 +179,11 @@ const ASPHALT_MAJOR: RGB = [72, 74, 78];
 const ASPHALT: RGB = [84, 86, 90];
 const PAVING: RGB = [176, 168, 154];
 const PATH: RGB = [164, 146, 116];
+/** Granite kerb along both edges of a street (LOD 0 tiles): its width, and the classes that have one. */
+const GRANITE: RGB = [150, 149, 147];
+const KERB_M = 0.24;
+const KERB_CLS: readonly [number, number] = [3, 8];
+const ROAD_PRIO = 10; // from here on the order holds carriageways (roadStyle)
 const BALLAST: RGB = [110, 102, 92];
 const TRACK: RGB = [62, 58, 56];
 const DECK_SIDE: RGB = [150, 144, 132];
@@ -213,6 +218,44 @@ const q2m = (q: number) => q / QSCALE - QMARGIN;
 const SLAB_PAVED = 1;
 const SLAB_PAVED_CLS = 4;
 
+function hasKerb(tile: Tile, i: number): boolean {
+  const L = tile.lines;
+  const [from, to] = KERB_CLS;
+  if (L.kind[i] !== LINE_KIND.road || L.cls[i]! < from || L.cls[i]! > to) return false;
+  return !(L.flags[i]! & (LFLAG.bridge | LFLAG.underpass));
+}
+
+/** The two kerbs of one street: strips just outside its carriageway. */
+function kerbs(m: Mesh, g: TerrainGrid, tile: Tile, i: number, s: number, step: number): void {
+  const L = tile.lines;
+  const at = Array.from({ length: L.vertCount[i]! }, (_, k) => s + k);
+  const d = densify(
+    at.map((k) => q2m(L.xz[2 * k]!)),
+    at.map((k) => q2m(L.xz[2 * k + 1]!)),
+    null,
+    step,
+  );
+  const half = L.width[i]! / 8;
+  const inner = offsets(d.xs, d.zs, half - 0.03);
+  const outer = offsets(d.xs, d.zs, half + KERB_M);
+  const n = d.xs.length;
+  for (const side of [0, 2]) {
+    const off = new Float64Array(4 * n);
+    const [yl, yr]: [number[], number[]] = [[], []];
+    for (let k = 0; k < n; k++) {
+      // left edge first, seen along the street, so that the strip faces up
+      const [a, b] = side ? [inner, outer] : [outer, inner];
+      off.set([a[4 * k + side]!, a[4 * k + side + 1]!, b[4 * k + side]!, b[4 * k + side + 1]!], 4 * k);
+      const mid = heightAt(g, d.xs[k]!, d.zs[k]!);
+      const y =
+        edgeHeight(mid, heightAt(g, outer[4 * k + side]!, outer[4 * k + side + 1]!), half) + ROAD_LIFT;
+      yl.push(y);
+      yr.push(y);
+    }
+    strip(m, off, yl, yr, GRANITE);
+  }
+}
+
 /** `solid` adds more solid pieces (the quay walls) into the bridge mesh, which shares their material. */
 export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => void): RibbonMeshes {
   const L = tile.lines;
@@ -240,7 +283,13 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   const railHalf = (i: number) =>
     tile.lod === 0 && L.kind[i] === LINE_KIND.rail ? (HALF_GAUGE[L.cls[i]!] ?? 0) : 0;
   const tunnelEnds: TunnelEnd[] = [];
+  let kerbed = tile.lod !== 0;
   for (const i of order) {
+    // the kerbs lie on the pavements and under every carriageway, so none crosses a junction
+    if (!kerbed && style(i).prio >= ROAD_PRIO) {
+      kerbed = true;
+      for (const k of order) if (hasKerb(tile, k)) kerbs(ground, g, tile, k, starts[k]!, step);
+    }
     if (L.kind[i] === LINE_KIND.wall) {
       const n = L.vertCount[i]!;
       const s = starts[i]!;

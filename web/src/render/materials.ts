@@ -10,6 +10,7 @@ import {
   SIGN_COLOR,
 } from './buildings/facade-shader';
 import { FADE_NOISE_GLSL } from './fade';
+import { PAVING_FN, PAVING_GLSL } from './paving';
 import { AIR_DECL, AIR_SKY, GLASS_GLSL, GLASS_VERTEX, RIVER_GLINT, STREET_GLINT } from './air';
 import './shadow-shader';
 import { WEATHER_GLSL, WET_MIRROR } from './weather-look';
@@ -239,11 +240,12 @@ export function lineMaterial(ground: boolean, cut = ground): THREE.MeshLambertMa
       .replace('#include <common>', '#include <common>\nvarying float vLineUp;')
       .replace(
         '#include <lights_lambert_pars_fragment>',
-        `#include <lights_lambert_pars_fragment>\n${WEATHER_GLSL}`,
+        `#include <lights_lambert_pars_fragment>\n${WEATHER_GLSL}\n${PAVING_FN}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+${PAVING_GLSL}
 if (uAir[12].x + uAir[12].z + uAir[13].x + uAir[13].y > 0.0)
   // (carriageways and track beds are dark, pavements and walls light)
   diffuseColor.rgb = wGround(diffuseColor.rgb, vLampP, vLineUp, 0.0, 1.0 - smoothstep(0.12, 0.28, diffuseColor.g));`,
@@ -269,7 +271,7 @@ if (uAir[12].x + uAir[12].z + uAir[13].x + uAir[13].y > 0.0)
       );
   };
   m.customProgramCacheKey = () =>
-    ground ? 'praha-line-ground-v5' : cut ? 'praha-line-cut-v2' : 'praha-line-v3';
+    ground ? 'praha-line-ground-v6' : cut ? 'praha-line-cut-v3' : 'praha-line-v4';
   return m;
 }
 

@@ -25,6 +25,8 @@ export interface DataIndex {
   tiles: TileEntry[];
   tilePath: string;
   attrPath: string;
+  /** The gardens round the houses, in squares (pipeline stage 16); absent in small test data. */
+  gardens?: { cell: number; path: string; has: string[] };
   globals: {
     districts: string;
     codes: string;

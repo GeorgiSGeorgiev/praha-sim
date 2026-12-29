@@ -39,6 +39,6 @@ All artistic values are in one commented file, `web/src/render/light-config.ts`.
 
 ## Leaves
 
-Seasonal leaf colours existed before and switch with the month at midnight. Changing them a little every day would take
-a day-of-year uniform in `tiles/tree-look.ts` that mixes two palettes, a per-tree offset so trees turn one by one, and a
-cross-fade from crowns to bare branches (two shapes, so both would be drawn during the change). About a day of work.
+Leaves follow the day of the year, each tree and each kind a few days off the others (`LEAF_YEAR` in `weather-look.ts`,
+`trees/kinds.ts`): fresh green in April, autumn colour from late September, bare from November. Under a crown spots of sun
+wander over the shade (`DAPPLES` in `tiles/ground-look.ts`).

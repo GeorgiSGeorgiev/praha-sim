@@ -22,11 +22,16 @@ ALONG_M = 0.75  # half the width of a door for two
 FOOD = {"fast_food", "restaurant", "cafe"}
 
 
-def net(things: dict[str, Thing], outline) -> tuple[list[np.ndarray], list[int], np.ndarray, np.ndarray]:
+def net(
+    things: dict[str, Thing], outline, gates=(), joins=()
+) -> tuple[list[np.ndarray], list[int], np.ndarray, np.ndarray]:
     """(the ways between two crossings, 1 = steps, their end nodes, the nodes' places); the largest net."""
     ways = [t for t in visitor_paths(things) if t.tags.get("access") not in ("private", "no")]
     area = outline.buffer(12.0).buffer(-9.0)  # (OSM maps it in two parts, and a boardwalk joins them)
+    # a gate may stand before the mapped edge: its way in belongs to the net
+    area = shapely.union_all([area, *(shapely.Point(g).buffer(24.0) for g in gates)])
     geoms = [g for t in ways if not (g := t.geom.intersection(area)).is_empty]
+    geoms += joins
     steps = shapely.union_all([t.geom.buffer(0.2) for t in ways if t.tags.get("highway") == "steps"])
     u = shapely.unary_union([shapely.set_precision(g, 0.01) for g in geoms])
     lines = [g for g in shapely.get_parts(shapely.line_merge(u)) if g.length > 0.05]

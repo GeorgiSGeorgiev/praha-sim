@@ -240,6 +240,21 @@ could not get in, and furnishes by kind. `properties.csv`: ident, kind, building
 f.svg` draws a plan, `--report` the shares of real and generated. A garden wall OSM and the DTM both have is drawn once, with the
 gardens (`pack/walls.py`); fortifications, walls of historic gardens and curated ones stay in the tiles.
 
+## `zoo.json` (`prague_pipeline/zoo/`, `web/src/render/zoo/`)
+Prague Zoo: every enclosure with its barriers, animals and places to look in from, the visitors' net of paths, the chairlift. Built and checked by
+`pp zoo --build` (problems end it with 1), `--publish` copies it and writes into `index.json`: `gone` (ids of mapped houses the zoo draws itself)
+and `bare` (outlines of its pools, where no tree is drawn). `--table` prints the enclosure table. Facts: `zoo_enclosures.yaml`,
+`zoo_species.yaml`, `zoo_pavilions.yaml`, `zoo_visit.yaml`. Coordinates are scene x, z in metres, angles `atan2(dz, dx)`.
+
+`{ version: 1, outline, species, enclosures, pavilions, gone, ways, steps, ends, nodes, paths, rock, cliff, lift, entrances, places, hours, talks }`
+- `species[id]`: names `cs`, `en`, `la`; `form` (which body), `L`, `H` (length, height, m), `winter` (1 = indoors in the cold), `src`.
+- `enclosures[]`: `ring` (closed), `g` (ground), `lines` `[kind, height, side f|b, points]`, `holes` `[depth, wet, rings]`, `pools`, `props`, `doors`,
+  `gates` (keepers), `walk` and `ways_in` (visitor path and double doors of a walk-through), `look` `[x, z, heading, way, metres along it]`,
+  `animals` `[{ s, n: [males, females, young], p: places, w: ways between them }]`, `fact`, `est` (what is estimated), `conf`, `src`.
+  An animal only ever stands on a place and walks a way; both are checked to lie inside the ring, off pools, props and barriers.
+- `ways`, `ends`, `nodes`: the visitors' net between two crossings; `steps[i]` = 1 for stairs (no prams). `places`: restaurants, toilets, maps, lookouts.
+- `lift`: `ends`, `chairs`, `length`, `rise`, `season`. `hours`, `talks`: opening by month, feeding talks.
+
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
 One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–27.
 

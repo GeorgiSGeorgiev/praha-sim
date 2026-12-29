@@ -40,6 +40,9 @@
     - { name: "hlavní vchod", lat: 50.11682, lon: 14.41087, osm: "node/3446252504" }
     - { name: "jižní vchod", lat: 50.11502, lon: 14.40825, osm: "node/504702355" }
     - { name: "severní vchod", lat: 50.11878, lon: 14.40896, osm: "node/297623470" }
+    - { name: "vchod Sklenářka", lat: 50.11943, lon: 14.39959, osm: "node/4791798029",
+        # estimate: OSM ends the way in behind a house; the orthophoto of June 2024 shows open ground along it
+        join: [[50.119399, 14.399585], [50.119372, 14.399633], [50.119315, 14.399753], [50.119326, 14.399816]] }
   sources:
     - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
   verified: 2026-12-29

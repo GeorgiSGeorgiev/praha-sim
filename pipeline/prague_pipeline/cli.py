@@ -195,6 +195,10 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
         from .zoo import table
 
         return table.report(ctx)
+    if args.report:
+        from .zoo import report
+
+        return report.write(ctx, args.report)
     if args.build:
         from .zoo import build
 
@@ -523,6 +527,7 @@ def main(argv: list[str] | None = None) -> int:
     zo.add_argument("--box", default="-1600,-3790,-690,-3010", help="x0,z0,x1,z1 in scene metres")
     zo.add_argument("--bare", action="store_true", help="the sheet's photo without the map")
     zo.add_argument("--table", action="store_true", help="the enclosures and what is wrong with them")
+    zo.add_argument("--report", type=Path, help="write the enclosures as an HTML table here")
     zo.add_argument("--build", action="store_true", help="make zoo.json alone and check it")
     zo.add_argument("--publish", action="store_true", help="only the zoo into the published data")
     zo.set_defaults(func=_cmd_zoo)

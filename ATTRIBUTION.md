@@ -15,6 +15,7 @@ Required credits for the data, media and code used by Praha Sim. The same list a
 | Golemio (Prague data platform), optional live mode only | real-time vehicle positions, parking occupancy | per Golemio API terms | Used only with each player's own API key; not redistributed |
 | Wikidata | building dates, styles, identifiers; since 2026-12-28 also which film people are women and which men | CC0 1.0 | No credit required; given anyway |
 | TSK Praha, ŘSD, Magistrát hl. m. Prahy, ČHMÚ, city districts | facts and figures cited in curated records (traffic counts, construction projects, rules, air quality) | facts, cited by source | Each record in `data/curated/` lists its source URLs |
+| Zoo Praha (zoopraha.cz) | facts only: exhibits, species, opening hours, feeding talks (checked 2026-12-29) | facts, cited by source | No text, pictures or map copied; the zoo has no part in this project. Barriers and grounds were judged by eye from photos on Wikimedia Commons, none of which is bundled |
 
 ## Media
 | Item | Author | Licence | Source |

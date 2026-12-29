@@ -23,6 +23,7 @@ from .zone import closed, zone
 
 VERSION = 1
 HIDE_SHARE = 0.4  # a drawn house this far inside an aviary's outline is that aviary
+LIFT_CLEAR_M = 5.0  # on both sides of the chairlift: crowns keep off the chairs
 GAP_M = 0.6  # an outline may be open for so much in all: the grain of the drawing
 
 
@@ -88,13 +89,20 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
     )
     spec = species_rows()
     paths = shapely.union_all([t.geom for t in visitor_paths(things)])
-    ways, steps, pairs, nodes = net(things, outline)
+    visit = {r["id"]: r for r in load_curated("zoo_visit")}
+    gates = [wgs84_to_scene(p["lon"], p["lat"]) for p in visit["zoo-entrances"]["points"]]
+    joins = [
+        LineString([wgs84_to_scene(lon, lat) for lat, lon in p["join"]])
+        for p in visit["zoo-entrances"]["points"]
+        if "join" in p
+    ]
+    ways, steps, pairs, nodes = net(things, outline, gates, joins)
     find = Finder(ways)
     rings = [e.ring for e in found]
     rows, problems, shut = [], [], 0
     total = {"animals": 0, "places": 0, "ways": 0, "looks": 0, "barrier_m": 0.0, "props": 0}
     kinds: dict[str, float] = {}
-    extra_ways: list[np.ndarray] = []
+    extra_ways: list[np.ndarray] = [np.asarray(j.coords) for j in joins]
     for n, e in enumerate(found):
         problems += [f"{e.id}: {p}" for p in e.problems]
         if e.ring.is_empty:
@@ -187,7 +195,6 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
                 "src": src,
             }
         )
-    visit = {r["id"]: r for r in load_curated("zoo_visit")}
     lift = visit["zoo-chairlift"]
     ends = [[_r(v) for v in wgs84_to_scene(lon, lat)] for lat, lon in lift["ends"]]
     doors_in = []
@@ -235,6 +242,7 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
         "enclosures": rows,
         "pavilions": houses_in,
         "gone": gone,
+        "bare": _bare(rows, found, wet, ends),
         "ways": [_flat(w, 1) for w in ways],
         "steps": steps,
         "ends": [int(v) for v in pairs.ravel()],
@@ -269,6 +277,17 @@ def publish(src, web, idx: dict) -> None:
     (web / "zoo.json").write_text(text, encoding="utf-8")
     idx["globals"]["zoo"] = "zoo.json"
     idx["gone"] = doc["gone"]
+    idx["bare"] = doc["bare"]
+
+
+def _bare(rows: list[dict], found: list[Enclosure], water, ends: list) -> list[list[float]]:
+    """Where no tree of the map is drawn: in the water of an enclosure and in the way of the chairlift."""
+    yards = shapely.union_all([e.ring for e in found])
+    pools = [Polygon(np.reshape(p[0], (-1, 2))) for r in rows for p in r["pools"]]
+    ponds = [w for w in shapely.get_parts(water) if w.intersects(yards)]
+    strip = LineString(ends).buffer(LIFT_CLEAR_M, cap_style="square")
+    bare = shapely.union_all([strip, *pools, *ponds]).buffer(0.4)
+    return [_flat(np.asarray(g.exterior.simplify(0.2).coords)[:-1], 1) for g in shapely.get_parts(bare)]
 
 
 def _dates(text: str) -> list[str]:

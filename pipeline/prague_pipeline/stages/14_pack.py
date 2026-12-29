@@ -178,6 +178,10 @@ def run(ctx: Context) -> StageReport:
     rep.counts["street_evenness"] = evenness.report(
         profiles, lines["cls"].to_numpy()[profiles.row], drawn_now.at
     )
+    Q = profiles.paths
+    rep.counts["path_evenness"] = evenness.paths_report(
+        profiles, Q, lines["cls"].to_numpy()[Q.row], path_level.STAIRS, drawn_now.at
+    )
     # real steps where there are staircases (pack/staircases.py)
     prints = to_scene(bld.geometry.to_numpy())
     steps_built, rep.counts["staircases"] = staircase_load.into_tiles(

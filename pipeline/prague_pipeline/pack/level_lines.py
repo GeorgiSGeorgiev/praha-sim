@@ -31,6 +31,9 @@ JOINT = 200.0
 HELD = 60.0
 LEVEL_M = 1.3
 JOINT_LEVEL_M = 1.5  # ends further apart than this do not meet in truth (a mapping error, a wall)
+PATH_JOINT_LEVEL_M = 6.0  # ... of footpaths: both ends are the same point of the map
+FIXED = 1e4  # streets and tracks while the paths are settled onto them
+SET_PATH = 2.0
 TOUCH_M = 1.0  # edges this close are one surface
 JOIN_M = 0.6
 ON_COS = 0.85  # one line goes on in another when it turns less than about 30 degrees
@@ -113,7 +116,7 @@ def _beside(P: Profiles, line: np.ndarray, pts: np.ndarray, rows: _Rows) -> int:
     return n
 
 
-def _joints(P: Profiles, rows: _Rows) -> int:
+def _joints(P: Profiles, rows: _Rows, within: np.ndarray | None = None) -> int:
     n = len(P)
     ends = np.concatenate([shapely.get_point(P.geoms, 0), shapely.get_point(P.geoms, -1)])
     at = np.concatenate([P.start, P.start + P.count - 1])
@@ -127,7 +130,9 @@ def _joints(P: Profiles, rows: _Rows) -> int:
     )
     u /= np.maximum(np.hypot(u[:, 0], u[:, 1]), 1e-9)[:, None]
     a, b = shapely.STRtree(ends).query(ends, predicate="dwithin", distance=JOIN_M)
-    m = (a < b) & (np.abs(P.h[at[a]] - P.h[at[b]]) < JOINT_LEVEL_M)
+    # (`within`: per line, how far apart its ends may lie and still meet)
+    lim = JOINT_LEVEL_M if within is None else np.maximum(within[a % n], within[b % n])
+    m = (a < b) & (np.abs(P.h[at[a]] - P.h[at[b]]) < lim)
     a, b = a[m], b[m]
     rows.add(np.column_stack([at[a], at[b]]), np.tile([1.0, -1.0], (len(a), 1)), np.full(len(a), JOINT))
     on = (u[a] * u[b]).sum(axis=1) < -ON_COS
@@ -160,9 +165,45 @@ def _own(P: Profiles, first: np.ndarray, line: np.ndarray, s: np.ndarray, pts: n
     return w
 
 
+def settle_paths(Q: Profiles, P: Profiles, first: np.ndarray, stairs: np.ndarray) -> dict:
+    """The footways and paths `Q` on one surface too, with the settled streets and tracks `P`, which stay
+    where they are: a path met the next one, or its street, up to 4 m higher or lower (Mlýnská under the
+    railway, user 2026-12-29). `first`: the paths' heights before the streets beside them set some; `stairs`:
+    per path, it climbs in steps (its ends lie where they lie)."""
+    if not len(Q) or not len(P):
+        return {}
+    both = Profiles(
+        np.concatenate([P.geoms, Q.geoms]),
+        np.concatenate([P.half, Q.half]),
+        np.concatenate([P.start, Q.start + len(P.h)]),
+        np.concatenate([P.count, Q.count]),
+        np.concatenate([P.length, Q.length]),
+        np.concatenate([P.h, Q.h]),
+        shapely.STRtree(np.concatenate([P.geoms, Q.geoms])),
+    )
+    both.rail = np.concatenate(
+        [P.rail if P.rail is not None else np.zeros(len(P), dtype=bool), np.zeros(len(Q), dtype=bool)]
+    )
+    within = np.concatenate([np.zeros(len(P)), np.where(stairs, JOINT_LEVEL_M, PATH_JOINT_LEVEL_M)])
+    own = np.full(len(both.h), FIXED)
+    # a pavement at its street's level, or a path lowered under a deck, holds that; the others give way
+    own[len(P.h) :] = np.where(np.abs(Q.h - first) > SET_M, SET_PATH, OWN)
+    got = _settle(both, own, within)
+    Q.h[:] = both.h[len(P.h) :]
+    return got
+
+
 def settle(P: Profiles, first: np.ndarray) -> dict:
     """Settle all profiles of `P` together, in place; `first`: the heights before the steps that set some
     on purpose. Returns counts for the report."""
+    if not len(P):
+        return {}
+    line, s, pts = _sample_points(P)
+    return _settle(P, _own(P, first, line, s, pts), None)
+
+
+def _settle(P: Profiles, own: np.ndarray, within: np.ndarray | None) -> dict:
+    """`own`: how firmly each sample keeps its height."""
     if not len(P):
         return {}
     lost = ~np.isfinite(P.h)  # samples outside the elevation model take no part
@@ -171,10 +212,9 @@ def settle(P: Profiles, first: np.ndarray) -> dict:
     rows = _Rows()
     _along(P, line, s, rows)
     beside = _beside(P, line, pts, rows)
-    joints = _joints(P, rows)
+    joints = _joints(P, rows, within)
     idx, coef = rows.done()
     coef[(lost[idx] & (coef != 0)).any(axis=1)] = 0.0
-    own = _own(P, first, line, s, pts)
     n = len(P.h)
     base = P.h.copy()
 

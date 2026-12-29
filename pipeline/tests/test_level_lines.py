@@ -83,3 +83,20 @@ def test_a_hump_is_found():
     rows = evenness.bumps(g, lambda x, z: 200 + 0.5 * np.exp(-(((x - 30) / 3) ** 2)))
     assert len(evenness.places(rows)) == 1
     assert len(evenness.bumps(g, lambda x, z: 200 + 0.06 * x)) == 0
+
+
+def test_a_path_meets_the_street_and_the_next_path_at_their_height():
+    """Mlýnská (user 2026-12-29): a path under the railway met its street 3 m higher; stairs may."""
+    P = _profiles([([(0, 0), (60, 0)], 3.8, False, lambda s: 184.0)])
+    rows = [
+        ([(60, 0), (60, 60)], 1.0, False, lambda s: 187.0),
+        ([(60, 60), (60, 120)], 1.0, False, lambda s: 185.5),
+        ([(0, 0), (0, 40)], 1.0, False, lambda s: 187.0),
+    ]
+    Q = _profiles(rows)
+    level_lines.settle_paths(Q, P, Q.h.copy(), np.array([False, False, True]))
+    first, last = Q.h[Q.start], Q.h[Q.start + Q.count - 1]
+    assert np.allclose(P.h, 184.0)
+    assert abs(first[0] - 184.0) < 0.1
+    assert abs(last[0] - first[1]) < 0.1
+    assert first[2] > 186.5  # stairs start where they start

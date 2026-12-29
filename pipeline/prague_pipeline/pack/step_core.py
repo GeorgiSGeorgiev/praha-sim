@@ -30,6 +30,11 @@ GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share 
 GAP_UNDER_DECK_M = 80.0
 GAP_POINT_M = 4.0  # a wall joined across such a gap gets a point this often
 UNDER_DECK_MIN_M = 3.0  # the gap's chord runs at least this far under a deck
+FOOT_JUMP_M, FOOT_GRADE, FOOT_MOST_M = (
+    1.5,
+    0.08,
+    2.5,
+)  # joined walls stand on one ground, as steep as a street may be
 OVERLAP_M = 6.0  # ... or overlapping by up to this much
 LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
 # the gap rule alone only where the DEM cannot show the wall (edges this close): zig-zag paths on the
@@ -53,6 +58,9 @@ CUT_END_M = 8.0  # (2 x CROSS_CLEAR_M plus a path)
 WALK_WALL_SHARE = 0.85  # between two footways the DEM must drop this share within WALL_RUN_M
 YARD_RUN_PER_RISE, YARD_GAP_M = 2.0, 20.0  # a track beside a road: a wall where the bank is this steep
 GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
+# ... but a pavement this near the edge of another street, this much over or under it, has
+# a wall beside it: the yard above fell over the pavement in steps (-1455, -2238, user 2026-12-29)
+WALK_GAP_MIN_M, WALK_STEP_MIN_M = 0.3, 0.8
 REACH_M = 25.0
 PARALLEL_COS = 0.8  # the two lines run along each other (about 37° at most)
 BESIDE_SIN = 0.7  # the other line lies beside this one, not ahead of it
@@ -257,6 +265,11 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None, block=None) ->
                     >= UNDER_DECK_MIN_M
                 )
                 if g > GAP_BRIDGE_M and not under:
+                    continue
+                # walls whose feet lie at two levels are two walls: one by the tracks and one by the street
+                # under their bridge became one, its foot running down through the track bed (Bubeneč,
+                # user 2026-12-29)
+                if abs(a.bottom[-1] - b.bottom[0]) > min(FOOT_JUMP_M + FOOT_GRADE * g, FOOT_MOST_M):
                     continue
                 if block is not None and (
                     g < 0.5

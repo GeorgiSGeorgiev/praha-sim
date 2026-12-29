@@ -99,7 +99,7 @@ def _cmd_steps_near(args: argparse.Namespace) -> int:
 def _cmd_ground(args: argparse.Namespace) -> int:
     from .pack.ground_probe import report
 
-    return report(_ctx(args), args.points, args.radius)
+    return report(_ctx(args), args.points, args.radius, args.within)
 
 
 def _cmd_faces_near(args: argparse.Namespace) -> int:
@@ -392,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     gr.add_argument("points", nargs="*", help='scene points "x,z" (after -- when x is negative)')
     gr.add_argument("--area", choices=areas, default="pilot")
     gr.add_argument("--radius", type=float, default=30.0)
+    gr.add_argument("--within", type=float, help="rebuild only the lines this near the points (m)")
     gr.set_defaults(func=_cmd_ground)
 
     fn = sub.add_parser("faces-near", help="buildings and roof faces near a scene point (landmark checks)")

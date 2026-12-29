@@ -52,6 +52,7 @@ from . import (
     water,
 )
 from . import lines as ln
+from .frame import scene_to_krovak
 from .terrain_tiles import LOD_CELL
 from .tiles import LODS
 
@@ -100,16 +101,30 @@ def vehicles_room(ctx: Context, lines: pd.DataFrame, wl: pd.DataFrame) -> clear_
     return clear_room.Room(ctx, np.vstack(near), clear_room.Decks(geoms[deck], half[deck]))
 
 
-def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, pieces) -> GroundLines:
+def ground(
+    ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, pieces, within=None
+) -> GroundLines:
     """The lines with the levels the ground takes from them: graded profiles, bridge decks and terrain
-    steps. Shared with `pp ground` (pack/ground_probe.py), which rebuilds them without the pack."""
+    steps. Shared with `pp ground` (pack/ground_probe.py), which rebuilds them without the pack,
+    or only those `within` a box (scene) to try a change at one place."""
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
-    ways = meta.scene_frame(read_layer(rgpkg, "ways"))
+    bbox = area_bbox(ctx, TILE_BUFFER)
+    if within is not None:
+        x0, z0, x1, z1 = within.bounds
+        e, n = scene_to_krovak(np.array([x0, x0, x1, x1]), np.array([z0, z1, z0, z1]))
+        bbox = (float(e.min()), float(n.min()), float(e.max()), float(n.max()))
+
+    def here(df: pd.DataFrame) -> pd.DataFrame:
+        if within is None:
+            return df
+        return df[shapely.intersects(df.geometry.to_numpy(), within)].reset_index(drop=True)
+
+    ways = here(meta.scene_frame(read_layer(rgpkg, "ways")))
     loose = water.loose_ways(ways, ways.geometry.to_numpy(), wb)
     at = [ways.geometry.iloc[k].centroid for k in np.flatnonzero(loose)]
     rep.counts["gangways_dropped_x_z"] = [[round(p.x), round(p.y)] for p in at]
     ways = ways[~loose].reset_index(drop=True)
-    rail = meta.scene_frame(read_layer(rgpkg, "rail"))
+    rail = here(meta.scene_frame(read_layer(rgpkg, "rail")))
     rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
     lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
     rep.counts["tram_gaps"] = tj
@@ -129,7 +144,7 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     tj["tram_ways_underpass"] = int((is_tram & lines["underpass"]).sum())
     tj["tram_tunnel_ways"] = int(((lines["kind"] == ln.KIND_RAIL_TUNNEL) & (lines["cls"] == 2)).sum())
     # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
-    wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
+    wl = walls.read_walls(ctx, bbox)
     rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     wl, in_water = water.cut_low_walls(wl, pieces)
     # nothing drives through a wall: they step back from the lanes, and decks are wide enough for theirs
@@ -166,7 +181,7 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     # decks on IPR's 3D bridge model; Metro C hung inside the Nusle bridge (pack/deck_surface.py)
     rep.counts["deck_hung"] = deck_surface.hang_decks(lines, bh, dem)
     surf, rep.counts["ipr_bridges_3d"] = deck_surface.read_surface(
-        ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, TILE_BUFFER)
+        ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), bbox
     )
     rep.counts["deck_model_ends"] = deck_ends.lift_model_ends(lines, bh, dem, surf, wb)
     rep.counts["deck_ends_on_model"] = deck_ends.model_land_ends(lines, bh, dem, surf, wb)
@@ -189,17 +204,24 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     # footways and paths: levels for the steps, and graded where no road grades the ground
     profiles.paths = grading.profiles(lines, dem, paths=True)
     rep.counts["graded_paths"] = len(profiles.paths)
+    as_graded = profiles.paths.h.copy()
     # footways run straight under decks like the streets (no DTM hump)
     pu = underpass.lower_roads_under_decks(profiles.paths, lines, bh, dem)
     rep.counts["underpass_footways"] = pu["underpass_roads"]
     # a pavement beside a street or track is at its level (pack/sidewalks.py)
     rep.counts["path_samples_at_street_level"] = sidewalks.follow_streets(profiles.paths, profiles)
+    # ... and paths meet each other and the streets at one height (pack/level_lines.py)
+    stairs = lines["cls"].to_numpy()[profiles.paths.row] == ln.ROAD_CLASS["steps"]
+    rep.counts["paths_settled"] = level_lines.settle_paths(profiles.paths, profiles, as_graded, stairs)
+    # a path meeting a street in an underpass starts at its level now, not on the bank beside the bridge
+    # (people walked on the tracks over Mlýnská, user 2026-12-29)
+    underpass.lower_roads_under_decks(profiles.paths, lines, bh, dem)
     profiles.under = deck_level.Under(lines, bh, dem)
     profiles.low = abutments.LowBands(profiles, profiles.paths, lines, bh, dem)
     step_list, rep.counts["terrain_steps"] = steps.find(
         profiles,
         profiles.paths,
-        steps.read_osm_walls(ctx, area_bbox(ctx, TILE_BUFFER)),
+        steps.read_osm_walls(ctx, bbox),
         dem,
         lines,
         getattr(profiles, "portals", None),

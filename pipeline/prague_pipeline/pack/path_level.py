@@ -197,6 +197,17 @@ def settle(P: Profiles, ground: DrawnGround, walls: list, lines) -> tuple[list[S
     held: dict[tuple[int, int], float] = {}
     moved: dict[tuple[int, int], float] = {}
 
+    def on_path(i: int, j: int, y: float) -> bool:
+        """The corner lies on a footpath that runs at another level than `y`: a yard over a pavement took the
+        pavement's corner up with it where the wall between them ends (-1465, -2235, user 2026-12-29)."""
+        q = shapely.Point(i * cell, j * cell)
+        for k in Q.tree.query(q, predicate="dwithin", distance=float(Q.half.max())):
+            if shapely.distance(Q.geoms[k], q) < Q.half[k] and cls[Q.row[k]] != STAIRS:
+                at = shapely.line_locate_point(Q.geoms[[k]], q)
+                if abs(float(profile_height(Q, np.array([k]), at)[0]) - y) > HOLD_M:
+                    return True
+        return False
+
     def press(ways: _Ways, level: np.ndarray, P_: Profiles, own: bool) -> int:
         """One round: corners under the ways' stretches with a jump take their level."""
         wants: dict = {}
@@ -213,6 +224,8 @@ def settle(P: Profiles, ground: DrawnGround, walls: list, lines) -> tuple[list[S
         for (i, j), v in wants.items():
             y, was = float(np.median(v)), corners.get(i, j)
             if was is None or abs(y - was) < 0.02 or fixed(i, j):
+                continue
+            if own and Q is not None and len(Q) and on_path(i, j, y):
                 continue
             if not own:
                 q = shapely.Point(i * cell, j * cell)

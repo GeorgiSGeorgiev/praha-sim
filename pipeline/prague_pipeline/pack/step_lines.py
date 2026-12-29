@@ -30,6 +30,8 @@ from .step_core import (
     RUN_PER_RISE,
     STEP_MAX_M,
     STEP_MIN_M,
+    WALK_GAP_MIN_M,
+    WALK_STEP_MIN_M,
     WALK_WALL_SHARE,
     WALL_MAX_M,
     WALL_MIN_M,
@@ -76,10 +78,12 @@ def from_lines(levels: Profiles, dem: Grid | None = None) -> list[Step]:
     uax, uaz = _dirs(L.geoms[a], along[si], L.length[a])
     ubx, ubz = _dirs(L.geoms[lb], sb, L.length[lb])
     tx, tz = (bx - ax) / d, (bz - az) / d
+    kind = getattr(L, "kind_of", None)
+    walk = (kind[a] == 0) != (kind[lb] == 0) if kind is not None else np.zeros(len(a), dtype=bool)
     ok = (
         np.isfinite(dh)
-        & (dh >= STEP_MIN_M)
-        & (gap >= GAP_MIN_M)
+        & (dh >= np.where(walk & (gap < GAP_MIN_M), WALK_STEP_MIN_M, STEP_MIN_M))
+        & (gap >= np.where(walk, WALK_GAP_MIN_M, GAP_MIN_M))
         & (gap <= GAP_MAX_M)
         & (np.abs(uax * ubx + uaz * ubz) >= PARALLEL_COS)
         & (np.abs(uax * tz - uaz * tx) >= BESIDE_SIN)
@@ -118,7 +122,8 @@ def from_lines(levels: Profiles, dem: Grid | None = None) -> list[Step]:
     # two paths one above the other on a hillside (the Letná slope) are a bank, not a wall: only a
     # sheer drop in the DEM between them makes one (stubs of wall stood in the lawn, user 2026-12-04)
     wall_walks = d_run >= WALK_WALL_SHARE * dh
-    keep = np.where(walks, wall_walks, wall | yard | narrow) & (dh <= STEP_MAX_M)
+    touching = walk[ok] & (gap < GAP_MIN_M)  # (no room for a bank)
+    keep = np.where(walks, wall_walks | touching, wall | yard | narrow) & (dh <= STEP_MAX_M)
     off = np.where(wall, off0 + best + w / 2, off0 + gap / 2)
     si, lb, a, hb, gap, off = si[keep], lb[keep], a[keep], hb[keep], gap[keep], off[keep]
     ax, az, tx, tz = ax[keep], az[keep], tx[keep], tz[keep]
@@ -219,7 +224,17 @@ def level_on_lines(steps: list[Step], levels: Profiles) -> int:
         pi, li = pi[ok], li[ok]
         if not len(pi):
             continue
-        h = profile_height(levels, li, shapely.line_locate_point(levels.geoms[li], p[pi]))
+        # (along it: the street passing under the tracks' bridge pulled the foot of a wall beside the tracks
+        # down to it, and a hole into the track bed; Bubeneč, user 2026-12-29)
+        at = shapely.line_locate_point(levels.geoms[li], p[pi])
+        g = np.full(len(st.xz), shapely.LineString(st.xz), dtype=object)
+        wx, wz = _dirs(g, shapely.line_locate_point(g, p), shapely.length(g))
+        lx, lz = _dirs(levels.geoms[li], at, levels.length[li])
+        ok = np.abs(wx[pi] * lx + wz[pi] * lz) >= PARALLEL_COS
+        pi, li, at = pi[ok], li[ok], at[ok]
+        if not len(pi):
+            continue
+        h = profile_height(levels, li, at)
         up = np.abs(h - st.top[pi]) < np.abs(h - st.bottom[pi])
         for mine, level, fn in ((up, st.top, np.fmax), (~up, st.bottom, np.fmin)):
             v = np.full(len(level), np.nan)

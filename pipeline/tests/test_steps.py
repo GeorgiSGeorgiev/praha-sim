@@ -361,3 +361,52 @@ def test_a_wall_joined_under_a_deck_reaches_the_ground_behind_it(monkeypatch):
     assert mid.sum() >= 5
     assert (w.top[mid] == 9).all() and (w.bottom[mid] == 3).all()
     assert (w.top[~mid] == 6).all()
+
+
+def _step(points, top, foot, source="edge") -> Step:
+    n = len(points)
+    return Step(np.array(points, float), np.full(n, float(top)), np.full(n, float(foot)), source)
+
+
+def test_walls_on_two_levels_of_ground_are_not_joined():
+    """Mlýnská (user 2026-12-29): the wall by the tracks and the one by the street under their bridge."""
+    a = _step([(0, 0), (10, 0), (20, 0)], 191, 188.5)
+    low, level = [(26, 0), (36, 0), (46, 0)], [(26, 0), (36, 0), (46, 0)]
+    assert len(_join([a, _step(low, 189, 184.5)])) == 2
+    assert len(_join([a, _step(level, 191, 188.0)])) == 1
+
+
+def test_a_wall_takes_the_level_of_a_line_along_it_not_of_one_that_crosses():
+    geoms = [LineString([(-60, -3), (60, -3)]), LineString([(5, -40), (5, 40)])]
+    count = np.array([int(np.ceil(g.length / grading.STEP_M)) + 1 for g in geoms])
+    start = np.r_[0, np.cumsum(count)[:-1]]
+    h = np.repeat([188.0, 186.5], count)
+    g = np.array(geoms, dtype=object)
+    P = grading.Profiles(g, np.array([1.6, 3.8]), start, count, shapely.length(g), h, shapely.STRtree(g))
+    wall = _step([(x, 0) for x in range(-40, 41, 8)], 192, 188.4)
+    steps.level_on_lines([wall], P)
+    assert np.allclose(wall.bottom, 188.0)
+
+
+def test_a_pavement_close_under_a_yard_has_a_wall_beside_it():
+    """-1455, -2238 (user 2026-12-29): 0.8 m between the pavement and the edge of the yard road over it."""
+    rows = [
+        ([(-60, 0), (60, 0)], 3.8, 196.5),  # the yard
+        ([(-60, 5.6), (60, 5.6)], 1.0, 194.0),  # the pavement
+    ]
+    g = np.array([LineString(r[0]) for r in rows], dtype=object)
+    count = np.ceil(shapely.length(g) / grading.STEP_M).astype(int) + 1
+    P = grading.Profiles(
+        g,
+        np.array([r[1] for r in rows]),
+        np.r_[0, np.cumsum(count)[:-1]],
+        count,
+        shapely.length(g),
+        np.repeat([r[2] for r in rows], count),
+        shapely.STRtree(g),
+    )
+    P.kind_of = np.array([1, 0])
+    found = steps.from_lines(P, _wall_dem(40.0))
+    assert len(found) == 1
+    assert np.all((found[0].xz[:, 1] > 3.8) & (found[0].xz[:, 1] < 4.7))
+    assert np.allclose([found[0].top.mean(), found[0].bottom.mean()], [196.5, 194.0])

@@ -18,7 +18,7 @@ from ..areas import TILE_SIZE
 from ..context import Context, StageReport
 from ..io import read_layer
 from ..terrain import load_dem
-from . import drawn_ground, grading, stage_lines, steps, water
+from . import drawn_ground, evenness, grading, path_level, stage_lines, steps, water
 from . import lines as ln
 from .frame import to_scene
 from .terrain_tiles import LOD_CELL, tile_terrain
@@ -42,15 +42,26 @@ def _pieces(ctx: Context, dem) -> tuple:
 class Ground:
     """The rebuilt lines and the drawn ground of the tiles asked for (computed once each)."""
 
-    def __init__(self, ctx: Context):
+    def __init__(self, ctx: Context, within=None):
         self.dem = load_dem(ctx, "dem2")
         wb, self.pieces = _pieces(ctx, self.dem)
         self.rep = StageReport()
-        self.gl = stage_lines.ground(ctx, self.rep, self.dem, np.empty(0, dtype=object), wb, self.pieces)
+        self.gl = stage_lines.ground(
+            ctx, self.rep, self.dem, np.empty(0, dtype=object), wb, self.pieces, within
+        )
+        self.within = within
         self.terrace = steps.terrace_of(self.gl.step_list, self.gl.profiles)
         self.step_lines = [shapely.LineString(s.xz) for s in self.gl.step_list]
         self.grids: dict = {}
         self.drawn = drawn_ground.DrawnGround(self.grids, self.step_lines)
+
+    def settle(self) -> dict:
+        """All the ground under the lines, and its corners off the ways beside walls as in 14_pack."""
+        P = self.gl.profiles
+        for geoms in (P.geoms, P.paths.geoms):
+            _line, _s, x, z = evenness.samples(geoms)
+            self.at(x, z)
+        return path_level.settle(P, self.drawn, self.step_lines, self.gl.lines)[1]
 
     def at(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         x, z = np.asarray(x, float), np.asarray(z, float)
@@ -156,15 +167,66 @@ def deck_steps(G: Ground) -> list[list]:
     return sorted(out, key=lambda r: -abs(r[0]))
 
 
+def _crossed(G: Ground, Q, i: int) -> list[list]:
+    lines, bh, P = G.gl.lines, G.gl.bh, G.gl.profiles
+    out = []
+    for r in np.flatnonzero(shapely.crosses(lines["geometry"].to_numpy(), Q.geoms[i])).tolist():
+        if int(lines["kind"].iat[r]) not in (ln.KIND_ROAD, ln.KIND_RAIL):
+            continue
+        p = shapely.get_point(shapely.shortest_line(Q.geoms[i], lines["geometry"].iat[r]), 0)
+        s = float(shapely.line_locate_point(Q.geoms[i], p))
+        deck = bool(lines["bridge"].iat[r]) and bh.group[r] >= 0
+        h = float(bh.heights(r, np.array([[p.x, p.y]]), G.dem)[0]) if deck else np.nan
+        for k in np.flatnonzero(P.row == r).tolist() if not deck else []:
+            h = float(grading.profile_height(P, np.array([k]), shapely.line_locate_point(P.geoms[[k]], p))[0])
+        own = float(grading.profile_height(Q, np.array([i]), np.array([s]))[0])
+        out.append([round(s), r, "deck" if deck else "ground", round(h, 1), "own", round(own, 1)])
+    return sorted(out)
+
+
+def lines_at(G: Ground, x: float, z: float, radius: float) -> None:
+    """Prints the ways at a point: their own level there and the drawn ground on them."""
+    P, lines = G.gl.profiles, G.gl.lines
+    here = shapely.Point(x, z)
+    for name, Q in (("street/track", P), ("path", P.paths)):
+        d = shapely.distance(Q.geoms, here)
+        for i in np.flatnonzero(d < radius)[np.argsort(d[d < radius])][:8].tolist():
+            s = shapely.line_locate_point(Q.geoms[i], here) + np.array([-10.0, -5.0, 0.0, 5.0, 10.0])
+            s = s[(s >= 0) & (s <= Q.length[i])]
+            p = shapely.line_interpolate_point(Q.geoms[i], s)
+            level = grading.profile_height(Q, np.full(len(s), i), s)
+            drawn = G.at(shapely.get_x(p), shapely.get_y(p))
+            row = int(Q.row[i])
+            print(
+                f"  {name} row {row} cls {lines['cls'].iat[row]} {d[i]:.1f} m off, half {Q.half[i]:.1f}, "
+                f"{Q.length[i]:.0f} m long: level {np.round(level, 1).tolist()} "
+                f"drawn {np.round(drawn, 1).tolist()}"
+            )
+            if name == "path":  # what it crosses: [distance along, row, "deck" or "ground", its level]
+                print(f"    crosses {_crossed(G, Q, i)}")
+
+
 PORTAL_NEAR_M = 20.0  # tunnel mouths this near a probed point are described
 
 
-def report(ctx: Context, points: list[str], radius: float) -> int:
+def path_evenness(G: Ground) -> dict:
+    """evenness.report for footways and paths (no stairs)."""
+    P, Q = G.gl.profiles, G.gl.profiles.paths
+    cls = G.gl.lines["cls"].to_numpy()[Q.row]
+    return evenness.paths_report(P, Q, cls, ln.ROAD_CLASS["steps"], G.at)
+
+
+def report(ctx: Context, points: list[str], radius: float, within: float | None = None) -> int:
     t0 = time.perf_counter()
-    G = Ground(ctx)
+    box = None
+    if within:  # only the lines this near the points: a try at one place in a minute or less
+        at = np.array([[float(v) for v in p.split(",")] for p in points])
+        box = shapely.box(*(at.min(axis=0) - within), *(at.max(axis=0) + within))
+    G = Ground(ctx, box)
     print(f"[pp] lines, decks and steps rebuilt in {time.perf_counter() - t0:.0f} s")
     for k in ("deck_land_ends", "deck_model_ends", "deck_ends_on_model", "deck_ends_met", "terrain_steps"):
         print(f"[pp] {k}: {G.rep.counts[k]}")
+    print("[pp] corners beside walls:", {k: v for k, v in G.settle().items() if k != "ramps_x_z_m"})
     cell = LOD_CELL[0]
     for pt in points:
         x, z = (float(v) for v in pt.split(","))
@@ -176,6 +238,7 @@ def report(ctx: Context, points: list[str], radius: float) -> int:
         print("          " + "".join(f"{v:7.0f}" for v in xs))
         for zz, row in zip(zs, g, strict=True):
             print(f"  {zz:7.0f} " + "".join(f"{v:7.1f}" for v in row))
+        lines_at(G, x, z, radius)
         here = shapely.Point(x, z)
         for st, line in zip(G.gl.step_list, G.step_lines, strict=True):
             d = line.distance(here)
@@ -203,5 +266,9 @@ def report(ctx: Context, points: list[str], radius: float) -> int:
     gaps = deck_steps(G)
     print(f"[pp] deck ends over {GAP_M} m off the line going on: {len(gaps)}")
     print("     (ground - deck m, x, z, line row):", gaps[:SHOW])
+    P = G.gl.profiles
+    print("[pp] lines settled:", G.rep.counts["lines_settled"])
+    print("[pp] streets and tracks:", evenness.report(P, G.gl.lines["cls"].to_numpy()[P.row], G.at))
+    print("[pp] footpaths:", path_evenness(G))
     print(f"[pp] {time.perf_counter() - t0:.0f} s")
     return 0

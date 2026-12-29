@@ -12,6 +12,8 @@ from __future__ import annotations
 import numpy as np
 import shapely
 
+from .grading_base import profile_height
+
 BASE_M = 7.0
 STEP_M = 1.0
 BUMP_M = 0.15  # what one sees as a hump in a street at this base
@@ -79,6 +81,25 @@ def joints(geoms: np.ndarray, h_start: np.ndarray, h_end: np.ndarray) -> np.ndar
     m = (a < b) & (a % n != b % n) & (np.abs(h[a] - h[b]) > JOINT_M)
     a, b = a[m], b[m]
     return np.column_stack([h[a] - h[b], shapely.get_x(pts[a]), shapely.get_y(pts[a]), a % n])
+
+
+def paths_report(P, Q, cls: np.ndarray, stairs: int, at) -> dict:
+    """The same for footways and paths `Q` (`cls` of their lines; no stairs), and `off_street`: path ends that
+    meet a street or track of `P` at another height (one walked up through the air, user 2026-12-29)."""
+    if Q is None or not len(Q):
+        return {}
+    out = report(Q, np.where(cls != stairs, 0, 99), at)
+    walk = np.flatnonzero(cls != stairs)
+    ends = np.concatenate([shapely.get_point(Q.geoms[walk], 0), shapely.get_point(Q.geoms[walk], -1)])
+    h = np.concatenate([Q.h[Q.start[walk]], Q.h[Q.start[walk] + Q.count[walk] - 1]])
+    e, s = P.tree.query(ends, predicate="dwithin", distance=SAME_M)
+    d = h[e] - profile_height(P, s, shapely.line_locate_point(P.geoms[s], ends[e]))
+    bad = np.flatnonzero(np.abs(d) > JOINT_M)
+    rows = np.column_stack(
+        [d[bad], shapely.get_x(ends[e[bad]]), shapely.get_y(ends[e[bad]]), walk[e[bad] % len(walk)]]
+    )
+    off = places(rows)
+    return out | {"off_street": len(off), "worst_off_street": np.round(off[:12, :3], 1).tolist()}
 
 
 def report(P, cls: np.ndarray, at) -> dict:

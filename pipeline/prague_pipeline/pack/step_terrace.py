@@ -28,6 +28,8 @@ from .step_core import (
 
 NO_STEP_M = 0.1  # an approach wall starts with no height at the headwall
 BACK_M = 6.0  # ground this near where a wall stepped back (Step.back): a cell of the grid and a little
+# a vertex in a line's band or beside it (between two tracks), this near its level, stays there
+OWN_LEVEL_M, BED_M = 0.4, 3.75
 HOLD_FULL_WGT = 0.25  # from this share of the terrace on, no side crosses the wall's other level
 
 
@@ -205,13 +207,14 @@ class Terrace:
                     here = shapely.distance(pts[v], shapely.multipoints(st.back)) <= BACK_M
                     own &= ~(here & (line_upper != upper))
                 lh = self._level(li, t_on)
-                own_upper = np.where(np.isnan(lh), upper ^ flip, np.abs(lh - top) < np.abs(lh - bottom))
+                own_upper = np.where(np.isnan(lh), upper ^ flip, np.abs(lh - full) < np.abs(lh - bottom))
                 # elsewhere the height decides only when the grading line shares the vertex's side (a
                 # curled step end); with the line across the wall or none near, the geometry decides
                 # and only when the vertex's height is that line's level (the line graded it): a path
                 # 15 m off did not, the 2 m DEM smeared a quay's top past the wall line (-950, 2599)
                 graded_by = np.isnan(lh) | (np.abs(h[v] - lh) < SIDE_BY_HEIGHT * dh)
                 flip = np.where(own, own_upper != upper, found & flip & (line_upper == upper) & graded_by)
+            by_line = upper  # (the side as drawn, whichever level it is given)
             upper = np.where(flip, ~upper, upper)
             # each side level with the wall's top or foot, then eased back to the ground
             flat = min(max(TERRACE_FLAT_CELLS * cell, TERRACE_FLAT_MIN_M), TERRACE_MAX_M / 2)
@@ -240,6 +243,13 @@ class Terrace:
             new = np.where(ledge, target, new)
             # (no wall here: only the ground right at its line, a cutting's edge, follows it)
             new = np.where((full - bottom < NO_STEP_M) & (d_of[v] > LEDGE_CELLS * cell), h[v], new)
+            # the ground under a street, a track or a path is that line's: the wall's foot, smoothed along it
+            # from the yard down to the street under the bridge, drew humps and dips of 1-2 m into the tracks
+            # beside it (Bubeneč, user 2026-12-29)
+            if self.lines is not None:
+                bed = found & ~past & (dist <= self.half[li] + BED_M)
+                graded = bed & (line_upper == by_line) & (np.abs(h[v] - lh) < OWN_LEVEL_M)
+                new = np.where(graded, h[v], new)
             changed += int((np.abs(new - h[v]) > 0.01).sum())
             h[v] = new
         return changed

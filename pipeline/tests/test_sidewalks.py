@@ -37,3 +37,17 @@ def test_a_pavement_beside_a_street_takes_its_level_and_a_path_across_it_does_no
     assert np.allclose(paths.h[s0 : s0 + c0], 196.0)
     s1, c1 = paths.start[1], paths.count[1]
     assert np.allclose(paths.h[s1 : s1 + c1], before[s1 : s1 + c1])  # crosses the street: its own profile
+
+
+def test_a_pavement_between_two_streets_at_two_levels_stays_on_one():
+    """-1455, -2238 (user 2026-12-29): a yard 2.5 m over the street; the pavement between them hopped."""
+    street = _profiles(
+        [shapely.LineString([(0, 0), (100, 0)]), shapely.LineString([(0, 11), (100, 11)])],
+        [3.8, 3.8],
+        [lambda s: 194.0 + 0 * s, lambda s: 196.6 + 0 * s],
+    )
+    # it winds a little: now this, now that edge is nearer
+    path = shapely.LineString([(x, 5.5 + (0.6 if x // 10 % 2 else -0.6)) for x in range(0, 101, 5)])
+    paths = _profiles([path], [1.0], [lambda s: 195.0 + 0 * s])
+    sidewalks.follow_streets(paths, street)
+    assert np.ptp(paths.h) < 0.01

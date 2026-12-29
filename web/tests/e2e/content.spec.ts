@@ -13,7 +13,8 @@ test.describe('content', () => {
     await page.keyboard.press('Control+A');
     await page.keyboard.type(text);
     // the list renders after the last key: wait until it shows this query's best match, not a partial one
-    await expect(page.getByRole('option').first()).toContainText(first);
+    // (at the start the places may still be on their way)
+    await expect(page.getByRole('option').first()).toContainText(first, { timeout: 60_000 });
     await page.keyboard.press('Enter');
   };
 
@@ -145,6 +146,6 @@ test.describe('content', () => {
     await expect(async () => {
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0, { timeout: 1000 });
-    }).toPass({ timeout: 45_000 });
+    }).toPass({ timeout: 120_000 }); // (45 s were too few on a slow CI machine)
   });
 });

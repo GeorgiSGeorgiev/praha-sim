@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 test('loads the pilot data without console errors and switches language', async ({ page }) => {
-  // (CI's software renderer: 2.0 to 4.5 min over two weeks, over 5 on a slow machine)
-  test.setTimeout(1_000_000);
+  // (CI's software renderer: 7 min with ring 1, over 12 on a machine three times slower. Half the size of the usual
+  // picture draws the same things with fewer pixels)
+  test.setTimeout(1_700_000);
+  await page.setViewportSize({ width: 960, height: 540 });
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -14,9 +16,10 @@ test('loads the pilot data without console errors and switches language', async 
   await expect(page.getByRole('heading', { name: 'Praha Sim' })).toBeVisible();
   // every tile of the start view loaded and meshed (set by render/app.ts)
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
-    timeout: 480_000,
+    timeout: 600_000,
   });
-  // ... and the far ones out of sight after it (tile-manager.ts `later`): all of them come
+  // ... and the far ones out of sight after it (tile-manager.ts `later`): all of them come. How fast says something of
+  // the machine only, so the wait goes on as long as they keep coming, and ends when none has for 2 minutes
   const left = (): Promise<number> =>
     page.evaluate(() => {
       const { loaded, tiles } = (
@@ -26,7 +29,10 @@ test('loads the pilot data without console errors and switches language', async 
       ).__praha.stats().tiles;
       return tiles - loaded;
     });
-  await expect.poll(left, { timeout: 420_000 }).toBe(0);
+  for (let n = await left(); n > 0; n = await left())
+    await expect
+      .poll(left, { message: `tiles stopped coming with ${n} left`, timeout: 120_000 })
+      .toBeLessThan(n);
   // draw calls of a steady frame: the median of 15 frames (a frame that also refreshes the shadow map
   // draws the scene twice, ~560 calls; one read on such a frame failed CI now and then)
   const calls = await page.evaluate(async () => {

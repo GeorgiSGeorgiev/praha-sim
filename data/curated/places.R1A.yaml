@@ -1,0 +1,203 @@
+# Markets, pools, sports grounds, cemeteries, a town hall and a court in Karlín, Žižkov, Vinohrady, Vršovice, Libeň
+# (batch R1A), researched 2026-12-28. Olšany, New Jewish and Vinohrady cemeteries are in places.K1.yaml.
+
+- id: praha-10-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 10", en: "Prague 10 District Office (town hall)" }
+  location: { lat: 50.06800, lon: 14.46464, osm: "node/11375295751" }
+  district: "Praha 10"
+  summary:
+    en: "Seat of the Prague 10 district authority on Vršovická street."
+    cs: "Sídlo úřadu městské části Praha 10 ve Vršovické ulici."
+  address: "Vršovická 1429/68, 101 38 Praha 10"
+  sources:
+    - { url: "https://praha10.cz/urad-mc/kontakty-a-uredni-hodiny/kontaktni-udaje/", title: "Praha 10: contacts (read via search summary; page returned 403)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/11375295751", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "An older news report announced a move to Vinohradská 3218/169; the official contacts still give Vršovická."
+  estimate: false
+  image: null
+
+- id: justice-complex-na-micankach
+  type: government
+  subtype: court
+  name: { cs: "Justiční areál Na Míčánkách (obvodní soudy)", en: "Na Míčánkách justice complex (district courts)" }
+  location: { lat: 50.07218, lon: 14.46498, osm: "node/5175246322" }
+  district: "Praha 10"
+  summary:
+    en: "Court complex on 28. pluku in Vršovice that houses several of Prague's district courts, among them the one for Prague 8."
+    cs: "Soudní areál v ulici 28. pluku ve Vršovicích, kde sídlí několik pražských obvodních soudů, mj. soud pro Prahu 8."
+  address: "28. pluku 1533/29b, 100 00 Praha 10"
+  sources:
+    - { url: "https://msp.gov.cz/documents/d/obvodni-soud-pro-prahu-8/20260413b_korupce_kontaktni_udaje-pdf", title: "District Court for Prague 8: contacts (2026, read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/5175246322", title: "OpenStreetMap courthouse node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: jirak-farmers-market
+  type: service
+  subtype: farmers-market
+  name: { cs: "Farmářské trhy na náměstí Jiřího z Poděbrad", en: "Jiřího z Poděbrad farmers' market" }
+  location: { lat: 50.07796, lon: 14.45035, osm: "relation/7439958", wikidata: "Q26678611" }
+  district: "Praha 3"
+  summary:
+    en: "Farmers' market on the square by the Sacred Heart church: Wednesday to Friday 8-18, Saturday 8-14, February to December."
+    cs: "Farmářské trhy na náměstí u kostela Nejsvětějšího Srdce Páně: středa až pátek 8-18, sobota 8-14, od února do prosince."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/trhy-na-jiraku/", title: "Prague City Tourism: markets at Jiřák", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/7439958", title: "OpenStreetMap: the square", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Point is the square's centre, not the stall area."
+  estimate: false
+  image: null
+
+- id: kubanske-namesti-farmers-market
+  type: service
+  subtype: farmers-market
+  name: { cs: "Farmářský trh Kubáň (Kubánské náměstí)", en: "Kubáň farmers' market (Kubánské náměstí)" }
+  location: { lat: 50.07131, lon: 14.47898, osm: "way/517420753" }
+  district: "Praha 10"
+  summary:
+    en: "Vršovice market on Tuesdays and Thursdays 8-16 and Saturdays 8-14, February to December."
+    cs: "Vršovické trhy v úterý a ve čtvrtek 8-16 a v sobotu 8-14, od února do prosince."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/farmarsky-trh-kuban/", title: "Prague City Tourism: Kubáň farmers' market", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/517420753", title: "OpenStreetMap: the square", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: prazacka-sports-centre
+  type: sports
+  subtype: sports-and-recreation-centre
+  name: { cs: "Sportovní a rekreační areál Pražačka", en: "Pražačka sports and recreation centre" }
+  location: { lat: 50.09355, lon: 14.47681, osm: "way/317914401" }
+  district: "Praha 3"
+  summary:
+    en: "District-run sports grounds in eastern Žižkov with swimming, sauna, gym and summer bathing."
+    cs: "Sportovní areál městské části na východním Žižkově s plaváním, saunou, posilovnou a letním koupáním."
+  address: "Za Žižkovskou vozovnou 2716/19, 130 00 Praha 3"
+  sources:
+    - { url: "https://www.prague.eu/en/object/places/941/prazacka-sports-and-recreation-centre", title: "Prague City Tourism: Pražačka (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/317914401", title: "OpenStreetMap sports centre", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: olsanka-swimming-pool
+  type: pool
+  subtype: indoor-pool
+  name: { cs: "Sportovní centrum Olšanka", en: "Olšanka sports centre" }
+  location: { lat: 50.08272, lon: 14.45748, osm: "node/296697426" }
+  district: "Praha 3"
+  summary:
+    en: "Sports centre of the Olšanka hotel in Žižkov with a public 25 m indoor pool and saunas."
+    cs: "Sportovní centrum hotelu Olšanka na Žižkově s veřejným 25m krytým bazénem a saunami."
+  address: "Táboritská 1000/23, 130 00 Praha 3"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/sportovni-centrum-olsanka/", title: "Prague City Tourism: Olšanka (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296697426", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: infinit-step-pool
+  type: pool
+  subtype: indoor-pool
+  name: { cs: "INFINIT Step (plavecký bazén a wellness)", en: "INFINIT Step pool and wellness" }
+  location: { lat: 50.10149, lon: 14.48338, osm: "node/2757557472" }
+  district: "Praha 9"
+  summary:
+    en: "Indoor water world with a 25 m pool, saunas and sports facilities near Libeň."
+    cs: "Krytý vodní svět s 25m bazénem, saunami a sportovním zázemím na pomezí Libně."
+  address: "Malletova 2350/6, 190 00 Praha 9"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/infinit-step-praha/", title: "Prague City Tourism: Infinit Step (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2757557472", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Sources disagree on the quarter (Libeň, Vysočany; OSM says Hrdlořezy): check the cadastre."
+  estimate: false
+  image: null
+
+- id: sokol-kralovske-vinohrady
+  type: sports
+  subtype: sokol-hall
+  name: { cs: "Sokolovna Královské Vinohrady (Riegrovy sady)", en: "Královské Vinohrady Sokol hall" }
+  location: { lat: 50.07885, lon: 14.44230, osm: "node/296610551" }
+  district: "Praha 2"
+  summary:
+    en: "Sokol gymnastics hall at the edge of Riegrovy sady with a five-lane indoor pool and community sport."
+    cs: "Sokolská tělocvična na okraji Riegrových sadů s krytým bazénem o pěti drahách a sportem pro veřejnost."
+  address: "Polská 2400/1a, 120 00 Praha 2"
+  sources:
+    - { url: "https://pragitecture.eu/polska-24001-sokol-building-vinohrady/", title: "Pragitecture: Sokol building, Polská 2400/1 (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296610551", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: viktoria-zizkov-stadium
+  type: sports
+  subtype: football-stadium
+  name: { cs: "Stadion FK Viktoria Žižkov", en: "FK Viktoria Žižkov stadium" }
+  location: { lat: 50.08397, lon: 14.44447, osm: "way/30916102", wikidata: "Q1535592" }
+  district: "Praha 3"
+  summary:
+    en: "Small football ground on Seifertova, home of Viktoria Žižkov, in use since 1952."
+    cs: "Malý fotbalový stadion v Seifertově ulici, domov Viktorie Žižkov, v provozu od roku 1952."
+  address: "Seifertova 2871/10, 130 00 Praha 3"
+  built: 1952
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/stadion-fk-viktoria-zizkov/", title: "Prague City Tourism: FK Viktoria Žižkov stadium (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/30916102", title: "OpenStreetMap stadium", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Published capacities range from about 2,800 to 5,600, so none is recorded."
+  estimate: false
+  image: null
+
+- id: zizkov-old-jewish-cemetery
+  type: cemetery
+  subtype: jewish-cemetery
+  name: { cs: "Starý židovský hřbitov na Žižkově", en: "Old Jewish Cemetery in Žižkov" }
+  location: { lat: 50.08159, lon: 14.45103, osm: "relation/1515628" }
+  district: "Praha 3"
+  summary:
+    en: "Founded in 1680 as a plague burial ground and used until 1890; what remains lies at the foot of the television tower."
+    cs: "Založen roku 1680 jako morové pohřebiště, pohřbívalo se do roku 1890; dochovaná část leží pod televizní věží."
+  address: "Fibichova, 130 00 Praha 3"
+  built: 1680
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/stary-zidovsky-hrbitov-na-zizkove/", title: "Prague City Tourism: Old Jewish Cemetery in Žižkov (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/1515628", title: "OpenStreetMap cemetery", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: liben-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Libeňský hřbitov", en: "Libeň Cemetery" }
+  location: { lat: 50.11350, lon: 14.46431, osm: "relation/14489171", wikidata: "Q22338397" }
+  district: "Praha 8"
+  summary:
+    en: "Municipal cemetery of Libeň, run by the city's cemetery administration."
+    cs: "Obecní libeňský hřbitov ve správě pražské správy hřbitovů."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/cenove_kategorie_hrbitovu_ve_sprave_sph_2705619", title: "Praha: price categories of municipal cemeteries (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/14489171", title: "OpenStreetMap cemetery", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null

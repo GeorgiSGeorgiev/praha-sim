@@ -1,0 +1,168 @@
+# Office centres in Karlín, Libeň, Žižkov and Vinohrady (batch R1A), researched 2026-12-28.
+# Positions are OSM objects found through Nominatim. Tenant names only where a source names them; they change often.
+
+- id: butterfly-karlin
+  name: { cs: "Butterfly Karlín", en: "Butterfly Karlín" }
+  location: { lat: 50.09211, lon: 14.45828, osm: "relation/7386503", wikidata: "Q56605549" }
+  district: "Praha 8"
+  summary:
+    en: "Low office complex of AFI near Křižíkova, finished in 2018, with banking, media and technology tenants."
+    cs: "Nízký kancelářský komplex AFI poblíž Křižíkovy, dokončený v roce 2018, s nájemci z bankovnictví, médií a technologií."
+  address: "Pernerova, 186 00 Praha 8"
+  built: 2018
+  tenants: ["mBank", "Slevomat.cz", "Edenred", "IQVIA", "Maersk Czech Republic", "ALEF", "Wolf Theiss"]
+  sources:
+    - { url: "https://www.property-forum.eu/news/afi-welcomes-new-tenants-in-karlin-prague/18734", title: "Property Forum: AFI welcomes new tenants in Karlín (2024, read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/7386503", title: "OpenStreetMap relation", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Tenant list is from 2024 trade press and may be out of date. House number not sourced."
+  estimate: false
+  image: null
+
+- id: futurama-business-park
+  name: { cs: "Futurama Business Park", en: "Futurama Business Park" }
+  location: { lat: 50.09597, lon: 14.46378, osm: "relation/12563192" }
+  district: "Praha 8"
+  summary:
+    en: "Office park of five buildings on Sokolovská near Invalidovna, about 41,000 m2 of office space."
+    cs: "Kancelářský park o pěti budovách na Sokolovské u Invalidovny s přibližně 41 000 m2 kanceláří."
+  address: "Sokolovská, 186 00 Praha 8"
+  tenants: ["Deutsche Börse"]
+  sources:
+    - { url: "https://www.e15.cz/byznys/reality-a-stavebnictvi/miliardar-plachy-kupuje-kancelarsky-komplex-futurama-v-karline-1248399", title: "E15: sale of the Futurama complex (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/12563192", title: "OpenStreetMap relation", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Size and tenant come from undated press and leasing summaries; no official tenant directory found."
+  estimate: false
+  image: null
+
+- id: amazon-court-karlin
+  name: { cs: "Amazon Court", en: "Amazon Court" }
+  location: { lat: 50.09433, lon: 14.44636, osm: "way/173794031", wikidata: "Q10788563" }
+  district: "Praha 8"
+  summary:
+    en: "Glazed office building of the River City group on the Karlín riverside, completed in 2009, about 23,000 m2 of usable space."
+    cs: "Prosklená kancelářská budova souboru River City na karlínském nábřeží, dokončená 2009, asi 23 000 m2 užitné plochy."
+  address: "Zábranská, 186 00 Praha 8"
+  built: 2009
+  tenants: []
+  sources:
+    - { url: "https://caimmo.com/en/portfolio/project/amazon-court-1", title: "CA Immo: Amazon Court (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/173794031", title: "OpenStreetMap way (start_date 2009)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Ownership of the River City buildings has changed since; current tenants not found."
+  estimate: false
+  image: null
+
+- id: keystone-karlin
+  name: { cs: "Keystone", en: "Keystone" }
+  location: { lat: 50.09514, lon: 14.45409, osm: "way/270763450" }
+  district: "Praha 8"
+  summary:
+    en: "Office building from 2012 at the corner of Pobřežní and Šaldova, with shops and showrooms on the ground floor."
+    cs: "Kancelářská budova z roku 2012 na rohu Pobřežní a Šaldovy, v přízemí s obchody a showroomy."
+  address: "Pobřežní, 186 00 Praha 8"
+  built: 2012
+  tenants: []
+  sources:
+    - { url: "https://world-architects.com/en/projects/view/keystone-office-building", title: "World-Architects: Keystone Office Building (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/270763450", title: "OpenStreetMap way", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: rustonka-karlin
+  name: { cs: "Rustonka", en: "Rustonka" }
+  location: { lat: 50.09855, lon: 14.46612, osm: "way/478033952" }
+  district: "Praha 8"
+  summary:
+    en: "Office complex of three blocks between Sokolovská and Rohanské nábřeží, finished by 2019, about 40,500 m2 in total."
+    cs: "Kancelářský komplex tří bloků mezi Sokolovskou a Rohanským nábřežím, dokončený do roku 2019, celkem asi 40 500 m2."
+  address: "Sokolovská 690/115, 186 00 Praha 8"
+  built: [2017, 2019]
+  tenants: ["Amazon"]
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/rustonka", title: "Archiweb: Rustonka (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.seznamzpravy.cz/clanek/ekonomika-byznys-reality-j-t-prodava-kancelare-v-karline-centrum-obsadi-skupina-zbrojare-strnada-205877", title: "Seznam Zprávy: Karlín office sales, names Amazon in Rustonka (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/478033952", title: "OpenStreetMap way (building R1)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Point is block R1. Tenant from press, not an owner's list."
+  estimate: false
+  image: null
+
+- id: palmovka-open-park
+  name: { cs: "Palmovka Open Park (myhive Palmovka)", en: "Palmovka Open Park (myhive Palmovka)" }
+  location: { lat: 50.10418, lon: 14.47002, osm: "way/504545380" }
+  district: "Praha 8"
+  summary:
+    en: "Office complex built by Metrostav Development on a former industrial site at Palmovka in Libeň, sold in 2019 and now run as myhive Palmovka."
+    cs: "Kancelářský komplex Metrostav Developmentu na bývalém průmyslovém pozemku na libeňské Palmovce, v roce 2019 prodaný a dnes provozovaný jako myhive Palmovka."
+  address: "Voctářova 18, 180 00 Praha 8"
+  tenants: ["Warhorse Studios"]
+  sources:
+    - { url: "https://cpi-europe.com/en/office/myhive-palmovka", title: "CPI Europe: myhive Palmovka", accessed: 2026-12-28 }
+    - { url: "https://press.warhorsestudios.cz/warhorse-studios", title: "Warhorse Studios press page (office address, read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/504545380", title: "OpenStreetMap way (Palmovka Open Park 4)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: luxembourg-plaza
+  name: { cs: "Luxembourg Plaza", en: "Luxembourg Plaza" }
+  location: { lat: 50.07909, lon: 14.45978, osm: "node/2821281293" }
+  district: "Praha 3"
+  summary:
+    en: "A-class office building near Flora with about 23,000 m2 of lettable space and 350 parking places."
+    cs: "Kancelářská budova třídy A u Flory s asi 23 000 m2 pronajímatelné plochy a 350 parkovacími místy."
+  address: "Přemyslovská 2845/43, 130 00 Praha 3"
+  tenants: ["ExxonMobil"]
+  sources:
+    - { url: "https://cpipg.com/en/portfolio/luxembourg-plaza", title: "CPI Property Group: Luxembourg Plaza", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2821281293", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "The owner's page names ExxonMobil as an example of a tenant and does not date it."
+  estimate: false
+  image: null
+
+- id: atrium-flora-offices
+  name: { cs: "Atrium Flora (kanceláře)", en: "Atrium Flora offices" }
+  location: { lat: 50.07878, lon: 14.46119, osm: "way/491160912", wikidata: "Q12043577" }
+  district: "Praha 3"
+  summary:
+    en: "Six floors of offices, about 17,600 m2, above the Flora shopping centre on Vinohradská, open since 2003."
+    cs: "Šest kancelářských podlaží, asi 17 600 m2, nad obchodním centrem Flora na Vinohradské, v provozu od roku 2003."
+  address: "Vinohradská 151, 130 00 Praha 3"
+  built: 2003
+  tenants: []
+  sources:
+    - { url: "https://www.cushmanwakefield.com/cs-cz/czech-republic/news/2023/01/sc-atrium-flora", title: "Cushman & Wakefield: management of OC Atrium Flora (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/491160912", title: "OpenStreetMap way (start_date 2003)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Office area from a search summary; no office tenant list found."
+  estimate: false
+  image: null
+
+- id: meteor-centre-office-park
+  name: { cs: "Meteor Centre Office Park", en: "Meteor Centre Office Park" }
+  location: { lat: 50.09371, lon: 14.45181, osm: "node/3408179647" }
+  district: "Praha 8"
+  summary:
+    en: "Three office buildings at Křižíkova metro, one of them a renovated 19th-century house, about 19,000 m2."
+    cs: "Tři kancelářské budovy u metra Křižíkova, jedna z nich zrekonstruovaný dům z 19. století, asi 19 000 m2."
+  address: "Thámova 681/32, 186 00 Praha 8"
+  tenants: []
+  sources:
+    - { url: "https://cpipg.com/en/portfolio/meteor-centre-office-park", title: "CPI Property Group: Meteor Centre Office Park", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/3408179647", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null

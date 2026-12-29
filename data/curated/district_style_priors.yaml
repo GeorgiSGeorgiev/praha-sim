@@ -86,19 +86,19 @@
   ku: "727164"
   name: { cs: "Vinohrady", en: "Vinohrady" }
   district: "Praha 2, Praha 3, Praha 10"
-  era_shares: { E05: 0.60, E06: 0.12, E07: 0.01, E08: 0.12, E09: 0.02, E10: 0.03, E11: 0.03, E13: 0.01, E14: 0.06 }
+  era_shares: { E05: 0.50, E06: 0.12, E07: 0.01, E08: 0.22, E09: 0.02, E10: 0.02, E11: 0.01, E12: 0.01, E13: 0.01, E14: 0.08 }
   wealth: rich
   heritage_reserve: false
   notes:
-    en: "A 19th-century residential suburb built as dense tenements (mostly 1870-1914), with interwar infills and villas near Havlíčkovy sady. It is a heritage zone, not part of the main reserve."
-    cs: "Obytné předměstí z 19. století se zástavbou činžáků (hlavně 1870-1914), s meziválečnými vložkami a vilami u Havlíčkových sadů. Je to památková zóna, ne část hlavní rezervace."
+    en: "Grand tenements from the 1870s to 1914 in the west and middle; further east interwar apartment blocks, garden-suburb villa colonies of the 1920s and newer infill. Part of an urban heritage zone."
+    cs: "Na západě a uprostřed výstavné činžáky z let 1870-1914, dál na východ meziválečné bytové domy, vilové kolonie zahradního předměstí z 20. let a novější dostavby. Část městské památkové zóny."
   sources:
-    - { url: "https://www.kudyznudy.cz/aktivity/mestska-pamatkova-rezervace-praha", title: "Kudy z nudy: Městská památková rezervace Praha", accessed: 2026-11-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Vinohrady_(Praha)", title: "Wikipedie: Vinohrady (dates of building phases and villa colonies)", accessed: 2026-12-28 }
     - { url: "https://eba.praha.eu/documents/d/pamatky/kapitola2_zpravy_praha_2_doc_pdf_1014039", title: "Praha.eu heritage report, Praha 2", accessed: 2026-11-29 }
-  verified: 2026-11-29
+  verified: 2026-12-28
   confidence: low
   estimate: true
-  note: "Heritage-zone coverage of the whole KÚ not checked; the main reserve reaches only parts of Vinohrady per Kudy z nudy, so heritage_reserve is false."
+  note: "Shares for the whole cadastre are a judgement, not a count; heritage_reserve is false (it is a zone, not the reserve)."
 - id: ku-727300
   ku: "727300"
   name: { cs: "Vyšehrad", en: "Vyšehrad" }
@@ -120,19 +120,20 @@
   ku: "727415"
   name: { cs: "Žižkov", en: "Žižkov" }
   district: "Praha 3"
-  era_shares: { E04: 0.03, E05: 0.55, E06: 0.06, E08: 0.10, E09: 0.05, E10: 0.05, E11: 0.03, E12: 0.02, E13: 0.02, E14: 0.07, E15: 0.02 }
+  era_shares: { E04: 0.02, E05: 0.42, E06: 0.05, E08: 0.16, E09: 0.03, E10: 0.03, E11: 0.08, E12: 0.08, E13: 0.02, E14: 0.09, E15: 0.02 }
   wealth: plain
   heritage_reserve: false
   notes:
-    en: "A working-class suburb that grew fast from the 1870s as plain tenements. Later slum clearance and war damage left interwar and post-war infills; the 1980s TV tower area and new offices came last."
-    cs: "Dělnické předměstí, které od 70. let 19. století rychle rostlo ze strohých činžáků. Pozdější asanace a válečné škody nechaly místo meziválečným a poválečným stavbám, nakonec přišla televizní věž a nové kanceláře."
+    en: "Dense plain tenements from the 1860s in the west; east of Ohrada interwar blocks and a workers' garden colony, the Jarov estate (1959-63), 1980s panel blocks replacing cleared streets, and new Vackov housing."
+    cs: "Na západě husté strohé činžáky od 60. let 19. století, za Ohradou meziválečné bloky a dělnická zahradní kolonie, sídliště Jarov (1959-63), panelové domy z 80. let po asanaci a nová zástavba Vackova."
   sources:
-    - { url: "https://bezpecnostniprupravadeti.praha.eu/documents/d/pamatky/kapitola3_zpravy_praha_3_doc_pdf_1014041", title: "Praha.eu heritage report, Praha 3", accessed: 2026-11-29 }
+    - { url: "https://cs.wikipedia.org/wiki/%C5%BDi%C5%BEkov", title: "Wikipedie: Žižkov (tenements, Ohrada, Vackov, clearance)", accessed: 2026-12-28 }
+    - { url: "https://ct24.ceskatelevize.cz/regiony/2180425-zizkov-neni-harlem-asanace-mela-pred-40-lety-zmenit-sveraznou-ctvrt-v-sidliste", title: "ČT24: the Žižkov clearance plan and 1980s panel blocks", accessed: 2026-12-28 }
     - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
-  verified: 2026-11-29
+  verified: 2026-12-28
   confidence: low
   estimate: true
-  note: "Judged from general development history; the heritage-zone borders were not read."
+  note: "Shares are a judgement, not a count; the Jarov estate years come from a search excerpt of a regeneration table."
 - id: ku-728161
   ku: "728161"
   name: { cs: "Nusle", en: "Nusle" }
@@ -205,15 +206,50 @@
   ku: "730955"
   name: { cs: "Karlín", en: "Karlín" }
   district: "Praha 8"
-  era_shares: { E04: 0.05, E05: 0.50, E06: 0.04, E08: 0.08, E10: 0.03, E13: 0.02, E14: 0.20, E15: 0.08 }
+  era_shares: { E04: 0.05, E05: 0.46, E06: 0.04, E08: 0.08, E10: 0.03, E11: 0.05, E13: 0.02, E14: 0.20, E15: 0.07 }
   wealth: mixed
   heritage_reserve: false
   notes:
-    en: "A 19th-century factory and tenement town with a planned grid. The 2002 flood and later regeneration brought many offices and housing blocks beside the surviving historicist streets and old factory halls."
-    cs: "Továrnické město z 19. století s plánovanou uliční sítí. Povodeň 2002 a pozdější obnova přinesly mnoho kanceláří a bytových domů vedle zachovaných historizujících ulic a starých továrních hal."
+    en: "A 19th-century factory and tenement town on a planned grid, the experimental Invalidovna estate (1960s) at its east end, and many offices and housing blocks built after the 2002 flood."
+    cs: "Továrnické město z 19. století s pravidelnou sítí ulic, na východě experimentální sídliště Invalidovna (60. léta) a mnoho kanceláří a bytových domů postavených po povodni 2002."
   sources:
     - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://prazsky.denik.cz/zpravy-region/praha-8-invalidovna-sidliste-experiment-zelen/", title: "Pražský deník: the Invalidovna estate", accessed: 2026-12-28 }
+  verified: 2026-12-28
   confidence: low
   estimate: true
-  note: "Post-1990 share is a judgement; a census-period count would replace it."
+  note: "Shares are a judgement; a census-period count would replace them."
+- id: ku-732257
+  ku: "732257"
+  name: { cs: "Vršovice", en: "Vršovice" }
+  district: "Praha 10"
+  era_shares: { E04: 0.01, E05: 0.33, E06: 0.09, E08: 0.28, E09: 0.02, E10: 0.10, E11: 0.05, E12: 0.04, E13: 0.02, E14: 0.05, E15: 0.01 }
+  wealth: mixed
+  heritage_reserve: false
+  notes:
+    en: "Tenements from around 1900-1914 near the station and Vršovické náměstí, large interwar apartment blocks, early 1950s socialist-realist streets towards Eden and Kubánské náměstí, and the Vlasta estate (from 1972)."
+    cs: "Činžáky z let kolem 1900-1914 u nádraží a Vršovického náměstí, velké meziválečné bytové bloky, ulice ze začátku 50. let směrem k Edenu a Kubánskému náměstí a sídliště Vlasta (od 1972)."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vr%C5%A1ovice", title: "Wikipedie: Vršovice (post-war growth, Vlasta estate)", accessed: 2026-12-28 }
+    - { url: "https://www.wikidata.org/wiki/Q115281043", title: "Wikidata: dated blocks in eastern Vršovice (example, Gruzínská 2-8, 1953)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement from development history and dated examples, not a count; part of the cadastre lies in an urban heritage zone."
+- id: ku-730891
+  ku: "730891"
+  name: { cs: "Libeň", en: "Libeň" }
+  district: "Praha 8, Praha 9"
+  era_shares: { E03: 0.01, E04: 0.03, E05: 0.17, E06: 0.03, E08: 0.24, E09: 0.14, E10: 0.05, E11: 0.05, E12: 0.07, E13: 0.02, E14: 0.15, E15: 0.04 }
+  wealth: plain
+  heritage_reserve: false
+  notes:
+    en: "A former village and engineering-works suburb: scattered old houses and tenements, interwar villa slopes and garden colonies, post-war and panel blocks, surviving factory buildings and much new housing."
+    cs: "Bývalá ves a strojírenské předměstí: roztroušené staré domy a činžáky, meziválečné vilové svahy a zahradní kolonie, poválečné a panelové domy, zbytky továren a hodně nové bytové výstavby."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Libe%C5%88", title: "Wikipedie: Libeň (industry, villa colonies, clearances, redevelopment)", accessed: 2026-12-28 }
+    - { url: "https://www.wikidata.org/wiki/Q108888210", title: "Wikidata: dated blocks in Libeň (example, S. K. Neumanna 1, 1975)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: true
+  note: "Very mixed cadastre; panel and family-house shares are especially rough, no count was available."

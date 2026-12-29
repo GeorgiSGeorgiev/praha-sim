@@ -1,0 +1,754 @@
+# Notable buildings R1A: east cadastres (Karlín, Žižkov, Vinohrady, Vršovice, Libeň). Verified 2026-12-28.
+# Positions: OpenStreetMap outlines (Overpass, 2026-12-28). Era and style_variant are our classification.
+# Where no facade description was found, facade_notes says so: the era rules then apply.
+# Not repeated here (already in notable_buildings.yaml): Invalidovna, Karlín theatre, Sts Cyril and Methodius.
+
+- id: zizkov-freight-station
+  name: { cs: "Nákladové nádraží Žižkov", en: "Žižkov Freight Station" }
+  location: { lat: 50.08505, lon: 14.47653, osm: "way/317074090" }
+  district: "Praha 3"
+  summary: { en: "Functionalist goods station of the 1930s with long warehouse wings and a six-storey office block.", cs: "Funkcionalistické nákladové nádraží z 30. let s dlouhými skladišti a šestipodlažní správní budovou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/N%C3%A1kladov%C3%A9_n%C3%A1dra%C5%BE%C3%AD_%C5%BDi%C5%BEkov", title: "cs.wikipedia: Nákladové nádraží Žižkov (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: T07
+  built: [1931, 1936]
+  architect: "Karel Caivas, Vladimír Weiss"
+  facade_notes: { en: "Reinforced-concrete frame with glazed fronts and a brick-tile face; covered loading ramps along the ground floor.", cs: "Železobetonový skelet s prosklenými fasádami a čelem obloženým kabřincem; kryté rampy v přízemí." }
+  override: { era: E08, wall_material: ceramic_tile, window: ribbon, ornament: 0 }
+
+- id: prague-city-museum
+  name: { cs: "Muzeum hlavního města Prahy", en: "Prague City Museum" }
+  location: { lat: 50.08997, lon: 14.43850, osm: "way/28552866", wikidata: "Q12039018" }
+  district: "Praha 8"
+  summary: { en: "Neo-Renaissance museum with a central projection and two side wings.", cs: "Novorenesanční muzeum se středním rizalitem a dvěma bočními křídly." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Muzeum_hlavn%C3%ADho_m%C4%9Bsta_Prahy", title: "cs.wikipedia: Muzeum hlavního města Prahy (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1896, 1898]
+  architect: "Antonín Balšánek"
+  facade_notes: { en: "Two-storey neo-Renaissance front with a projecting centre and symmetrical wings.", cs: "Dvoupodlažní novorenesanční průčelí s předsazeným středem a souměrnými křídly." }
+  override: { era: E05, window: arched, ornament: 5 }
+
+- id: libensky-zamek
+  name: { cs: "Libeňský zámek", en: "Libeň Chateau" }
+  location: { lat: 50.10760, lon: 14.47120, osm: "relation/966307", wikidata: "Q3809307" }
+  district: "Praha 8"
+  summary: { en: "Rococo château with chapel and clock turret, now the Prague 8 town hall.", cs: "Rokokový zámek s kaplí a hodinovou věžičkou, dnes radnice Prahy 8." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/libensky-castle", title: "Prague of a hundred towers: Libeň castle", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: palace
+  typology: null
+  built: [1769, 1770]
+  architect: "Jan Josef Prachner"
+  facade_notes: { en: "Mansard roof with a turret; a round clock in a Baroque frame above the coat of arms on the front.", cs: "Mansardová střecha s věžičkou; kulaté hodiny v barokním rámu nad znakem v průčelí." }
+  override: { era: E03, window: rect, ornament: 4 }
+
+- id: liben-gasholder
+  name: { cs: "Libeňský plynojem", en: "Libeň gasholder" }
+  location: { lat: 50.10084, lon: 14.47548, osm: "way/32239936", wikidata: "Q12033337" }
+  district: "Praha 8"
+  summary: { en: "Riveted steel sphere of 1932 on eight legs.", cs: "Nýtovaná ocelová koule z roku 1932 na osmi nohách." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Libe%C5%88sk%C3%BD_plynojem", title: "cs.wikipedia: Libeňský plynojem (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E15
+  style_variant: hall
+  typology: T08
+  built: 1932
+  architect: null
+  facade_notes: { en: "Sphere 20 m across of riveted steel plate on eight legs; no windows. Needs its own model.", cs: "Koule o průměru 20 m z nýtovaných plechů na osmi nohách, bez oken. Vyžaduje vlastní model." }
+
+- id: st-adalbert-liben
+  name: { cs: "Kostel svatého Vojtěcha (Libeň)", en: "Church of St Adalbert (Libeň)" }
+  location: { lat: 50.10886, lon: 14.47111, osm: "way/26088097", wikidata: "Q2411509" }
+  district: "Praha 8"
+  summary: { en: "Wooden and masonry Art Nouveau parish church.", cs: "Dřevěný a zděný secesní farní kostel." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Vojt%C4%9Bcha_(Libe%C5%88)", title: "cs.wikipedia: Kostel sv. Vojtěcha, Libeň (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E06
+  style_variant: floral
+  typology: T01
+  built: [1904, 1905]
+  architect: "Emil Králíček"
+  facade_notes: { en: "Masonry and timber construction; no published description of windows or colours.", cs: "Zděná a dřevěná konstrukce; popis oken ani barev nebyl nalezen." }
+
+- id: o2-arena
+  name: { cs: "O2 arena", en: "O2 arena" }
+  location: { lat: 50.10476, lon: 14.49362, osm: "way/14609797", wikidata: "Q692207" }
+  district: "Praha 9"
+  summary: { en: "Round arena of 2004 with a 135 m steel roof.", cs: "Kruhová hala z roku 2004 s ocelovou střechou o průměru 135 m." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/O2_arena", title: "cs.wikipedia: O2 arena (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: retail
+  typology: null
+  built: 2004
+  architect: "Vladimír Vokatý, Martin Vokatý, Jiří Vít"
+  facade_notes: { en: "Circular drum, 33 m high, under a steel roof 135 m across; facade materials not published.", cs: "Kruhový objem vysoký 33 m pod ocelovou střechou o průměru 135 m; materiál fasády neuveden." }
+
+- id: o2-universum
+  name: { cs: "O2 universum", en: "O2 universum" }
+  location: { lat: 50.10386, lon: 14.49344, osm: "way/33128982", wikidata: "Q69405202" }
+  district: "Praha 9"
+  summary: { en: "Congress hall of 2019 with a glazed entrance front.", cs: "Kongresové centrum z roku 2019 s proskleným vstupem." }
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/o2-universum-opening-next-to-pragues-o2-arena-for-concerts-sports-and-meetings", title: "Expats.cz: O2 universum opening (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "From a search summary only."
+  estimate: true
+  image: null
+  era: E14
+  style_variant: retail
+  typology: null
+  built: 2019
+  architect: "ATIP (Vladimír and Martin Vokatý)"
+  facade_notes: { en: "Glazed front at the entrance with a canopy; four floors.", cs: "Prosklené vstupní průčelí se stříškou; čtyři patra." }
+  override: { era: E14, window: curtain, ornament: 0, ground_floor: lobby, details: [canopy, curtain_wall] }
+
+- id: st-wenceslas-vrsovice
+  name: { cs: "Kostel svatého Václava (Vršovice)", en: "Church of St Wenceslas (Vršovice)" }
+  location: { lat: 50.06923, lon: 14.45927, osm: "way/28282381", wikidata: "Q2937484" }
+  district: "Praha 10"
+  summary: { en: "Gočár's stepped white concrete church with a slender tower.", cs: "Gočárův stupňovitý bílý betonový kostel se štíhlou věží." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-wenceslas-in-vrsovice", title: "Prague of a hundred towers: St Wenceslas, Vršovice", accessed: 2026-12-28 }
+    - { url: "https://pragitecture.eu/?p=161", title: "Prague Vitruvius: St Wenceslas (white tower, stepped roof, glass)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: T01
+  built: [1929, 1930]
+  architect: "Josef Gočár"
+  facade_notes: { en: "White reinforced concrete; roof rising in steps towards the apse with window strips at each step; tall glass-block windows; square-cut tower with a yellow cross.", cs: "Bílý železobeton; střecha stoupající po stupních k apsidě s pásy oken; vysoká okna z luxferů; hranolová věž se žlutým křížem." }
+  override: { era: E08, wall: "#E9E6DC", wall_material: concrete, window: ribbon, ornament: 0 }
+
+- id: hus-house-vinohrady
+  name: { cs: "Husův sbor na Vinohradech", en: "Hus Congregation House (Vinohrady)" }
+  location: { lat: 50.07443, lon: 14.44889, osm: "way/481436656" }
+  district: "Praha 10"
+  summary: { en: "Five-storey block with an open concrete chalice tower.", cs: "Pětipodlažní dům s otevřenou betonovou věží s kalichem." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hus%C5%AFv_sbor_(Vinohrady)", title: "cs.wikipedia: Husův sbor, Vinohrady (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: T01
+  built: [1932, 1933]
+  architect: "Pavel Janák"
+  facade_notes: { en: "Flat-roofed brick block of five storeys; open tower of four posts 34.5 m high with a copper chalice.", cs: "Zděný pětipodlažní dům s plochou střechou; otevřená věž ze čtyř pilířů vysoká 34,5 m s měděným kalichem." }
+  override: { era: E08, window: rect, ornament: 0 }
+
+- id: vinohrady-water-tower
+  name: { cs: "Vinohradská vodárenská věž", en: "Vinohrady Water Tower" }
+  location: { lat: 50.07521, lon: 14.44910, osm: "way/455314025", wikidata: "Q11903374" }
+  district: "Praha 10"
+  summary: { en: "Water tower of 1882 with a viewing terrace.", cs: "Vodárenská věž z roku 1882 s vyhlídkou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vinohradsk%C3%A1_vod%C3%A1rna", title: "cs.wikipedia: Vinohradská vodárna (as recorded in landmark_models.F)", accessed: 2026-12-01 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Facade not described; model exists in landmark_models.F."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: T08
+  built: 1882
+  architect: "Antonín Turek"
+  facade_notes: { en: "Seven-storey square tower with a terrace at 40 m.", cs: "Sedmipodlažní hranolová věž s terasou ve 40 m." }
+
+- id: fortuna-arena-slavia
+  name: { cs: "Fortuna Arena (stadion Eden)", en: "Fortuna Arena (Eden stadium)" }
+  location: { lat: 50.06757, lon: 14.47151, osm: "way/4882812", wikidata: "Q64858" }
+  district: "Praha 10"
+  summary: { en: "Covered football stadium of 2008.", cs: "Krytý fotbalový stadion z roku 2008." }
+  sources:
+    - { url: "https://tn.nova.cz/sport/clanek/89703-novy-eden-luxus-pro-21-tisic-slavistu", title: "TN.cz 2008: roof and facade", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: retail
+  typology: null
+  built: [2006, 2008]
+  architect: "Martin Kotík, Daniel Dvořák, Leoš Zeman"
+  facade_notes: { en: "Column-free roof over all stands; facade planned in 2008 as brown-red wood imitation; hotel in the north wing.", cs: "Střecha bez sloupů nad všemi tribunami; fasáda plánovaná roku 2008 v hnědočervené imitaci dřeva; hotel v severním křídle." }
+  override: { era: E14, wall: "#8A4A38", ornament: 0 }
+
+- id: rangherka
+  name: { cs: "Rangherka", en: "Rangherka (Vršovice Chateau)" }
+  location: { lat: 50.06991, lon: 14.45241, osm: "way/32609520", wikidata: "Q3935927" }
+  district: "Praha 10"
+  summary: { en: "Neo-Renaissance little château with a hexagonal turret.", cs: "Novorenesanční zámeček s šestibokou věžičkou." }
+  sources:
+    - { url: "http://prague.eu/cs/objevujte/heroldovy-sady-a-rangherka-vrsovicky-zamecek/", title: "Prague.eu: Rangherka", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1899, 1900]
+  architect: null
+  facade_notes: { en: "Castle-like neo-Renaissance front with a decorated hexagonal turret and gazebo at its centre.", cs: "Zámecké novorenesanční průčelí se zdobenou šestibokou věží a altánem uprostřed." }
+  override: { era: E05, ornament: 5, corner: none }
+
+- id: st-procopius-zizkov
+  name: { cs: "Kostel svatého Prokopa (Žižkov)", en: "Church of St Procopius (Žižkov)" }
+  location: { lat: 50.08410, lon: 14.45058, osm: "way/27895500", wikidata: "Q1296673" }
+  district: "Praha 3"
+  summary: { en: "Neo-Gothic hall church with a west tower.", cs: "Novogotický síňový kostel se západní věží." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Prokopa_(%C5%BDi%C5%BEkov)", title: "cs.wikipedia: Kostel sv. Prokopa (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: church-neogothic
+  typology: T01
+  built: [1898, 1903]
+  architect: "Josef Mocker, František Mikš"
+  facade_notes: { en: "Brick, stone and stucco; pointed windows and a slender tower with a pyramid roof.", cs: "Cihly, kámen a štuk; lomená okna a štíhlá věž s jehlancovou střechou." }
+  override: { era: E05, window: lancet, ornament: 4 }
+
+- id: house-of-trade-unions
+  name: { cs: "Dům odborových svazů (Dům Radost)", en: "House of Trade Unions (Dům Radost)" }
+  location: { lat: 50.08454, lon: 14.44221, osm: "way/1213287276", wikidata: "Q11863357" }
+  district: "Praha 3"
+  summary: { en: "Cross-plan functionalist high-rise clad in pale tiles.", cs: "Funkcionalistický výškový dům s křížovým půdorysem a světlým obkladem." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/D%C5%AFm_odborov%C3%BDch_svaz%C5%AF", title: "cs.wikipedia: Dům odborových svazů (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "OSM outline may cover only part of the house."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: null
+  built: [1932, 1934]
+  architect: "Josef Havlíček, Karel Honzík"
+  facade_notes: { en: "Pale RAKO ceramic tiles 20 x 40 cm, cross-shaped plan, 52 m high.", cs: "Světlé keramické dlaždice RAKO 20 x 40 cm, křížový půdorys, výška 52 m." }
+  override: { era: E08, wall: "#E5E0D2", wall_material: ceramic_tile, window: ribbon, ornament: 0 }
+
+- id: olsany-dormition-church
+  name: { cs: "Chrám Zesnutí přesvaté Bohorodice", en: "Orthodox Church of the Dormition" }
+  location: { lat: 50.08152, lon: 14.47557, osm: "way/27930022", wikidata: "Q4501082" }
+  district: "Praha 3"
+  summary: { en: "Russian Orthodox cemetery church with onion domes.", cs: "Ruský pravoslavný hřbitovní chrám s cibulovými kopulemi." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/the-domes-of-the-ortodox-church-at-olsanske-cemetery", title: "Prague of a hundred towers: Orthodox church at Olšany", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: church-revival
+  typology: T01
+  built: [1924, 1925]
+  architect: "Vladimir Brandt"
+  facade_notes: { en: "Round tower with a large onion dome, slim turret on the gable, two bell chapels on front piers.", cs: "Kulatá věž s velkou cibulí, štíhlá věžička na štítu, dvě zvonové kapličky na pilířích v průčelí." }
+  override: { era: E08, window: arched }
+
+- id: st-roch-olsany
+  name: { cs: "Kostel svatého Rocha", en: "Church of St Roch" }
+  location: { lat: 50.08239, lon: 14.46002, osm: "way/27855190", wikidata: "Q3566053" }
+  district: "Praha 3"
+  summary: { en: "Oval domed Baroque church.", cs: "Oválný barokní kostel s kopulí." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Rocha_(%C5%BDi%C5%BEkov)", title: "cs.wikipedia: Kostel sv. Rocha (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: church-oval
+  typology: T01
+  built: [1680, 1682]
+  architect: "Jean-Baptiste Mathey (attributed)"
+  facade_notes: { en: "Elliptical body under a dome with a small lantern.", cs: "Eliptická stavba pod kopulí s malou lucernou." }
+  override: { era: E03, window: arched }
+
+- id: new-jewish-cemetery-hall
+  name: { cs: "Obřadní síň Nového židovského hřbitova", en: "Ceremonial hall of the New Jewish Cemetery" }
+  location: { lat: 50.07935, lon: 14.47326, osm: "way/27929923" }
+  district: "Praha 3"
+  summary: { en: "Neo-Renaissance ceremonial hall at the cemetery entrance.", cs: "Novorenesanční obřadní síň u vchodu na hřbitov." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Nov%C3%BD_%C5%BEidovsk%C3%BD_h%C5%99bitov_na_Ol%C5%A1anech", title: "cs.wikipedia: Nový židovský hřbitov (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: T01
+  built: [1891, 1893]
+  architect: "Bedřich Münzberger"
+  facade_notes: { en: "Neo-Renaissance hall on the highest point of the cemetery, by the main gate.", cs: "Novorenesanční síň na nejvyšším místě hřbitova u hlavní brány." }
+  override: { era: E05, window: arched }
+
+- id: olsany-new-ceremonial-hall
+  name: { cs: "Nová obřadní síň Olšanských hřbitovů", en: "New ceremonial hall of Olšany cemetery" }
+  location: { lat: 50.07895, lon: 14.47212, osm: "way/27931705", wikidata: "Q27914649" }
+  district: "Praha 3"
+  summary: { en: "Neo-Renaissance hall that served as Prague's first crematorium from 1921 to 1932.", cs: "Novorenesanční síň, v letech 1921-1932 první pražské krematorium." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Krematorium_Ol%C5%A1any", title: "cs.wikipedia: Krematorium Olšany (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.wikidata.org/wiki/Q27914649", title: "Wikidata Q27914649", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Original building year and architect not given by the sources (F. X. Nevole made the 1921 conversion)."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: T01
+  built: null
+  architect: null
+  facade_notes: { en: "Neo-Renaissance ceremonial hall; materials and colours not published.", cs: "Novorenesanční obřadní síň; materiály ani barvy neuvedeny." }
+
+- id: army-museum-zizkov
+  name: { cs: "Armádní muzeum Žižkov", en: "Army Museum Žižkov" }
+  location: { lat: 50.08744, lon: 14.44504, osm: "way/10107260", wikidata: "Q15076006" }
+  district: "Praha 3"
+  summary: { en: "Interwar military museum under Vítkov.", cs: "Meziválečné vojenské muzeum pod Vítkovem." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Arm%C3%A1dn%C3%AD_muzeum_%C5%BDi%C5%BEkov", title: "cs.wikipedia: Armádní muzeum Žižkov (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "No facade description found; era rules apply."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: moderate
+  typology: null
+  built: [1927, 1929]
+  architect: "Jan Zázvorka"
+  facade_notes: { en: "No published facade description; restrained interwar museum, rebuilt 2018-2022.", cs: "Popis fasády nebyl nalezen; střídmá meziválečná budova, obnovená 2018-2022." }
+
+- id: new-synagogue-liben
+  name: { cs: "Libeňská synagoga", en: "Libeň Synagogue" }
+  location: { lat: 50.10410, lon: 14.47404, osm: "way/22563859", wikidata: "Q1872009" }
+  district: "Praha 8"
+  summary: { en: "Two-storey neo-Romanesque synagogue.", cs: "Dvoupodlažní novorománská synagoga." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/nova-synagoga-v-libni", title: "Kudy z nudy: Libeň synagogue", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: synagogue
+  typology: T01
+  built: [1846, 1858]
+  architect: null
+  facade_notes: { en: "Rectangular block with a low gable roof and a stuccoed front.", cs: "Obdélný blok s nízkou sedlovou střechou a štukovým průčelím." }
+  override: { era: E05, wall_material: plaster, window: arched }
+
+- id: palac-svet-liben
+  name: { cs: "Palác Svět", en: "Palác Svět" }
+  location: { lat: 50.10641, lon: 14.47211, osm: "way/45899293", wikidata: "Q12043611" }
+  district: "Praha 8"
+  summary: { en: "Constructivist corner palace of 1932-1934 with shops and a cinema.", cs: "Konstruktivistický nárožní palác z let 1932-1934 s obchody a kinem." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pal%C3%A1c_Sv%C4%9Bt", title: "cs.wikipedia: Palác Svět (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Current state of the reconstruction not verified."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: null
+  built: [1932, 1934]
+  architect: "František Havlena"
+  facade_notes: { en: "Reinforced-concrete constructivist building with shops at street level.", cs: "Konstruktivistická železobetonová stavba s obchody v přízemí." }
+  override: { era: E08, window: ribbon, ground_floor: shopfront, ornament: 0 }
+
+- id: grabova-villa
+  name: { cs: "Grabova vila", en: "Grab Villa" }
+  location: { lat: 50.11046, lon: 14.46866, osm: "way/34881781", wikidata: "Q12018408" }
+  district: "Praha 8"
+  summary: { en: "Historicist family villa of the 1890s, enlarged in 1928-1929.", cs: "Historizující rodinná vila z 90. let 19. století, rozšířená 1928-1929." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Grabova_vila", title: "cs.wikipedia: Grabova vila (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1890, 1899]
+  architect: "Josef Blecha"
+  facade_notes: { en: "Tiled roof with mansard walls and dormers, sculpted balustrades, two Ionic columns on the west side.", cs: "Prejzová střecha s mansardami a vikýři, zdobené balustrády, dva iónské sloupy na západní straně." }
+  override: { era: E05, roof_material: tile, ornament: 4 }
+
+- id: theatre-pod-palmovkou
+  name: { cs: "Divadlo pod Palmovkou", en: "Theatre pod Palmovkou" }
+  location: { lat: 50.10551, lon: 14.47314, osm: "way/62176247" }
+  district: "Praha 8"
+  summary: { en: "Theatre in a former inn hall on Zenklova, restored after the floods.", cs: "Divadlo v bývalém hostinském sále na Zenklově, obnovené po povodních." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Divadlo_pod_Palmovkou", title: "cs.wikipedia: Divadlo pod Palmovkou (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Divadlo+pod+Palmovkou,+Praha&format=jsonv2", title: "OSM theatre node (Zenklova 566/34)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Outline chosen by proximity to the theatre node; building year, architect and facade not published."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: { en: "No published facade description; restored and reopened in 2015.", cs: "Popis fasády nebyl nalezen; obnoveno a znovu otevřeno 2015." }
+
+- id: sokol-hall-liben
+  name: { cs: "Libeňská sokolovna", en: "Libeň Sokol Hall" }
+  location: { lat: 50.10847, lon: 14.47168, osm: "way/62170687", wikidata: "Q12033332" }
+  district: "Praha 8"
+  summary: { en: "Art Nouveau gymnasium hall next to St Adalbert.", cs: "Secesní sokolovna vedle kostela sv. Vojtěcha." }
+  sources:
+    - { url: "https://goout.net/cs/libenska-sokolovna/vznchd/", title: "GoOut venue page: Libeňská sokolovna (search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/62170687", title: "OpenStreetMap way 62170687", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Architect attribution from a venue listing and a user-made site only."
+  estimate: true
+  image: null
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: [1909, 1910]
+  architect: "Emil Králíček"
+  facade_notes: { en: "Art Nouveau hall; no published facade description.", cs: "Secesní budova; podrobný popis fasády nebyl nalezen." }
+
+- id: mff-troja-campus
+  name: { cs: "Matematicko-fyzikální fakulta UK, areál Troja", en: "Faculty of Mathematics and Physics, Troja campus" }
+  location: { lat: 50.11489, lon: 14.44928, osm: "relation/2162", wikidata: "Q12036042" }
+  district: "Praha 8"
+  summary: { en: "University buildings in Libeň, in use since the 1970s.", cs: "Univerzitní budovy v Libni využívané od 70. let." }
+  sources:
+    - { url: "https://mff.cuni.cz/to.en/fakulta/budovy/kampus/troja.htm", title: "MFF UK: Troja campus (search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/2162", title: "OpenStreetMap relation 2162", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Building years and architect not confirmed; era is an estimate from the 1970s move."
+  estimate: true
+  image: null
+  era: E13
+  style_variant: metal-clad
+  typology: T02
+  built: null
+  architect: null
+  facade_notes: { en: "No published facade description.", cs: "Popis fasády nebyl nalezen." }
+
+- id: main-point-karlin-building
+  name: { cs: "Main Point Karlín", en: "Main Point Karlín" }
+  location: { lat: 50.09347, lon: 14.44414, osm: "relation/2301243", wikidata: "Q29982353" }
+  district: "Praha 8"
+  summary: { en: "Curved office building with coloured fins, finished in 2011.", cs: "Zaoblená kancelářská budova s barevnými lamelami z roku 2011." }
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/main-point-karlin", title: "Archiweb: Main Point Karlín (DaM architekti; search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://rieder.cc/en/project/main-point-karlin", title: "Rieder: fibre-concrete facade fins (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: office
+  typology: null
+  built: [2009, 2011]
+  architect: "DaM architekti"
+  facade_notes: { en: "Soft rounded form with coloured fibre-concrete sun fins over glass.", cs: "Oblé tvary a barevné sklovláknobetonové slunolamy před zasklením." }
+  override: { era: E14, window: curtain, ornament: 0, corner: rounded, details: [curtain_wall] }
+
+- id: hotel-olympik
+  name: { cs: "Hotel Olympik", en: "Hotel Olympik" }
+  location: { lat: 50.09831, lon: 14.46848, osm: "way/31958821", wikidata: "Q12020405" }
+  district: "Praha 8"
+  summary: { en: "Hotel tower of 21 floors at the Invalidovna estate, opened 1971.", cs: "Jedenadvacetipodlažní hotelová věž na sídlišti Invalidovna z roku 1971." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hotel_Olympik", title: "cs.wikipedia: Hotel Olympik (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E13
+  style_variant: metal-clad
+  typology: null
+  built: [1968, 1971]
+  architect: "Josef Polák, Milan Rejchl, Vojtěch Šalda, Jan Zelený"
+  facade_notes: { en: "Slab tower about 73 m high with 21 floors; new facade with a flame-like pattern from 2015.", cs: "Výšková budova asi 73 m s 21 podlažími; od roku 2015 nová fasáda s plamenným vzorem." }
+  override: { era: E13, ornament: 0 }
+
+- id: arena-sparta-podvinny-mlyn
+  name: { cs: "Arena Sparta Podvinný mlýn", en: "Sparta Podvinný mlýn arena" }
+  location: { lat: 50.10839, lon: 14.48693, osm: "way/14355521", wikidata: "Q10855399" }
+  district: "Praha 9"
+  summary: { en: "Multi-purpose sports hall for about 1,250 people.", cs: "Víceúčelová sportovní hala pro asi 1 250 lidí." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/unyp-arena-sparta-podvinny-mlyn/", title: "Prague.eu: UNYP Arena Sparta Podvinný mlýn (search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/14355521", title: "OpenStreetMap way 14355521 (start_date 2009)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Year from the OSM tag only; no architect or facade description. Cadastre (Libeň or Vysočany) to be checked."
+  estimate: true
+  image: null
+  era: E14
+  style_variant: retail
+  typology: null
+  built: 2009
+  architect: null
+  facade_notes: { en: "No published facade description.", cs: "Popis fasády nebyl nalezen." }
+
+- id: galerie-harfa
+  name: { cs: "Galerie Harfa", en: "Galerie Harfa" }
+  location: { lat: 50.10429, lon: 14.49091, osm: "way/85550533", wikidata: "Q12018033" }
+  district: "Praha 9"
+  summary: { en: "Shopping centre of 2010 with a play park and summer stage on the roof.", cs: "Obchodní centrum z roku 2010 se zábavním parkem a letní scénou na střeše." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Galerie_Harfa", title: "cs.wikipedia: Galerie Harfa (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: retail
+  typology: null
+  built: 2010
+  architect: null
+  facade_notes: { en: "Three shopping floors; roof with a dinosaur park and playground; facade not described.", cs: "Tři obchodní podlaží; na střeše dinopark a hřiště; fasáda nepopsána." }
+
+- id: st-nicholas-vrsovice
+  name: { cs: "Kostel svatého Mikuláše (Vršovice)", en: "Church of St Nicholas (Vršovice)" }
+  location: { lat: 50.06933, lon: 14.45188, osm: "way/33755862", wikidata: "Q12030948" }
+  district: "Praha 10"
+  summary: { en: "Small Baroque church with an onion-domed tower.", cs: "Malý barokní kostel s cibulovou věží." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Mikul%C3%A1%C5%A1e_(Vr%C5%A1ovice)", title: "cs.wikipedia: Kostel sv. Mikuláše (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: church-single-tower
+  typology: T01
+  built: [1668, 1704]
+  architect: null
+  facade_notes: { en: "Masonry single-nave church; tower with four large windows, four clock dials and an octagonal onion dome.", cs: "Zděný jednolodní kostel; věž se čtyřmi velkými okny, čtyřmi ciferníky a osmibokou bání." }
+  override: { era: E03, wall_material: plaster, window: arched }
+
+- id: kotera-villa
+  name: { cs: "Kotěrova vila", en: "Kotěra Villa" }
+  location: { lat: 50.07322, lon: 14.45035, osm: "way/49512382", wikidata: "Q17166581" }
+  district: "Praha 10"
+  summary: { en: "The architect's own brick-and-plaster family house and studio.", cs: "Vlastní rodinný dům a ateliér architekta z cihel a omítky." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kot%C4%9Brova_vila", title: "cs.wikipedia: Kotěrova vila (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: true
+  image: null
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: [1908, 1909]
+  architect: "Jan Kotěra"
+  facade_notes: { en: "Exposed white brick with vertically scratched plaster; basement, ground floor and one upper floor.", cs: "Režné bílé cihly a svisle proškrabávaná omítka; suterén, přízemí a patro." }
+  override: { era: E06, wall: "#D9D2C2", wall_material: brick, window: multipane, ornament: 2 }
+
+- id: saloun-studio
+  name: { cs: "Šalounova vila (ateliér)", en: "Šaloun's studio" }
+  location: { lat: 50.07255, lon: 14.44947, osm: "way/34173177", wikidata: "Q10396692" }
+  district: "Praha 10"
+  summary: { en: "Art Nouveau studio the sculptor built for his Jan Hus monument.", cs: "Secesní ateliér, který si sochař postavil kvůli pomníku Jana Husa." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C5%A0alounova_vila", title: "cs.wikipedia: Šalounova vila (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E06
+  style_variant: floral
+  typology: null
+  built: [1908, 1910]
+  architect: "Ladislav Šaloun; extension 1934 by Josef Černý"
+  facade_notes: { en: "Art Nouveau studio house with symbolist details; extended in 1934.", cs: "Secesní ateliérový dům se symbolistními prvky; rozšířen 1934." }
+
+- id: capek-twin-house
+  name: { cs: "Dvojdům bratří Čapků", en: "Čapek brothers' twin house" }
+  location: { lat: 50.07493, lon: 14.46720, osm: "way/49509399", wikidata: "Q11836550" }
+  district: "Praha 10"
+  summary: { en: "Twin house of Karel and Josef Čapek under a hipped roof.", cs: "Dvojdům Karla a Josefa Čapkových pod valbovou střechou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Dvojd%C5%AFm_brat%C5%99%C3%AD_%C4%8Capk%C5%AF", title: "cs.wikipedia: Dvojdům bratří Čapků (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  note: "The outline is Karel's half (way 49509399); Josef's is way 49509395."
+  estimate: true
+  image: null
+  era: E07
+  style_variant: rondocubist
+  typology: null
+  built: [1923, 1924]
+  architect: "Ladislav Machoň"
+  facade_notes: { en: "Simple solid volume in the national style, hipped roof with narrow dormers.", cs: "Jednoduchý kompaktní objem v národním slohu, valbová střecha s úzkými vikýři." }
+  override: { era: E07, ornament: 2, details: [dormer] }
+
+- id: koh-i-noor-waldes-factory
+  name: { cs: "Továrna Koh-i-noor Waldes", en: "Waldes Koh-i-noor factory" }
+  location: { lat: 50.06786, lon: 14.46105, osm: "way/390778811", wikidata: "Q19602270" }
+  district: "Praha 10"
+  summary: { en: "Haberdashery works of 1907 on, being turned into housing.", cs: "Galanterní továrna od roku 1907, mění se na bydlení." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Koh-i-noor_Waldes", title: "cs.wikipedia: Koh-i-noor Waldes (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Production ended 2022; site cleared from 2023 with the two tallest buildings kept. State on 2026-12-28 not checked."
+  estimate: true
+  image: null
+  era: E15
+  style_variant: multistorey
+  typology: null
+  built: [1906, 1920]
+  architect: "Ladislav Skřivánek (dispatch building)"
+  facade_notes: { en: "Factory blocks up to six storeys; materials not published.", cs: "Tovární budovy až o šesti podlažích; materiály neuvedeny." }
+
+- id: vrsovice-station
+  name: { cs: "Nádraží Praha-Vršovice", en: "Praha-Vršovice station building" }
+  location: { lat: 50.06481, lon: 14.44784, osm: "way/179554574" }
+  district: "Praha 10"
+  summary: { en: "Old station house, restored to its earlier look in 2008.", cs: "Stará výpravní budova, roku 2008 obnovená v dřívější podobě." }
+  sources:
+    - { url: "https://prazsky.denik.cz/zpravy-region/vrso20081010/", title: "Pražský deník 2008: station restored (search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://www.staletapraha.cz/artkey/pha-200901-0005.php", title: "Staletá Praha 25 (2009): the Vršovice station (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Sources give 1872, 1880-1882 and end of 19th century; architect Hartwig Fischel from search excerpts."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: plain
+  typology: T07
+  built: [1880, 1901]
+  architect: "Hartwig Fischel"
+  facade_notes: { en: "Three-storey 19th-century station house; facade details not read.", cs: "Třípodlažní výpravní budova z 19. století; detaily fasády nezjištěny." }
+
+- id: vzlet-culture-house
+  name: { cs: "Vzlet", en: "Vzlet culture house" }
+  location: { lat: 50.07008, lon: 14.45482, osm: "way/32609519", wikidata: "Q12029232" }
+  district: "Praha 10"
+  summary: { en: "Former Sokol cinema of the 1920s, reopened as a culture house.", cs: "Bývalé sokolské kino z 20. let, znovu otevřené jako kulturní dům." }
+  sources:
+    - { url: "https://www.archiweb.cz/en/n/home/v-byvalem-kine-vzlet-bude-opet-kino-navic-i-hudba-a-divadlo", title: "Archiweb: Vzlet cinema revival (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Year (about 1921) and Art Deco label from search excerpts; architect unknown."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: moderate
+  typology: null
+  built: 1921
+  architect: null
+  facade_notes: { en: "Interwar cinema building; no published facade description.", cs: "Meziválečná budova kina; popis fasády nebyl nalezen." }
+
+- id: dolicek-stadium
+  name: { cs: "Ďolíček", en: "Ďolíček stadium" }
+  location: { lat: 50.06715, lon: 14.45399, osm: "way/211776888", wikidata: "Q1749400" }
+  district: "Praha 10"
+  summary: { en: "Small Bohemians football ground opened in 1932.", cs: "Malý stadion Bohemians otevřený roku 1932." }
+  sources:
+    - { url: "https://english.radio.cz/node/8745596", title: "Radio Prague: Ďolíček opened in March 1932 (search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/211776888", title: "OpenStreetMap stadium outline (as in places.P1)", accessed: 2026-12-02 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The outline is the stadium area, not the main stand; the 1970 concrete stand is from a search excerpt. A new south stand is in the works (see places.P1)."
+  estimate: true
+  image: null
+  era: E13
+  style_variant: metal-clad
+  typology: null
+  built: 1932
+  architect: null
+  facade_notes: { en: "Main stand of reinforced concrete from 1970 for about 3,000 people.", cs: "Hlavní železobetonová tribuna z roku 1970 pro asi 3 000 lidí." }
+
+- id: hus-house-vrsovice
+  name: { cs: "Husův sbor ve Vršovicích", en: "Hus Congregation House (Vršovice)" }
+  location: { lat: 50.06885, lon: 14.45391, osm: "way/49730211", wikidata: "Q12021003" }
+  district: "Praha 10"
+  summary: { en: "Modernist church house with a chalice tower.", cs: "Moderní sbor s věží s kalichem." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/husuv-sbor-vrsovice/", title: "Prague.eu: Husův sbor Vršovice", accessed: 2026-12-28 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-jan-hus-congregation-in-vrsovice", title: "Prague of a hundred towers", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: T01
+  built: 1930
+  architect: "Karel Truksa"
+  facade_notes: { en: "Concrete structure with brick panels; square tower like a ship's lantern with chalice and cross.", cs: "Betonová konstrukce s cihelnými výplněmi; čtvercová věž jako lodní lucerna s kalichem a křížem." }
+  override: { era: E08, window: rect, ornament: 0 }
+
+- id: vrsovice-savings-bank
+  name: { cs: "Vršovická záložna", en: "Vršovice Savings Bank" }
+  location: { lat: 50.06960, lon: 14.45105, osm: "way/49723970", wikidata: "Q7943221" }
+  district: "Praha 10"
+  summary: { en: "Art Nouveau bank building on Vršovické náměstí.", cs: "Secesní budova záložny na Vršovickém náměstí." }
+  sources:
+    - { url: "https://pragitecture.eu/?p=140", title: "Prague Vitruvius: Vršovické náměstí 67/8, savings bank", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  image: null
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: [1911, 1912]
+  architect: "Antonín Balšánek"
+  facade_notes: { en: "Tall Art Nouveau front with sculpture; two birds of prey on granite columns at the entrance.", cs: "Vysoké secesní průčelí se sochami; dva dravci na žulových sloupech u vchodu." }
+  override: { era: E06, ornament: 5 }

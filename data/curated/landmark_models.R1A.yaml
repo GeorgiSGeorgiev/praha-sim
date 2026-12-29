@@ -1,0 +1,346 @@
+# Landmark models of ring 1, part A "east": the sights of category 1 in docs/sights-by-district.md.
+# Outlines, wall lines and heights are measured on the IPR 3D model; the compositions (tiers) and all colours are
+# estimates of how each building looks, drawn with our own plain shapes. Schema: docs/landmark-models.md.
+
+- id: hudebni-divadlo-karlin
+  name: { cs: "Hudební divadlo Karlín", en: "Karlín Musical Theatre" }
+  kind: theatre
+  location: { lat: 50.09001, lon: 14.44132 }
+  height_m: { value: 25.5, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "composed fronts"
+      eave_m: { value: 10.3, measured: ipr }
+      bay_m: { value: 3.9, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: arch, w: 1.7, h: 3.4, sill: 0.4, rust: true, cornice: 0.35 }
+        - { from: 5, to: 9.6, kind: rect, w: 1.3, h: 2.5, sill: 0.9, order: pilaster, shaft: 0.3, hood: segment, panes: [2, 3] }
+        - { from: 9.6, to: 10.3, kind: none, cornice: 0.7, balustrade: true }
+  colours: { wall: "#E4D6B4", roof: "#5F6E69", trim: "#F1E9D3", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Order of windows and pilasters is an estimate; the sculpture of the front is left out."
+
+- id: invalidovna
+  name: { cs: "Invalidovna", en: "Invalidovna (Invalids' Home)" }
+  kind: palace
+  location: { lat: 50.09533, lon: 14.4614 }
+  height_m: { value: 25.6, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "Baroque wings"
+      eave_m: { value: 14.1, measured: ipr }
+      bay_m: { value: 4.4, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: segment, w: 1.35, h: 2.5, sill: 1.9, rust: true, cornice: 0.3 }
+        - { from: 6.6, to: 13.4, kind: segment, w: 1.35, h: 2.9, sill: 1.6, order: pilaster, shaft: 0.28, panes: [2, 4] }
+        - { from: 13.4, to: 14.1, kind: none, cornice: 0.7 }
+  colours: { wall: "#DCC38E", roof: "#A2624A", trim: "#EFE3C4", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: segmental
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Window grid and colours are estimates; the building is under restoration since August 2026."
+
+- id: libensky-zamek
+  name: { cs: "Libeňský zámek", en: "Libeň Chateau" }
+  kind: palace
+  location: { lat: 50.1076, lon: 14.4712 }
+  height_m: { value: 23.4, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "Rococo fronts"
+      eave_m: { value: 14, measured: ipr }
+      bay_m: { value: 3.7, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.2, kind: rect, w: 1.15, h: 2.1, sill: 1.5, rust: true, cornice: 0.25 }
+        - { from: 5.2, to: 9.6, kind: rect, w: 1.2, h: 2.3, sill: 1.0, order: pilaster, shaft: 0.25, hood: segment, panes: [2, 3] }
+        - { from: 9.6, to: 13.4, kind: rect, w: 1.2, h: 1.9, sill: 0.9, order: pilaster, shaft: 0.25, panes: [2, 3] }
+        - { from: 13.4, to: 14, kind: none, cornice: 0.6 }
+  colours: { wall: "#E2BDA4", roof: "#8E5442", trim: "#F4ECDD", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Window grid and colours are estimates."
+
+- id: liben-gasholder
+  name: { cs: "Libeňský plynojem", en: "Libeň gasholder" }
+  kind: monument
+  location: { lat: 50.100863, lon: 14.475515 }
+  height_m: { value: 25.1, measured: ipr }
+  parts:
+    - name: "sphere on eight legs"
+      lat: 50.100863
+      lon: 14.475515
+      plan: circle
+      plan_w_m: { value: 20, estimate: true }
+      plan_d_m: { value: 20, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 5.1, estimate: true }
+      roof: orb
+      roof_top_m: { value: 25.1, measured: ipr }
+      snap: false
+      legs: 8
+      colours: { wall: "#7E8789", roof: "#A3ABAC", trim: "#8C9597", estimate: true }
+      openings_style: none
+  colours: { wall: "#7E8789", roof: "#A3ABAC", trim: "#8C9597", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: round
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The published diameter is 20 m (landmarks.R1A.yaml); its top is measured, the shape of the legs is an estimate."
+
+- id: st-adalbert-liben
+  name: { cs: "Kostel sv. Vojtěcha v Libni", en: "St Adalbert's Church, Libeň" }
+  kind: church
+  location: { lat: 50.10886, lon: 14.47111 }
+  height_m: { value: 29.8, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "Art Nouveau walls"
+      eave_m: { value: 7.7, measured: ipr }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 1.2, kind: none, wall: "#A79B84", proud: 0.08 }
+        - { from: 1.2, to: 7.7, kind: arch, w: 1.5, h: 3.6, sill: 1.1, frame: "#6B4A34", panes: [2, 4], cornice: 0.4 }
+  colours: { wall: "#EDE4CC", roof: "#8A4B3A", trim: "#7A553C", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Timber-built parish church; the pattern of its woodwork is not drawn, windows and colours are estimates."
+
+- id: o2-arena
+  name: { cs: "O2 arena", en: "O2 arena" }
+  kind: hall
+  location: { lat: 50.10476, lon: 14.49362 }
+  height_m: { value: 33.7, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "ring of glass and metal"
+      eave_m: { value: 24.8, measured: ipr }
+      bay_m: { value: 6.0, estimate: true }
+      stretch: true
+      min_len_m: { value: 1.5, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: ribbon, w: 5.4, h: 4.4, sill: 0.4, glass: "#46565F", frame: "#8E979B", panes: [3, 2] }
+        - { from: 5.4, to: 10.4, kind: ribbon, w: 5.4, h: 3.8, sill: 0.6, glass: "#506670", frame: "#8E979B", panes: [3, 2] }
+        - { from: 10.4, to: 15.4, kind: ribbon, w: 5.4, h: 3.8, sill: 0.6, glass: "#506670", frame: "#8E979B", panes: [3, 2] }
+        - { from: 15.4, to: 23.6, kind: none, wall: "#B9BFC1", proud: 0.5 }
+        - { from: 23.6, to: 24.8, kind: none, wall: "#8E979B", cornice: 0.8 }
+  colours: { wall: "#B9BFC1", roof: "#C6CBCC", trim: "#8E979B", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Bands of glass and sheet metal are estimates; no names or logos of sponsors are drawn. The congress hall O2 universum is one body with it in the IPR model and shares its fronts."
+
+- id: st-wenceslas-vrsovice
+  name: { cs: "Kostel sv. Václava ve Vršovicích", en: "St Wenceslas Church, Vršovice" }
+  kind: church
+  location: { lat: 50.06923, lon: 14.45927 }
+  height_m: { value: 55, estimate: true }
+  parts:
+    - type: body
+      name: building
+      upper:  # the nave over the aisles
+        from_m: { value: 9.3, measured: ipr }
+        bay_m: { value: 3.6, estimate: true }
+        min_len_m: { value: 5, estimate: true }
+        tiers_estimate: true  # read off the building's look; own plain shapes
+        tiers:
+          - { from: 9.3, to: 16.7, kind: rect, w: 0.8, h: 4.4, sill: 1.4, panes: [1, 4], frame: "#8C8F90" }
+    - type: fronts
+      name: "white aisles"
+      eave_m: { value: 9.3, measured: ipr }
+      bay_m: { value: 3.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 1.0, kind: none, wall: "#C9C6BE", proud: 0.06 }
+        - { from: 1.0, to: 9.3, kind: rect, w: 0.8, h: 5.6, sill: 1.2, panes: [1, 5], frame: "#8C8F90" }
+    - name: "cross on the tower"
+      lat: 50.069033
+      lon: 14.45926
+      plan: square
+      plan_w_m: { value: 4.7, measured: ipr }
+      plan_d_m: { value: 4.5, measured: ipr }
+      azimuth_deg: { value: 5, estimate: true }
+      bottom_m: { value: 50.6, measured: ipr }
+      body_top_m: { value: 50.7, estimate: true }
+      roof: cross
+      roof_top_m: { value: 55, estimate: true }
+      snap: false
+      colours: { wall: "#EFEDE6", roof: "#6E7376", estimate: true }
+      openings_style: none
+  colours: { wall: "#EFEDE6", roof: "#8B9092", trim: "#DEDBD2", estimate: true }
+  materials: { wall: plaster, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Functionalist church with a stepped nave and a slender tower, both measured; the windows and the height of the cross are estimates."
+
+- id: hus-house-vinohrady
+  name: { cs: "Husův sbor na Vinohradech", en: "Hus House, Vinohrady" }
+  kind: church
+  location: { lat: 50.07443, lon: 14.44889 }
+  height_m: { value: 35.2, measured: ipr }
+  parts:
+    - type: body
+      name: building
+      upper:  # the hall and the block over their lower neighbours
+        from_m: { value: 14.6, measured: ipr }
+        bay_m: { value: 3.5, estimate: true }
+        tiers_estimate: true  # read off the building's look; own plain shapes
+        tiers:
+          - { from: 14.6, to: 18, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1] }
+          - { from: 18, to: 21.2, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1] }
+    - type: fronts
+      name: "smooth fronts"
+      eave_m: { value: 21.2, measured: ipr }
+      bay_m: { value: 3.5, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.4, kind: ribbon, w: 3.0, h: 2.7, sill: 0.7, frame: "#5E6466", glass: "#4B565B", panes: [2, 1] }
+        - { from: 4.4, to: 7.8, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1] }
+        - { from: 7.8, to: 11.2, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1] }
+        - { from: 11.2, to: 14.6, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1] }
+        - { from: 14.6, to: 18.0, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1] }
+        - { from: 18.0, to: 21.2, kind: rect, w: 1.7, h: 1.7, sill: 1.0, frame: "#5E6466", panes: [2, 1], cornice: 0.15 }
+  colours: { wall: "#E3DDCF", roof: "#8A8C8C", trim: "#C9C2B2", estimate: true }
+  materials: { wall: plaster, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Pavel Janák's building; the open steel top of its tower is drawn as the closed body the IPR model has. Windows and colours are estimates."
+
+- id: rangherka
+  name: { cs: "Vršovický zámeček Rangherka", en: "Rangherka (Vršovice chateau)" }
+  kind: palace
+  location: { lat: 50.06991, lon: 14.45241 }
+  height_m: { value: 27.3, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "neo-Renaissance fronts"
+      eave_m: { value: 13.1, measured: ipr }
+      bay_m: { value: 3.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.6, kind: segment, w: 1.3, h: 2.4, sill: 1.1, rust: true, cornice: 0.3 }
+        - { from: 4.6, to: 8.8, kind: rect, w: 1.25, h: 2.3, sill: 0.9, hood: triangle, panes: [2, 3] }
+        - { from: 8.8, to: 12.5, kind: rect, w: 1.2, h: 1.9, sill: 0.8, hood: flat, panes: [2, 3] }
+        - { from: 12.5, to: 13.1, kind: none, cornice: 0.6 }
+  colours: { wall: "#E0C48C", roof: "#93513E", trim: "#F2E7CC", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Window grid and colours are estimates."
+
+- id: fortuna-arena-slavia
+  name: { cs: "Fortuna Arena (stadion Eden)", en: "Fortuna Arena (Eden stadium)" }
+  kind: hall
+  location: { lat: 50.067147, lon: 14.47077 }
+  height_m: { value: 27.3, measured: ipr }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "stands from outside"
+      eave_m: { value: 21.7, measured: ipr }
+      bay_m: { value: 6.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.6, kind: ribbon, w: 5.4, h: 3.6, sill: 0.4, glass: "#49545A", frame: "#7F8689", panes: [3, 1] }
+        - { from: 4.6, to: 9.2, kind: ribbon, w: 5.4, h: 3.0, sill: 0.8, glass: "#566870", frame: "#7F8689", panes: [3, 1] }
+        - { from: 9.2, to: 10.2, kind: none, wall: "#A8302A", proud: 0.2 }
+        - { from: 10.2, to: 20.4, kind: none, wall: "#C9CCCC", proud: 0.3 }
+        - { from: 20.4, to: 21.7, kind: none, wall: "#A8302A", proud: 0.45 }
+  colours: { wall: "#C9CCCC", roof: "#D3D6D6", trim: "#A8302A", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Bands and colours are estimates; no names or logos are drawn."
+
+- id: zizkov-freight-station
+  name: { cs: "Nákladové nádraží Žižkov", en: "Žižkov Freight Station" }
+  kind: station
+  location: { lat: 50.084345, lon: 14.474059 }
+  height_m: { value: 20.3, measured: ipr }
+  parts:
+    - type: body
+      name: building
+      also: [{ lat: 50.08483, lon: 14.47337 }, { lat: 50.08435, lon: 14.47143 }]  # the northern wing, the office block
+      upper:  # the storeys over the roofs of the loading ramps
+        from_m: { value: 6, measured: ipr }
+        bay_m: { value: 5.6, estimate: true }
+        tiers_estimate: true  # read off the building's look; own plain shapes
+        tiers:
+          - { from: 6, to: 10.2, kind: ribbon, w: 4.6, h: 1.8, sill: 1.2, frame: "#5C6467", panes: [4, 2] }
+          - { from: 10.2, to: 14.4, kind: ribbon, w: 4.6, h: 1.8, sill: 1.2, frame: "#5C6467", panes: [4, 2], cornice: 0.15 }
+    - type: fronts
+      name: "warehouses and office block"
+      eave_m: { value: 14.7, measured: ipr }
+      bay_m: { value: 5.6, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.8, kind: rect, w: 3.6, h: 3.2, sill: 0.2, glass: "#4E4A42", frame: "#6A6257", wall: "#8F8472" }
+        - { from: 4.8, to: 8.1, kind: ribbon, w: 4.6, h: 1.7, sill: 0.9, frame: "#5C6467", panes: [4, 2] }
+        - { from: 8.1, to: 11.4, kind: ribbon, w: 4.6, h: 1.7, sill: 0.9, frame: "#5C6467", panes: [4, 2] }
+        - { from: 11.4, to: 14.7, kind: ribbon, w: 4.6, h: 1.7, sill: 0.9, frame: "#5C6467", panes: [4, 2], cornice: 0.15 }
+  colours: { wall: "#B9A584", roof: "#6E6F6D", trim: "#9C8B6D", estimate: true }
+  materials: { wall: tiles, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Functionalist warehouses with ribbon windows over a loading ramp; the grid and the colours are estimates."

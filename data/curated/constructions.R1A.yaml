@@ -1,0 +1,290 @@
+# Construction projects of ring 1, part A "east" (Karlín, Žižkov, Vinohrady, Vršovice, Libeň). Format: constructions.C1.yaml.
+# Checked 2026-12-28. Only the tram line is shown in the game: projects.py shows at most 12 projects and
+# C1-C3 already have 11. The others are `left_out` (they also lack published outlines).
+- id: con-tram-olsanska-habrova
+  name: { cs: "Tramvajová trať Olšanská – Habrová", en: "Olšanská – Habrová tram line" }
+  area: pilot
+  kind: tram
+  location: { lat: 50.08569, lon: 14.47942, osm: "way/1351588335" }
+  district: "Praha 3"
+  status: under_construction        # DPP release 2026-08-31; OSM tags the track as under construction
+  start: { value: "2026-08-29", source: 0 }
+  expected_end: { value: "2027-08", source: 0 }
+  owner: "Dopravní podnik hl. m. Prahy"
+  summary: { en: "A 1.9 km tram line from the Olšanská and Jana Želivského junction across the Žižkov freight station land to Jarov, with six stops. Work began at the end of August 2026; trams are due in late August 2027.", cs: "Tramvajová trať dlouhá 1,9 km od křižovatky Olšanské a Jana Želivského přes území Nákladového nádraží Žižkov na Jarov se šesti zastávkami. Staví se od konce srpna 2026, tramvaje mají vyjet koncem srpna 2027." }
+  before: { en: "A building corridor through the former freight station and along the old railway towards Jarov, with rails partly laid.", cs: "Staveniště v pásu bývalým nákladovým nádražím a po staré dráze směrem na Jarov, koleje jen zčásti." }
+  after: { en: "Trams run to Jarov with a turning loop; the last stretch of about 600 m is single track. Two new tree avenues and a new street by the freight station.", cs: "Tramvaje dojedou na Jarov do smyčky; posledních asi 600 m je jednokolejných. Přibudou dvě stromořadí a nová ulice u nákladového nádraží." }
+  site:
+    - [50.08480, 14.47090]
+    - [50.08560, 14.47620]
+    - [50.08580, 14.47830]
+    - [50.08570, 14.48100]
+    - [50.08560, 14.48390]
+    - [50.08600, 14.48640]
+    - [50.08665, 14.48900]
+    - [50.08805, 14.49460]
+    - [50.08860, 14.49720]
+    - [50.08820, 14.49730]
+    - [50.08760, 14.49460]
+    - [50.08620, 14.48900]
+    - [50.08535, 14.48400]
+    - [50.08535, 14.47830]
+    - [50.08440, 14.47100]
+  today: { progress: { value: 0.3, estimate: true } }
+  buildings: []
+  removes: []
+  lines:
+    - kind: track
+      name: { cs: "Severní kolej", en: "North track" }
+      path:
+        - [50.0846935, 14.4709104]
+        - [50.0847682, 14.4712385]
+        - [50.0849141, 14.4722401]
+        - [50.0851604, 14.4739619]
+        - [50.0853825, 14.4755325]
+        - [50.0855445, 14.4766780]
+        - [50.0856328, 14.4773916]
+        - [50.0856778, 14.4782663]
+        - [50.0856923, 14.4795937]
+        - [50.0856667, 14.4804054]
+        - [50.0856002, 14.4810689]
+        - [50.0855505, 14.4819132]
+        - [50.0855475, 14.4828064]
+        - [50.0855675, 14.4838211]
+        - [50.0856067, 14.4844397]
+        - [50.0856956, 14.4853039]
+        - [50.0857902, 14.4859565]
+        - [50.0859159, 14.4866375]
+        - [50.0861026, 14.4874449]
+        - [50.0863550, 14.4883843]
+        - [50.0865338, 14.4890550]
+      path_from: { source: 2 }
+      stops:
+        - { name: "Nákladové nádraží Žižkov", lat: 50.08491, lon: 14.47180 }
+        - { name: "Bernasova", lat: 50.08557, lon: 14.47670 }
+        - { name: "Třebešín", lat: 50.08554, lon: 14.48336 }
+        - { name: "Vackov", lat: 50.08625, lon: 14.48798 }
+    - kind: track
+      name: { cs: "Jižní kolej", en: "South track" }
+      path:
+        - [50.0865338, 14.4890550]
+        - [50.0863813, 14.4883711]
+        - [50.0861285, 14.4874286]
+        - [50.0859436, 14.4866298]
+        - [50.0857957, 14.4858134]
+        - [50.0857067, 14.4851674]
+        - [50.0856339, 14.4844341]
+        - [50.0855956, 14.4838201]
+        - [50.0855754, 14.4828070]
+        - [50.0855782, 14.4819101]
+        - [50.0856276, 14.4810762]
+        - [50.0856941, 14.4804095]
+        - [50.0857209, 14.4797585]
+        - [50.0857052, 14.4782601]
+        - [50.0856602, 14.4773851]
+        - [50.0855717, 14.4766679]
+        - [50.0854096, 14.4755229]
+        - [50.0851873, 14.4739521]
+        - [50.0849521, 14.4723123]
+        - [50.0848059, 14.4712926]
+        - [50.0847396, 14.4709121]
+      path_from: { source: 2 }
+    - kind: track
+      name: { cs: "Jednokolejný úsek na Jarov", en: "Single track to Jarov" }
+      path:
+        - [50.0865338, 14.4890550]
+        - [50.0866765, 14.4895989]
+        - [50.0873883, 14.4923945]
+        - [50.0875984, 14.4932202]
+        - [50.0877905, 14.4940275]
+        - [50.0880766, 14.4954592]
+        - [50.0883156, 14.4966826]
+        - [50.0884171, 14.4972019]
+      path_from: { source: 2 }
+      stops:
+        - { name: "Habrová", lat: 50.08750, lon: 14.49270 }
+        - { name: "Jarov", lat: 50.08838, lon: 14.49664 }
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes:
+      - { en: "A new tram branch from Olšanská to Jarov, about 15 minutes from the city centre according to DPP.", cs: "Nová tramvajová větev z Olšanské na Jarov, podle DPP asi 15 minut z centra." }
+      - { en: "About 450 m of new street by the freight station.", cs: "Asi 450 m nové ulice u nákladového nádraží." }
+    figures:
+      - { what: { en: "Length of the new line", cs: "Délka nové trati" }, value: 1.9, unit: "km", source: 0 }
+      - { what: { en: "New stops", cs: "Nové zastávky" }, value: 6, unit: "stops", source: 0 }
+      - { what: { en: "Estimated cost excluding VAT", cs: "Předpokládaná cena bez DPH" }, value: 599.2, unit: "million CZK", source: 0 }
+  sources:
+    - { url: "https://www.dpp.cz/spolecnost/pro-media/tiskove-zpravy/detail/278_3432-v-praze-zacala-stavba-nove-tramvajove-trate-olsanska-habrova", title: "DPP: construction of Olšanská–Habrová began (2026-08-31)", accessed: 2026-12-28 }
+    - { url: "https://www.regionpraha.cz/zpravodajstvi/na-zizkove-zacala-stavba-tramvajove-trat-306277/", title: "Region Praha: construction started, service August 2027", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/1351588335", title: "OpenStreetMap: tram ways 1351588335, 1554652284, 1549855855 and platforms", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Tracks follow OSM (thinned). Stops are placed at OSM platforms in DPP's stop order. Curves into today's track and the loop are not drawn; the fence outline and progress are estimates."
+
+- id: con-libensky-most
+  left_out: "No published dimensions of what will be rebuilt; the scope is in dispute."
+  name: { cs: "Libeňský most (dostavba soumostí)", en: "Libeň Bridge reconstruction" }
+  area: pilot
+  kind: bridge
+  location: { lat: 50.10334, lon: 14.45975, osm: "way/144074738", wikidata: "Q11785801" }
+  district: "Praha 8"
+  status: planned                   # works stalled; tender to finish the SO205 bridge, bids due 2026-11-19
+  start: null
+  expected_end: { value: "2032", source: 1 }
+  owner: "Hlavní město Praha (TSK)"
+  summary: { en: "The city restarted the stalled Libeň Bridge works in 2026 by tendering completion of the half-built bridge by the boatyard (SO205), so trams to Holešovice can return. The rest still needs design and permits.", cs: "Město v roce 2026 znovu rozbíhá zastavenou obnovu Libeňského soumostí tendrem na dostavbu rozestavěného mostu u loděnice (SO205), aby se vrátily tramvaje do Holešovic. Zbytek ještě potřebuje projekt a povolení." }
+  before: { en: "An interwar cubist concrete bridge chain across the Vltava and Libeň island, partly demolished and half rebuilt, without trams.", cs: "Meziválečné kubistické betonové soumostí přes Vltavu a Libeňský ostrov, zčásti zbořené a rozestavěné, bez tramvají." }
+  after: { en: "A repaired bridge chain with the tram link between Libeň and Holešovice restored.", cs: "Opravené soumostí s obnoveným tramvajovým spojením Libně a Holešovic." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes:
+      - { en: "Trams between Libeň and Holešovice return.", cs: "Vrátí se tramvaje mezi Libní a Holešovicemi." }
+    figures:
+      - { what: { en: "Tender value for finishing SO205, excluding VAT, with options", cs: "Hodnota zakázky na dostavbu SO205 bez DPH včetně vyhrazených prací" }, value: 237, unit: "million CZK", source: 0 }
+  sources:
+    - { url: "https://www.tsk-praha.cz/tsk-restartuje-obnovu-libenskeho-soumosti-prvnim-krokem-je-dostavba-mostu-u-lodenice-a-navrat-tramvaji/", title: "TSK: restart of the works, SO205 tender (2026-10-07)", accessed: 2026-12-28 }
+    - { url: "https://praha.rozhlas.cz/reditel-tsk-filip-hajek-letos-se-na-libenskem-moste-stavet-nebude-termin-9586421", title: "Český rozhlas: TSK director, completion 2032 (seen as a search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/144074738", title: "OpenStreetMap: Libeňský most", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "No result of the SO205 tender was found by 2026-12-28; the 2032 completion date comes from a search summary and may move."
+
+- id: con-invalidovna
+  left_out: "A restoration with two annexes whose dimensions are not published."
+  name: { cs: "Obnova Invalidovny", en: "Invalidovna restoration" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.09494, lon: 14.46158, osm: "relation/23106", wikidata: "Q2982877" }
+  district: "Praha 8"
+  status: under_construction        # ceremonial start 2026-08-26, site handover 2026-08-31
+  start: { value: "2026-08-31", source: 0 }
+  expected_end: { value: "2030", source: 0 }
+  owner: "Národní památkový ústav"
+  summary: { en: "The heritage institute is restoring the Baroque Invalidovna in Karlín and adding two new annexes with a hall and facilities for the Prague Philharmonic Choir. The public is to see it in 2030; the contract is about 2.15 billion CZK.", cs: "Národní památkový ústav obnovuje barokní Invalidovnu v Karlíně a přistavuje dvě nová křídla se sálem a zázemím Pražského filharmonického sboru. Veřejnost se má dovnitř podívat v roce 2030, cena je asi 2,15 miliardy Kč." }
+  before: { en: "A large, long-neglected Baroque block, now a building site.", cs: "Rozlehlý, dlouho chátrající barokní objekt, nyní staveniště." }
+  after: { en: "A restored building with exhibitions, café, hall, NPÚ workshops and an open courtyard and gardens.", cs: "Obnovená budova s výstavami, kavárnou, sálem, dílnami NPÚ a otevřeným dvorem a zahradami." }
+  site:
+    - [50.09428, 14.46047]
+    - [50.09428, 14.46269]
+    - [50.09560, 14.46269]
+    - [50.09560, 14.46047]
+  today: { progress: { value: 0.05, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Cost of the works", cs: "Cena obnovy" }, value: 2.15, unit: "billion CZK", source: 0 }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2866106", title: "ČTK: NPÚ began the Invalidovna restoration (2026-08-26)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/23106", title: "OpenStreetMap: Invalidovna", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Site outline is the building's bounding box, not the mapped fence; progress is our estimate."
+
+- id: con-nakladove-nadrazi-zizkov
+  left_out: "Competition for the design runs until December 2027; no plan yet."
+  name: { cs: "Konverze Nákladového nádraží Žižkov", en: "Žižkov freight station conversion" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.08505, lon: 14.47653, osm: "way/317074090", wikidata: "Q12041555" }
+  district: "Praha 3"
+  status: planned                   # competition approved 2026-11-30, entries due 2027-05-31
+  start: null
+  expected_end: null
+  owner: "Hlavní město Praha"
+  summary: { en: "The city opened a two-phase competition in late 2026 to convert the listed 1936 freight station into the heart of a new district, with schools, a polyclinic, culture, offices, shops and housing. It should end in December 2027.", cs: "Město koncem roku 2026 vypsalo dvoufázovou soutěž na přeměnu památkově chráněného nákladového nádraží z roku 1936 v srdce nové čtvrti se školami, poliklinikou, kulturou, kancelářemi, obchody a byty. Skončit má v prosinci 2027." }
+  before: { en: "Long warehouse wings and a front building, only partly used.", cs: "Dlouhá skladová křídla a čelní budova, využívané jen zčásti." }
+  after: { en: "The converted station as the centre of the new quarter, with new school and public buildings beside it.", cs: "Přestavěné nádraží jako centrum nové čtvrti s novými školními a veřejnými budovami vedle." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 700, estimate: true }
+    happiness_delta: { value: 5, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Classes of the planned primary school", cs: "Třídy plánované základní školy" }, value: 27, unit: "classes", source: 0 }
+  sources:
+    - { url: "https://zdopravy.cz/nakladove-nadrazi-zizkov-se-promeni-v-nove-centrum-mesta-praha-uz-v-soutezi-hleda-jeho-podobu-309568/", title: "Zdopravy: competition for the freight station", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/317074090", title: "OpenStreetMap: Nákladové nádraží Žižkov", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "No construction dates are published. Private developers' blocks around the station are not included."
+
+- id: con-kohinoor-vrsovice
+  left_out: "No published heights or outlines of the houses."
+  name: { cs: "Přestavba areálu Koh-i-noor", en: "Koh-i-noor factory redevelopment" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.06813, lon: 14.46186, osm: "way/1064698206" }
+  district: "Praha 10"
+  status: under_construction        # PSN release 2026-09-09
+  start: { value: "2026-09", source: 0 }
+  expected_end: { value: "2029", source: 0 }
+  owner: "PSN"
+  summary: { en: "PSN is turning the former Koh-i-noor factory in Vršovice into about 600 flats with commercial units, keeping the listed buildings and the chimney. Work began in September 2026; first residents are expected in the second half of 2029.", cs: "PSN mění bývalou továrnu Koh-i-noor ve Vršovicích na asi 600 bytů s obchodními prostory, chráněné budovy a komín zůstanou. Stavět se začalo v září 2026, první obyvatelé se čekají ve 2. polovině 2029." }
+  before: { en: "An old factory block behind a site fence.", cs: "Starý tovární blok za plotem staveniště." }
+  after: { en: "Restored factory buildings and new apartment houses around a green courtyard.", cs: "Obnovené tovární budovy a nové bytové domy kolem zeleného dvora." }
+  site:
+    - [50.067564, 14.460702]
+    - [50.067510, 14.460450]
+    - [50.068058, 14.460120]
+    - [50.068340, 14.461322]
+    - [50.068753, 14.463306]
+    - [50.068167, 14.463604]
+    - [50.067860, 14.462181]
+  today: { progress: { value: 0.05, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 300, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Flats on the whole site, about", cs: "Byty v celém areálu, přibližně" }, value: 600, unit: "flats", source: 0 }
+      - { what: { en: "Flats in the first phase, about", cs: "Byty v první etapě, přibližně" }, value: 345, unit: "flats", source: 0 }
+  sources:
+    - { url: "https://psn.cz/en/news/psn-begins-transformation-of-the-koh-i-noor-site-vrsovice-factory-enters-a-new-era", title: "PSN: transformation of Koh-i-noor begins (2026-09-09)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/1064698206", title: "OpenStreetMap: Koh-i-Noor construction area", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "expected_end is the announced move-in of the first residents (first phase), not of the whole site. Progress is our estimate."
+
+- id: con-eden-kd-radnice
+  left_out: "Sold in 2026; the new owner's design does not exist yet."
+  name: { cs: "Areál Kulturního domu Eden a bývalé radnice Prahy 10", en: "Eden culture house and former Praha 10 town hall site" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.06807, lon: 14.46719, osm: "way/49828771", wikidata: "Q12031887" }
+  district: "Praha 10"
+  status: planned                   # sale approved June 2026
+  start: null
+  expected_end: null
+  owner: "EPRE Vršovická (skupina Energo-Pro)"
+  summary: { en: "Praha 10 sold its former town hall and the empty Eden culture house in Vršovická street in 2026 for about 1.1 billion CZK. A residential complex with an active ground floor is planned; a new architectural competition is to set its form.", cs: "Praha 10 v roce 2026 prodala bývalou radnici a prázdný kulturní dům Eden ve Vršovické za asi 1,1 miliardy Kč. Plánuje se obytný soubor s živým parterem, podobu určí nová architektonická soutěž." }
+  before: { en: "An empty 1970s culture house and the old town hall slab.", cs: "Prázdný kulturní dům ze 70. let a budova bývalé radnice." }
+  after: { en: "Flats with shops and services at street level and more greenery.", cs: "Byty s obchody a službami v přízemí a více zeleně." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Sale price", cs: "Prodejní cena" }, value: 1.117, unit: "billion CZK", source: 0 }
+  sources:
+    - { url: "https://praha10.cz/tz-zastupitele-prahy-10-schvalili-prodej-byvaleho-sidla-radnice-a-kd-eden/", title: "Praha 10: assembly approved the sale (2026, seen as a search summary)", accessed: 2026-12-28 }
+    - { url: "https://ieuro.cz/vrsovice-na-prahu-velke-promeny-inspiraci-je-kvalita-mesta-jakou-zname-z-vidne/", title: "iEuro: Vršovice projects (2026-05-27)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/49828771", title: "OpenStreetMap: Kulturní dům Eden", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The buyer and price come from search summaries (the district page refused the fetch). No schedule; the 2022 city design may not be used."

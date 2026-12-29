@@ -1,0 +1,244 @@
+# Companies and institutions with registered seats in Libeň, Karlín, Žižkov, Vinohrady and Vršovice (batch R1A).
+# Seats read from ARES on 2026-12-28; positions are OSM address nodes at the seat (Nominatim).
+
+- id: cetin-liben
+  name: { cs: "CETIN (sídlo)", en: "CETIN (seat)" }
+  company: "CETIN a.s."
+  ico: "04084063"
+  address: "Českomoravská 2510/19, 190 00 Praha 9"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10327, lon: 14.49564, osm: "node/6854058564" }
+  district: "Praha 9"
+  summary:
+    en: "Operator of fixed and mobile telecommunication network infrastructure, seated in Libeň."
+    cs: "Provozovatel pevné a mobilní telekomunikační infrastruktury se sídlem v Libni."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/04084063", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/6854058564", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: zasilkovna-hq-liben
+  name: { cs: "Zásilkovna (sídlo)", en: "Zásilkovna / Packeta (seat)" }
+  company: "Zásilkovna s.r.o."
+  ico: "28408306"
+  address: "Českomoravská 2408/1a, 190 00 Praha 9"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10433, lon: 14.48392, osm: "node/2757557516" }
+  district: "Praha 9"
+  summary:
+    en: "Parcel carrier known for its pick-up points and boxes, with its head office in Libeň."
+    cs: "Zásilkový přepravce známý výdejními místy a boxy, s ústředím v Libni."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/28408306", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2757557516", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: metrostav-hq-liben
+  name: { cs: "Metrostav (sídlo)", en: "Metrostav (seat)" }
+  company: "Metrostav a.s."
+  ico: "00014915"
+  address: "Koželužská 2450/4, 180 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10526, lon: 14.47077, osm: "node/2757557566" }
+  district: "Praha 8"
+  summary:
+    en: "Large Czech construction company, seated near Palmovka in Libeň."
+    cs: "Velká česká stavební firma se sídlem u Palmovky v Libni."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00014915", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2757557566", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: subterra-hq-liben
+  name: { cs: "Subterra (sídlo)", en: "Subterra (seat)" }
+  company: "Subterra a.s."
+  ico: "45309612"
+  address: "Koželužská 2246/5, 180 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10578, lon: 14.47177, osm: "node/2653937467" }
+  district: "Praha 8"
+  summary:
+    en: "Construction company registered in Koželužská street, Libeň."
+    cs: "Stavební společnost se sídlem v Koželužské ulici v Libni."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/45309612", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2653937467", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vojenska-zdravotni-pojistovna-liben
+  name: { cs: "Vojenská zdravotní pojišťovna (ústředí)", en: "Military Health Insurance Company (head office)" }
+  company: "Vojenská zdravotní pojišťovna České republiky"
+  ico: "47114975"
+  address: "Drahobejlova 1404/4, 190 00 Praha 9"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10421, lon: 14.48600, osm: "node/6208659322" }
+  district: "Praha 9"
+  summary:
+    en: "Public health insurer with its head office in Drahobejlova street, Libeň."
+    cs: "Veřejná zdravotní pojišťovna s ústředím v Drahobejlově ulici v Libni."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47114975", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/6208659322", title: "OpenStreetMap node of the insurer", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: velka-pecka-karlin
+  name: { cs: "Rohlik.cz (Velká Pecka, sídlo)", en: "Rohlik.cz (Velká Pecka, seat)" }
+  company: "VELKÁ PECKA s.r.o."
+  ico: "03024130"
+  address: "Karolinská 654/2, 186 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09436, lon: 14.44499, osm: "node/458497598" }
+  district: "Praha 8"
+  summary:
+    en: "Company behind the Rohlik.cz online grocery, registered in Karlín; its warehouse is outside the city."
+    cs: "Firma provozující internetový obchod s potravinami Rohlik.cz, sídlí v Karlíně; sklad má za městem."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/03024130", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/458497598", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "That the legal entity runs Rohlik.cz is common knowledge not restated by ARES."
+  estimate: false
+  image: null
+
+- id: mbank-karlin
+  name: { cs: "mBank (české sídlo)", en: "mBank (Czech branch seat)" }
+  company: "mBank S.A., organizační složka"
+  ico: "27943445"
+  address: "Pernerova 691/42, 186 00 Praha 8"
+  office_center: butterfly-karlin
+  source_type: ares
+  location: { lat: 50.09194, lon: 14.45761, osm: "node/5383011236" }
+  district: "Praha 8"
+  summary:
+    en: "Czech branch of the Polish mBank, registered in Pernerova street in Karlín."
+    cs: "Česká pobočka polské mBank se sídlem v Pernerově ulici v Karlíně."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/27943445", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/5383011236", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "The link to Butterfly is inferred from the address next to it and from press naming mBank as a tenant."
+  estimate: false
+  image: null
+
+- id: cd-telematika-zizkov
+  name: { cs: "ČD - Telematika (sídlo)", en: "ČD - Telematika (seat)" }
+  company: "ČD - Telematika a.s."
+  ico: "61459445"
+  address: "Pernerova 2819/2a, 130 00 Praha 3"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08892, lon: 14.44399, osm: "node/2821281269" }
+  district: "Praha 3"
+  summary:
+    en: "Telecommunications and IT company of the Czech Railways group, at the western end of Žižkov."
+    cs: "Telekomunikační a IT firma skupiny Českých drah na západním okraji Žižkova."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/61459445", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2821281269", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: modra-pyramida-vinohrady
+  name: { cs: "Modrá pyramida (sídlo)", en: "Modrá pyramida building savings bank (seat)" }
+  company: "Modrá pyramida stavební spořitelna, a.s."
+  ico: "60192852"
+  address: "Bělehradská 222/128, 120 00 Praha 2"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07638, lon: 14.43215, osm: "node/296557029" }
+  district: "Praha 2"
+  summary:
+    en: "Building savings bank with its head office near I. P. Pavlova in Vinohrady."
+    cs: "Stavební spořitelna s ústředím poblíž I. P. Pavlova na Vinohradech."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/60192852", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296557029", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vzp-orlicka
+  name: { cs: "Všeobecná zdravotní pojišťovna (ústředí)", en: "General Health Insurance Company (head office)" }
+  company: "Všeobecná zdravotní pojišťovna České republiky"
+  ico: "41197518"
+  address: "Orlická 2020/4, 130 00 Praha 3"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07805, lon: 14.45564, osm: "node/296801115" }
+  district: "Praha 3"
+  summary:
+    en: "The largest Czech public health insurer, with its headquarters in Orlická street in Vinohrady."
+    cs: "Největší česká veřejná zdravotní pojišťovna s ústředím v Orlické ulici na Vinohradech."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/41197518", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296801115", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: zpmv-vinohradska
+  name: { cs: "Zdravotní pojišťovna ministerstva vnitra (ústředí)", en: "Health Insurance Company of the Ministry of the Interior (head office)" }
+  company: "Zdravotní pojišťovna ministerstva vnitra České republiky"
+  ico: "47114304"
+  address: "Vinohradská 2577/178, 130 00 Praha 3"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07808, lon: 14.47020, osm: "node/3761897835" }
+  district: "Praha 3"
+  summary:
+    en: "Public health insurer with its head office on the upper stretch of Vinohradská."
+    cs: "Veřejná zdravotní pojišťovna s ústředím v horní části Vinohradské."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47114304", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/3761897835", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pre-hq-vrsovice
+  name: { cs: "Pražská energetika (sídlo)", en: "Pražská energetika (seat)" }
+  company: "Pražská energetika, a.s."
+  ico: "60193913"
+  address: "Na hroudě 1492/4, 100 00 Praha 10"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.06925, lon: 14.48098, osm: "node/2778052264" }
+  district: "Praha 10"
+  summary:
+    en: "Electricity supplier and distributor group for Prague, headquartered in Vršovice."
+    cs: "Dodavatel a distributor elektřiny pro Prahu s ústředím ve Vršovicích."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/60193913", title: "ARES (seat)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/2778052264", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null

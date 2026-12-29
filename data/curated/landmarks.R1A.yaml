@@ -1,0 +1,642 @@
+# Landmarks R1A: first new districts, part "east" (cadastres Karlín, Žižkov, Vinohrady, Vršovice, Libeň). Facts verified 2026-12-28.
+# Positions: OpenStreetMap outlines (Overpass, 2026-12-28). `note` holds published dimensions, roof, materials, colours and bells; what is not there was not found.
+# Sources marked "(fact cross-check)" are Wikipedia pages used for facts only.
+
+- id: zizkov-freight-station
+  name: { cs: "Nákladové nádraží Žižkov", en: "Žižkov Freight Station" }
+  location: { lat: 50.08505, lon: 14.47653, osm: "way/317074090" }
+  district: "Praha 3"
+  summary:
+    en: "A huge functionalist goods station of the 1930s: two long warehouse wings and a taller office block across their head. Protected since 2013 and waiting to become the centre of a new quarter."
+    cs: "Obří funkcionalistické nákladové nádraží z 30. let: dvě dlouhá skladištní křídla a vyšší správní budova v čele. Od roku 2013 je chráněné a čeká, až se stane středem nové čtvrti."
+  built: [1931, 1936]
+  architect: "Karel Caivas, Vladimír Weiss"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: null
+  facts:
+    - { en: "Regular operation began on 1 March 1936.", cs: "Pravidelný provoz začal 1. března 1936." }
+    - { en: "The southern warehouse wing is more than 350 m long.", cs: "Jižní skladištní křídlo je dlouhé přes 350 m." }
+    - { en: "The office block has six storeys and stands across the two wings.", cs: "Správní budova má šest podlaží a stojí příčně ke dvěma křídlům." }
+    - { en: "Prague bought the site from Czech Railways in 2024.", cs: "Praha koupila areál od Českých drah v roce 2024." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/N%C3%A1kladov%C3%A9_n%C3%A1dra%C5%BE%C3%AD_%C5%BDi%C5%BEkov", title: "cs.wikipedia: Nákladové nádraží Žižkov (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/317074090", title: "OpenStreetMap way 317074090", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Dimensions: warehouse wings have two storeys over two basements, four bays wide, made of seven-bay modules (six modules north, eight south; south wing over 350 m); widths not published. Office block: six storeys. Reinforced-concrete frame, steel parts, glazed facades, front face clad in brick tiles (kabřinec). Roof form not stated; covered loading ramps run along the ground floor."
+  image: null
+
+- id: sts-cyril-methodius-karlin
+  name: { cs: "Kostel svatého Cyrila a Metoděje (Karlín)", en: "Church of Sts Cyril and Methodius (Karlín)" }
+  location: { lat: 50.09131, lon: 14.44806, osm: "way/28552886", wikidata: "Q3503833" }
+  district: "Praha 8"
+  summary:
+    en: "The large neo-Romanesque basilica on Karlín's square, with two tall clock towers. It was built to give the new suburb its own church."
+    cs: "Velká novorománská bazilika na karlínském náměstí se dvěma vysokými hodinovými věžemi. Nové předměstí tak získalo vlastní kostel."
+  built: [1854, 1863]
+  architect: "Carl Roesner, Vojtěch Ignác Ullmann"
+  style: { en: "Neo-Romanesque", cs: "novorománský sloh" }
+  height_m: { value: 78, source: 0 }
+  facts:
+    - { en: "The church is 75 m long and 31 m wide.", cs: "Kostel je dlouhý 75 m a široký 31 m." }
+    - { en: "It was consecrated on 18 October 1863.", cs: "Vysvěcen byl 18. října 1863." }
+    - { en: "The tower clock was made in 1868 by the Prague clockmaker Jan Holub.", cs: "Věžní hodiny vyrobil roku 1868 pražský hodinář Jan Holub." }
+  sources:
+    - { url: "https://www.praha8.cz/file/kvi/Cyril-a-Metodej.pdf", title: "Praha 8 guide: church 75 x 31 m, nave 27.5 m, towers over 78 m (as recorded in landmark_models.E)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Cyrila_a_Metod%C4%9Bje_(Karl%C3%ADn)", title: "cs.wikipedia: Kostel sv. Cyrila a Metoděje, Karlín (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Dimensions: length 75 m, width 31 m, nave 27.5 m, two towers over 78 m on the main front (OSM-based model uses 75 m). Stone and brick; hewn-stone front, sandstone ornament. Bells: left tower has the Roch bell (1892) and a Baroque bell, right tower a small passing bell; the tower clock is from 1868. No source says when the bells ring or whether the clock strikes."
+  image: null
+
+- id: hudebni-divadlo-karlin
+  name: { cs: "Hudební divadlo Karlín", en: "Karlín Musical Theatre" }
+  location: { lat: 50.09001, lon: 14.44132, osm: "way/36736440", wikidata: "Q1734009" }
+  district: "Praha 8"
+  summary:
+    en: "Opened in 1881 as a variety theatre with a stage strong enough for elephants. Today it is Prague's main house for musicals and operetta."
+    cs: "Otevřeno roku 1881 jako varieté s jevištěm, které uneslo i slony. Dnes je to hlavní pražská scéna pro muzikál a operetu."
+  built: 1881
+  architect: "Otto Ehlen"
+  style: { en: "Neo-Baroque / neo-Renaissance historicism", cs: "historismus (novobaroko, novorenesance)" }
+  height_m: null
+  facts:
+    - { en: "It opened on 27 August 1881 as the Théâtre Variété.", cs: "Otevřelo 27. srpna 1881 jako Théâtre Variété." }
+    - { en: "The building was altered in 1897.", cs: "V roce 1897 bylo přestavěno." }
+    - { en: "After the 2002 flood it was rebuilt and reopened in autumn 2006.", cs: "Po povodni 2002 prošlo obnovou a znovu otevřelo na podzim 2006." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hudebn%C3%AD_divadlo_Karl%C3%ADn", title: "cs.wikipedia: Hudební divadlo Karlín (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://m.praha8.cz/file/JDf/Karlinske-divadlo.pdf", title: "Praha 8 booklet on the Karlín theatre (PDF, text not readable by the tool; found through search)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: false
+  note: "No dimensions or height published in what could be read. Front, from a conservation document seen only as a search excerpt: three projecting bays, each topped by a segmental gable; three entrances, the two side ones with later covered porches. Sources differ on the style name (neo-Renaissance vs pseudo-Baroque)."
+  image: null
+
+- id: invalidovna
+  name: { cs: "Invalidovna", en: "Invalidovna (Invalids' Home)" }
+  location: { lat: 50.09494, lon: 14.46158, osm: "relation/23106", wikidata: "Q2982877" }
+  district: "Praha 8"
+  summary:
+    en: "A Baroque home for war invalids in Karlín. Only about a ninth of the planned complex was built. It is a national cultural monument now under restoration."
+    cs: "Barokní ústav pro válečné invalidy v Karlíně. Postavila se jen asi devítina zamýšleného areálu. Národní kulturní památka, která se nyní obnovuje."
+  built: [1731, 1737]
+  architect: "Kilián Ignác Dientzenhofer, after a plan by Joseph Emanuel Fischer von Erlach"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "The full plan was a square of about 300 x 300 m with nine courtyards.", cs: "Celý plán počítal se čtvercem asi 300 x 300 m s devíti dvory." }
+    - { en: "It has been a national cultural monument since 2017.", cs: "Od roku 2017 je národní kulturní památkou." }
+    - { en: "Restoration works began in August 2026.", cs: "Obnova začala v srpnu 2026." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Invalidovna_(Praha)", title: "cs.wikipedia: Invalidovna (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.seznamzpravy.cz/clanek/magazin-architektura-historie-prazske-invalidovny-mela-byt-devetkrat-vetsi-ted-se-docka-obnovy-291558", title: "Seznam Zprávy: planned size of Invalidovna (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "No published height, wing lengths or storey count for the built part (only the unbuilt 300 x 300 m plan). Take plan sizes from the OSM outline."
+  image: null
+
+- id: prague-city-museum
+  name: { cs: "Muzeum hlavního města Prahy (hlavní budova)", en: "Prague City Museum (main building)" }
+  location: { lat: 50.08997, lon: 14.43850, osm: "way/28552866", wikidata: "Q12039018" }
+  district: "Praha 8"
+  summary:
+    en: "A neo-Renaissance museum built for the city by Florenc: two storeys, a central projection and two matching side wings."
+    cs: "Novorenesanční budova městského muzea u Florence: dvě podlaží, střední rizalit a dvě souměrná boční křídla."
+  built: [1896, 1898]
+  architect: "Antonín Balšánek"
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: { value: 20, estimate: true }
+  facts:
+    - { en: "Antonín Wiehl and Jan Koula made early designs before Balšánek's final one.", cs: "Před konečným Balšánkovým návrhem vznikly studie Antonína Wiehla a Jana Kouly." }
+    - { en: "The museum opened to the public on 27 September 1900.", cs: "Muzeum se veřejnosti otevřelo 27. září 1900." }
+    - { en: "The building has two storeys and two symmetrical side wings.", cs: "Budova má dvě podlaží a dvě souměrná boční křídla." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Muzeum_hlavn%C3%ADho_m%C4%9Bsta_Prahy", title: "cs.wikipedia: Muzeum hlavního města Prahy (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://nominatim.openstreetmap.org/reverse?lat=50.0899703&lon=14.4384972&format=jsonv2", title: "OSM Nominatim: Na Poříčí 1554/52 in Karlín", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+  note: "No published height or plan size; 20 m is the estimate already used in landmark_models.G. Cadastre: OSM places the address in Karlín, cs.wikipedia writes Nové Město; check against the cadastre layer."
+  image: null
+
+- id: libensky-zamek
+  name: { cs: "Libeňský zámek", en: "Libeň Chateau" }
+  location: { lat: 50.10760, lon: 14.47120, osm: "relation/966307", wikidata: "Q3809307" }
+  district: "Praha 8"
+  summary:
+    en: "A former fortified manor, rebuilt as a Renaissance and later Rococo château with a chapel and a clock turret over a mansard roof. Now the Prague 8 town hall."
+    cs: "Bývalá tvrz přestavěná na renesanční a později rokokový zámek s kaplí a hodinovou věžičkou nad mansardovou střechou. Dnes radnice Prahy 8."
+  built: [1769, 1770]
+  architect: "Jan Josef Prachner"
+  style: { en: "Rococo (Renaissance core)", cs: "rokoko (renesanční jádro)" }
+  height_m: null
+  facts:
+    - { en: "The Peace of Libeň was signed here in 1608.", cs: "V roce 1608 zde byl podepsán Libeňský mír." }
+    - { en: "The Old Town of Prague bought the estate in 1662.", cs: "V roce 1662 koupilo panství Staré Město pražské." }
+    - { en: "The chapel of the Immaculate Conception dates from the 1769-1770 rebuild.", cs: "Kaple Neposkvrněného početí pochází z přestavby 1769-1770." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Libe%C5%88sk%C3%BD_z%C3%A1mek", title: "cs.wikipedia: Libeňský zámek (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://virtualni.praha.eu/towers/libensky-castle", title: "Prague of a hundred towers: Libeň castle (turret, mansard roof, clock)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Roof: mansard, with a turret rising above it; a round clock face in a Baroque frame above the coat of arms on the front. No height, plan size, colours or bells published."
+  image: null
+
+- id: liben-gasholder
+  name: { cs: "Libeňský plynojem", en: "Libeň gasholder" }
+  location: { lat: 50.10084, lon: 14.47548, osm: "way/32239936", wikidata: "Q12033337" }
+  district: "Praha 8"
+  summary:
+    en: "A riveted steel sphere on eight legs, built in 1932 to store town gas. It later served as the vacuum vessel of an aircraft wind tunnel."
+    cs: "Nýtovaná ocelová koule na osmi nohách z roku 1932, původně zásobník svítiplynu. Později sloužila jako vakuová nádrž aerodynamického tunelu."
+  built: 1932
+  architect: null
+  style: { en: "Industrial engineering", cs: "technická stavba" }
+  height_m: null
+  facts:
+    - { en: "The sphere is 20 m across and stands on eight sheet-metal legs.", cs: "Koule má průměr 20 m a stojí na osmi plechových nohách." }
+    - { en: "Its steel plates are 14 mm thick and joined by rivets.", cs: "Ocelové plechy jsou silné 14 mm a spojené nýty." }
+    - { en: "It was declared a cultural monument in 2006.", cs: "V roce 2006 byla prohlášena kulturní památkou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Libe%C5%88sk%C3%BD_plynojem", title: "cs.wikipedia: Libeňský plynojem (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.praha8.cz/Liben-Gas-Tank.html", title: "Praha 8: Libeň gas tank (put into service July 1932; search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Sphere diameter 20 m, eight double-walled legs on concrete bases, riveted 14 mm steel, 270 t. Total height not published (a 20 m 'height' on a user site is probably the diameter). Painted dark green in the 1960s, originally an aluminium coat; today's colour not checked."
+  image: null
+
+- id: st-adalbert-liben
+  name: { cs: "Kostel svatého Vojtěcha (Libeň)", en: "Church of St Adalbert (Libeň)" }
+  location: { lat: 50.10886, lon: 14.47111, osm: "way/26088097", wikidata: "Q2411509" }
+  district: "Praha 8"
+  summary:
+    en: "A rare wooden Art Nouveau parish church in Libeň, built quickly when the château chapel became too small."
+    cs: "Vzácný dřevěný secesní farní kostel v Libni, postavený, když zámecká kaple přestala stačit."
+  built: [1904, 1905]
+  architect: "Emil Králíček (for the builder Matěj Blecha)"
+  style: { en: "Art Nouveau", cs: "secese" }
+  height_m: null
+  facts:
+    - { en: "It was consecrated on 9 April 1905.", cs: "Vysvěcen byl 9. dubna 1905." }
+    - { en: "It is built of masonry and wood.", cs: "Stavba je zděná a dřevěná." }
+    - { en: "It serves as a Roman Catholic parish church.", cs: "Slouží jako římskokatolický farní kostel." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Vojt%C4%9Bcha_(Libe%C5%88)", title: "cs.wikipedia: Kostel sv. Vojtěcha, Libeň (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.kudyznudy.cz/aktivity/kostel-svateho-vojtecha-v-libni", title: "Kudy z nudy (CzechTourism): wooden Art Nouveau church (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "No published dimensions, turret height, roof, colours or bells. Model from the OSM outline and photos."
+  image: null
+
+- id: libensky-most
+  name: { cs: "Libeňský most", en: "Libeň Bridge" }
+  location: { lat: 50.10334, lon: 14.45975, osm: "way/144074738", wikidata: "Q11785801" }
+  district: "Praha 8"
+  summary:
+    en: "A concrete arch bridge of 1928 between Holešovice and Libeň by Janák and Mencl. Long run down, it has been under repair and partial demolition in recent years."
+    cs: "Betonový obloukový most z roku 1928 mezi Holešovicemi a Libní od Janáka a Mencla. Dlouho chátral a v posledních letech se opravuje a částečně bourá."
+  built: 1928
+  architect: "Pavel Janák, František Mencl"
+  style: { en: "Cubist-influenced engineering", cs: "technická stavba s kubistickými prvky" }
+  height_m: null
+  facts:
+    - { en: "It opened on 29 October 1928.", cs: "Otevřen byl 29. října 1928." }
+    - { en: "The bridge is 21 m wide; its structures are 493 m long, 780 m with the eastern ramp.", cs: "Most je široký 21 m; mostní objekty měří 493 m, s východní rampou 780 m." }
+    - { en: "A flood-plain span closed in January 2024 and its demolition began in April 2024.", cs: "Inundační pole bylo v lednu 2024 uzavřeno a v dubnu 2024 se začalo bourat." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Libe%C5%88sk%C3%BD_most", title: "cs.wikipedia: Libeňský most (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Width 21 m, length 493 m (780 m with ramp), six plain-concrete three-hinged arches, largest spans 48 m and 42.8 m; reinforced-concrete frames. Colour not stated. State after September 2025 was not checked against a newer source (see constructions batch). Style label is ours."
+  image: null
+
+- id: o2-arena
+  name: { cs: "O2 arena", en: "O2 arena" }
+  location: { lat: 50.10476, lon: 14.49362, osm: "way/14609797", wikidata: "Q692207" }
+  district: "Praha 9"
+  summary:
+    en: "Prague's big round indoor arena, built for the 2004 ice hockey World Championship and used for sport and concerts."
+    cs: "Velká kruhová pražská hala postavená pro mistrovství světa v hokeji 2004, slouží sportu i koncertům."
+  built: 2004
+  architect: "Vladimír Vokatý, Martin Vokatý, Jiří Vít"
+  style: { en: "Contemporary arena", cs: "současná sportovní hala" }
+  height_m: { value: 33, source: 0 }
+  facts:
+    - { en: "It opened on 24 March 2004.", cs: "Otevřena byla 24. března 2004." }
+    - { en: "The circular steel roof is 135 m across and weighs 1,200 tonnes.", cs: "Kruhová ocelová střecha má průměr 135 m a váží 1 200 tun." }
+    - { en: "The building covers about 35,000 m².", cs: "Zastavěná plocha je asi 35 000 m²." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/O2_arena", title: "cs.wikipedia: O2 arena (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Circular plan; roof structure diameter 135 m; height 33 m; built-up area 35,000-36,000 m². Steel roof; facade materials and colours not published in the source."
+  image: null
+
+- id: o2-universum
+  name: { cs: "O2 universum", en: "O2 universum" }
+  location: { lat: 50.10386, lon: 14.49344, osm: "way/33128982", wikidata: "Q69405202" }
+  district: "Praha 9"
+  summary:
+    en: "A congress and event hall beside the O2 arena, opened in 2019, with a glazed entrance front."
+    cs: "Kongresové a společenské centrum vedle O2 areny, otevřené roku 2019, s proskleným vstupním průčelím."
+  built: 2019
+  architect: "ATIP (Vladimír and Martin Vokatý)"
+  style: { en: "Contemporary", cs: "současná architektura" }
+  height_m: null
+  facts:
+    - { en: "It opened in September 2019.", cs: "Otevřeno bylo v září 2019." }
+    - { en: "It has four floors and almost 50,000 m² in total.", cs: "Má čtyři patra a celkem téměř 50 000 m²." }
+    - { en: "It stands next to the O2 arena and shares its event campus.", cs: "Stojí hned vedle O2 areny a tvoří s ní jeden areál." }
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/o2-universum-opening-next-to-pragues-o2-arena-for-concerts-sports-and-meetings", title: "Expats.cz: O2 universum opening (search excerpt)", accessed: 2026-12-28 }
+    - { url: "https://www.metrostav.cz/en/segments/commercial-construction/references/31-o2-universum", title: "Metrostav reference (builder; found through search)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: false
+  note: "Facts come from a search summary of these pages, not from reading them. No height or plan size published. Glazed entrance front with a canopy. A 2024 brochure calls it 'π universum'; check the current name."
+  image: null
+
+- id: st-wenceslas-vrsovice
+  name: { cs: "Kostel svatého Václava (Vršovice)", en: "Church of St Wenceslas (Vršovice)" }
+  location: { lat: 50.06923, lon: 14.45927, osm: "way/28282381", wikidata: "Q2937484" }
+  district: "Praha 10"
+  summary:
+    en: "Josef Gočár's white reinforced-concrete church: a nave whose roof climbs the slope in steps with strips of windows, and a slender square tower."
+    cs: "Bílý železobetonový kostel Josefa Gočára: loď se střechou stoupající po svahu v stupních s pásy oken a štíhlá hranolová věž."
+  built: [1929, 1930]
+  architect: "Josef Gočár"
+  style: { en: "Constructivism / functionalism", cs: "konstruktivismus, funkcionalismus" }
+  height_m: { value: 50.8, source: 0 }
+  facts:
+    - { en: "It was consecrated on 21 September 1930.", cs: "Vysvěcen byl 21. září 1930." }
+    - { en: "The nave has three aisles, narrows towards the altar and grows lighter as it rises.", cs: "Trojlodní prostor se směrem k oltáři zužuje a prosvětluje." }
+    - { en: "A yellow cross about 7 m tall crowns the tower.", cs: "Na věži stojí asi 7 m vysoký žlutý kříž." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-wenceslas-in-vrsovice", title: "Prague of a hundred towers: St Wenceslas, Vršovice (tower 50.8 m, bells, roof)", accessed: 2026-12-28 }
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_V%C3%A1clava_(Vr%C5%A1ovice)", title: "cs.wikipedia: Kostel sv. Václava, Vršovice (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Tower height: 50.8 m (city page) vs 56 m (cs.wikipedia and others); we take 50.8, which may exclude the 7 m cross. Rectangular tower base facing the square; stepped (cascading) nave roof, semicircular apse, tall glass-block (luxfer) windows replaced in 1998; reinforced concrete, white; cross of yellow opaxit. No nave length/width/height published. Bells: St Wenceslas (500 kg) and St Ludmila (260 kg) in the tower (given 1995/1996); no ringing times found."
+  image: null
+
+- id: hus-house-vinohrady
+  name: { cs: "Husův sbor na Vinohradech", en: "Hus Congregation House (Vinohrady)" }
+  location: { lat: 50.07443, lon: 14.44889, osm: "way/481436656" }
+  district: "Praha 10"
+  summary:
+    en: "Pavel Janák's Hussite church house: a flat-roofed residential block with an open concrete tower of four posts carrying a large copper chalice."
+    cs: "Husitský sbor Pavla Janáka: obytný dům s plochou střechou a otevřená betonová věž ze čtyř pilířů s velkým měděným kalichem."
+  built: [1932, 1933]
+  architect: "Pavel Janák"
+  style: { en: "Constructivism / functionalism", cs: "konstruktivismus, funkcionalismus" }
+  height_m: { value: 34.5, source: 0 }
+  facts:
+    - { en: "The copper chalice on the tower is 2.35 m tall and weighs 700 kg.", cs: "Měděný kalich na věži je vysoký 2,35 m a váží 700 kg." }
+    - { en: "It was consecrated on 1 October 1933.", cs: "Vysvěcen byl 1. října 1933." }
+    - { en: "A columbarium floor was added in 1947.", cs: "V roce 1947 přibylo patro kolumbária." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hus%C5%AFv_sbor_(Vinohrady)", title: "cs.wikipedia: Husův sbor, Vinohrady (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/481436656", title: "OpenStreetMap way 481436656 (building at Dykova / U vodárny; identified by position)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Tower 34.5 m, six storeys, four corner pillars without infill, chalice on top. Residential block five storeys, flat roof. Brick masonry; tower a reinforced-concrete skeleton. Colours not stated. Bells: three installed in 2011 (belfry in the top storeys); no ringing times found. OSM outline is unnamed (matched by position)."
+  image: null
+
+- id: vinohrady-water-tower
+  name: { cs: "Vinohradská vodárenská věž", en: "Vinohrady Water Tower" }
+  location: { lat: 50.07521, lon: 14.44910, osm: "way/455314025", wikidata: "Q11903374" }
+  district: "Praha 10"
+  summary:
+    en: "The 1882 water tower on Korunní that supplied Vinohrady, with a viewing terrace on its top floor."
+    cs: "Vodárenská věž z roku 1882 v Korunní, která zásobovala Vinohrady; v nejvyšším patře má vyhlídkovou terasu."
+  built: 1882
+  architect: "Antonín Turek"
+  style: { en: "Neo-Renaissance historicism", cs: "historismus (novorenesance)" }
+  height_m: { value: 40, source: 0 }
+  facts:
+    - { en: "The tower has seven storeys.", cs: "Věž má sedm podlaží." }
+    - { en: "A viewing terrace lies about 40 m above the street.", cs: "Vyhlídková terasa je asi 40 m nad ulicí." }
+    - { en: "It is part of the old Vinohrady waterworks on Korunní.", cs: "Je součástí bývalé vinohradské vodárny v Korunní." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vinohradsk%C3%A1_vod%C3%A1rna", title: "cs.wikipedia: Vinohradská vodárna (as recorded in landmark_models.F)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/455314025", title: "OpenStreetMap way 455314025", accessed: 2026-12-01 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: false
+  note: "40 m is the terrace level; total height not published. Plan about 11.6 x 11.0 m (OSM). Roof form unverified. Style label is ours. Facts reuse the 2026-12-01 research, not re-fetched."
+  image: null
+
+- id: fortuna-arena-slavia
+  name: { cs: "Fortuna Arena (stadion Eden)", en: "Fortuna Arena (Eden stadium)" }
+  location: { lat: 50.06757, lon: 14.47151, osm: "way/4882812", wikidata: "Q64858" }
+  district: "Praha 10"
+  summary:
+    en: "SK Slavia's covered all-seat stadium, opened in 2008, with a column-free roof, a hotel in the north wing and a pitch sunk below the street."
+    cs: "Krytý stadion SK Slavia pro sedící diváky z roku 2008 se střechou bez sloupů, hotelem v severním křídle a zapuštěným hřištěm."
+  built: [2006, 2008]
+  architect: "Martin Kotík, Daniel Dvořák, Leoš Zeman"
+  style: { en: "Contemporary stadium", cs: "současný stadion" }
+  height_m: null
+  facts:
+    - { en: "The first match was played on 7 May 2008.", cs: "První zápas se hrál 7. května 2008." }
+    - { en: "The roof covers all stands without columns and weighs 1,300 tonnes.", cs: "Střecha kryje všechny tribuny bez sloupů a váží 1 300 tun." }
+    - { en: "The pitch of 105 x 68 m lies 5 m below the surrounding ground.", cs: "Hřiště 105 x 68 m leží 5 m pod okolním terénem." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Fortuna_Arena", title: "cs.wikipedia: Fortuna Arena (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://tn.nova.cz/sport/clanek/89703-novy-eden-luxus-pro-21-tisic-slavistu", title: "TN.cz 2008: roof, facade colours, pitch depth", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "No published building height or footprint size (use the OSM outline). Column-free roof, ceiling lined with Canadian cedar; facade announced in 2008 as brown-red wood imitation (today's look not checked). Capacity 19,370. Stadium name is a sponsor's."
+  image: null
+
+- id: rangherka
+  name: { cs: "Rangherka (vršovický zámeček)", en: "Rangherka (Vršovice Chateau)" }
+  location: { lat: 50.06991, lon: 14.45241, osm: "way/32609520", wikidata: "Q3935927" }
+  district: "Praha 10"
+  summary:
+    en: "Once a silk works with mulberry gardens, rebuilt as a neo-Renaissance little château with a hexagonal turret. Now a care home with a wedding hall."
+    cs: "Kdysi hedvábnická manufaktura s morušovými sady, přestavěná na novorenesanční zámeček s šestibokou věžičkou. Dnes domov pro seniory s obřadní síní."
+  built: [1899, 1900]
+  architect: null
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: null
+  facts:
+    - { en: "The first building went up in the 1840s with two floors and two low square towers.", cs: "První budova ze 40. let 19. století měla dvě podlaží a dvě nízké hranolové věže." }
+    - { en: "The 1899-1900 rebuild removed those towers and added a decorated hexagonal turret at the middle of the front.", cs: "Přestavba 1899-1900 věže odstranila a doprostřed průčelí přidala zdobenou šestibokou věž s altánem." }
+    - { en: "It was fully restored in 2010-2013.", cs: "Kompletní obnovou prošla v letech 2010-2013." }
+  sources:
+    - { url: "http://prague.eu/cs/objevujte/heroldovy-sady-a-rangherka-vrsovicky-zamecek/", title: "Prague.eu: Heroldovy sady and Rangherka", accessed: 2026-12-28 }
+    - { url: "https://cs.wikipedia.org/wiki/Rangherka", title: "cs.wikipedia: Rangherka (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Central hexagonal turret with gazebo on the main front. No published heights, plan size, roof or colours."
+  image: null
+
+- id: st-procopius-zizkov
+  name: { cs: "Kostel svatého Prokopa (Žižkov)", en: "Church of St Procopius (Žižkov)" }
+  location: { lat: 50.08410, lon: 14.45058, osm: "way/27895500", wikidata: "Q1296673" }
+  district: "Praha 3"
+  summary:
+    en: "Žižkov's neo-Gothic parish church, a three-aisled hall with a slender west tower full of bells."
+    cs: "Novogotický farní kostel na Žižkově, síňové trojlodí se štíhlou západní věží plnou zvonů."
+  built: [1898, 1903]
+  architect: "Josef Mocker, František Mikš"
+  style: { en: "Neo-Gothic", cs: "novogotika" }
+  height_m: { value: 73, source: 0 }
+  facts:
+    - { en: "It was consecrated on 27 September 1903.", cs: "Vysvěcen byl 27. září 1903." }
+    - { en: "The church is over 51 m long and 17 m wide, with vaults 16 m high.", cs: "Kostel je dlouhý přes 51 m, široký 17 m a klenba je vysoká 16 m." }
+    - { en: "Nine bells hang in the tower; the largest, Prokop of 1928, weighs 780 kg.", cs: "Ve věži visí devět zvonů; největší Prokop z roku 1928 váží 780 kg." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Prokopa_(%C5%BDi%C5%BEkov)", title: "cs.wikipedia: Kostel sv. Prokopa, Žižkov (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Length over 51 m, width 17 m, vault 16 m, tower 73 m (IPR 3D model measures 68.8 m) with a pyramid roof. Brick, stone and stucco. Bells: nine, plus two hour chimes in the east window of the belfry (pre-war); the source gives no striking or ringing times."
+  image: null
+
+- id: house-of-trade-unions
+  name: { cs: "Dům odborových svazů (Dům Radost, bývalý Všeobecný penzijní ústav)", en: "House of Trade Unions (Dům Radost, former General Pension Institute)" }
+  location: { lat: 50.08454, lon: 14.44221, osm: "way/1213287276", wikidata: "Q11863357" }
+  district: "Praha 3"
+  summary:
+    en: "Prague's first high-rise: a cross-shaped functionalist office tower clad in pale ceramic tiles, by Havlíček and Honzík."
+    cs: "První pražský výškový dům: funkcionalistická kancelářská stavba s křížovým půdorysem obložená světlými keramickými dlaždicemi od Havlíčka a Honzíka."
+  built: [1932, 1934]
+  architect: "Josef Havlíček, Karel Honzík"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: { value: 52, source: 0 }
+  facts:
+    - { en: "It is 52 m tall.", cs: "Je vysoký 52 m." }
+    - { en: "The ground plan is cross-shaped.", cs: "Má křížový půdorys." }
+    - { en: "The facades are clad in light RAKO ceramic tiles of 20 x 40 cm.", cs: "Fasády kryjí světlé keramické dlaždice RAKO o rozměru 20 x 40 cm." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/D%C5%AFm_odborov%C3%BDch_svaz%C5%AF", title: "cs.wikipedia: Dům odborových svazů (fact cross-check)", accessed: 2026-12-28 }
+    - { url: "https://www.wikidata.org/wiki/Q11863357", title: "Wikidata Q11863357 Dům Radost (position)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: false
+  note: "Height 52 m; cross-shaped plan; pale ceramic tile cladding; roof terrace. OSM has no clear outline for the whole house: way 1213287276 may be only one part, so the footprint match needs checking."
+  image: null
+
+- id: olsany-dormition-church
+  name: { cs: "Chrám Zesnutí přesvaté Bohorodice (Olšany)", en: "Orthodox Church of the Dormition (Olšany)" }
+  location: { lat: 50.08152, lon: 14.47557, osm: "way/27930022", wikidata: "Q4501082" }
+  district: "Praha 3"
+  summary:
+    en: "A small Russian Orthodox church of 1925 in Olšany cemetery, in the old Novgorod manner, with onion domes."
+    cs: "Malý ruský pravoslavný chrám z roku 1925 na Olšanských hřbitovech ve starém novgorodském duchu s cibulovými kopulemi."
+  built: [1924, 1925]
+  architect: "Vladimir Brandt"
+  style: { en: "Russian revival (Novgorod-Pskov)", cs: "ruský historizující sloh (novgorodsko-pskovský)" }
+  height_m: null
+  facts:
+    - { en: "It was consecrated on 22 November 1925.", cs: "Vysvěcen byl 22. listopadu 1925." }
+    - { en: "A round tower with a large onion dome rises over the nave, a slim turret with a smaller one over the gable.", cs: "Nad lodí se zvedá kulatá věž s velkou cibulovou kopulí, nad štítem štíhlá věžička." }
+    - { en: "The bells hang in two small chapel-like towers on heavy front piers.", cs: "Zvony visí ve dvou kapličkách na mohutných pilířích v průčelí." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/the-domes-of-the-ortodox-church-at-olsanske-cemetery", title: "Prague of a hundred towers: Orthodox church at Olšany", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Single-aisle rectangle; onion domes with crosses. No height, colours or ringing times published. Style label is ours, from the Novgorod-Pskov reference in a search excerpt (archiweb)."
+  image: null
+
+- id: st-roch-olsany
+  name: { cs: "Kostel svatého Rocha (Olšany)", en: "Church of St Roch (Olšany)" }
+  location: { lat: 50.08239, lon: 14.46002, osm: "way/27855190", wikidata: "Q3566053" }
+  district: "Praha 3"
+  summary:
+    en: "A small oval Baroque church with a dome and lantern, built in 1680-1682 after a plague."
+    cs: "Malý oválný barokní kostel s kopulí a lucernou z let 1680-1682, postavený po moru."
+  built: [1680, 1682]
+  architect: "Jean-Baptiste Mathey (attributed)"
+  style: { en: "Classicising Baroque", cs: "klasicizující baroko" }
+  height_m: null
+  facts:
+    - { en: "It was finished on 27 July 1682.", cs: "Dokončen byl 27. července 1682." }
+    - { en: "The plan is an ellipse covered by a dome with a small lantern.", cs: "Půdorys je elipsa zaklenutá kopulí s lucernou." }
+    - { en: "The roof was replaced during the 2005-2006 repairs.", cs: "Při opravě 2005-2006 dostal novou střechu." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Rocha_(%C5%BDi%C5%BEkov)", title: "cs.wikipedia: Kostel sv. Rocha, Žižkov (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Elliptical central plan, dome with lantern; stone and brick masonry. No dimensions, colours, bells or clock published."
+  image: null
+
+- id: army-museum-zizkov
+  name: { cs: "Armádní muzeum Žižkov", en: "Army Museum Žižkov" }
+  location: { lat: 50.08744, lon: 14.44504, osm: "way/10107260", wikidata: "Q15076006" }
+  district: "Praha 3"
+  summary:
+    en: "The interwar museum of Czechoslovak independence at the foot of Vítkov hill, reopened in 2022 after a long rebuilding."
+    cs: "Meziválečné muzeum boje za samostatnost na úpatí Vítkova, po dlouhé rekonstrukci znovu otevřené roku 2022."
+  built: [1927, 1929]
+  architect: "Jan Zázvorka"
+  style: { en: "Interwar moderne (traditional)", cs: "meziválečná moderna" }
+  height_m: null
+  facts:
+    - { en: "It was built as the Museum of the Liberation Memorial.", cs: "Vzniklo jako Muzeum památníku osvobození." }
+    - { en: "Its architect, Jan Zázvorka, had served as a legionary in Russia.", cs: "Architekt Jan Zázvorka byl sám legionářem v Rusku." }
+    - { en: "It reopened to the public on 28 October 2022.", cs: "Veřejnosti se znovu otevřelo 28. října 2022." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Arm%C3%A1dn%C3%AD_muzeum_%C5%BDi%C5%BEkov", title: "cs.wikipedia: Armádní muzeum Žižkov (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "No published dimensions, storeys, roof, materials or colours. Style label is ours."
+  image: null
+
+- id: negrelli-viaduct
+  name: { cs: "Negrelliho viadukt", en: "Negrelli Viaduct" }
+  location: { lat: 50.09444, lon: 14.44148, osm: "way/159493410", wikidata: "Q12040558" }
+  district: "Praha 8"
+  summary:
+    en: "The long stone railway viaduct of 1850 across Karlín, Štvanice and the Vltava, rebuilt stone by stone in 2017-2020."
+    cs: "Dlouhý kamenný železniční viadukt z roku 1850 přes Karlín, Štvanici a Vltavu, v letech 2017-2020 obnovený kámen po kameni."
+  built: [1846, 1849]
+  architect: "Alois Negrelli, Jan Perner"
+  style: { en: "Classical railway engineering", cs: "klasicistní technická stavba" }
+  height_m: null
+  facts:
+    - { en: "It opened on 1 June 1850 and originally had 87 arches.", cs: "Otevřen byl 1. června 1850 a měl původně 87 oblouků." }
+    - { en: "It is about 1,100 m long with a 7.6 m deck between stone parapets.", cs: "Měří asi 1 100 m a mezi kamennými zábradlími je 7,6 m." }
+    - { en: "It reopened after reconstruction on 1 June 2020.", cs: "Po rekonstrukci se znovu otevřel 1. června 2020." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Negrelliho_viadukt", title: "cs.wikipedia: Negrelliho viadukt (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Length 1,110-1,120 m; width 7.6 m; 8 granite segmental river arches of 25.29 m, one sandstone arch of 11.3 m, 76 sandstone semicircular arches of 6.4-10.8 m. Height not stated. Also in curiosities.C4."
+  image: null
+
+- id: new-synagogue-liben
+  name: { cs: "Libeňská synagoga (Synagoga na Palmovce)", en: "Libeň Synagogue (Palmovka)" }
+  location: { lat: 50.10410, lon: 14.47404, osm: "way/22563859", wikidata: "Q1872009" }
+  district: "Praha 8"
+  summary:
+    en: "A plain two-storey neo-Romanesque synagogue with a low gable roof by Palmovka, now used for culture."
+    cs: "Jednoduchá dvoupatrová novorománská synagoga s nízkou sedlovou střechou u Palmovky, dnes kulturní prostor."
+  built: [1846, 1858]
+  architect: null
+  style: { en: "Neo-Romanesque with oriental touches", cs: "novorománský sloh s orientálními prvky" }
+  height_m: null
+  facts:
+    - { en: "It was built on higher ground because the old synagogue kept flooding.", cs: "Postavili ji výše, protože starou synagogu opakovaně zaplavovala voda." }
+    - { en: "It was consecrated in 1858.", cs: "Vysvěcena byla roku 1858." }
+    - { en: "It is a three-aisled hall with a gallery on a rectangular plan.", cs: "Trojlodní sál s galerií stojí na obdélném půdorysu." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/nova-synagoga-v-libni", title: "Kudy z nudy (CzechTourism): Libeň synagogue", accessed: 2026-12-28 }
+    - { url: "https://www.praha8.cz/Liben-Synagogue.html?size=1", title: "Praha 8: Libeň Synagogue (search excerpt)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Two-storey rectangular block with a low gabled roof; stucco front that once carried the tablets of the Law. No dimensions or colours published."
+  image: null
+
+- id: st-nicholas-vrsovice
+  name: { cs: "Kostel svatého Mikuláše (Vršovice)", en: "Church of St Nicholas (Vršovice)" }
+  location: { lat: 50.06933, lon: 14.45188, osm: "way/33755862", wikidata: "Q12030948" }
+  district: "Praha 10"
+  summary:
+    en: "The old village church of Vršovice: a single Baroque nave and a tower with a large eight-sided onion dome."
+    cs: "Starý vršovický kostel: jednolodní barokní stavba a věž s mohutnou osmibokou cibulovou bání."
+  built: [1668, 1704]
+  architect: null
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: { value: 28, source: 0 }
+  facts:
+    - { en: "A church here is first recorded in 1328.", cs: "Zdejší kostel je poprvé doložen roku 1328." }
+    - { en: "In 1896 the nave was lengthened by 8 m.", cs: "Roku 1896 byla loď prodloužena o 8 m." }
+    - { en: "The tower clock of 1866 has four dials; the west one also shows the Moon's phase.", cs: "Věžní hodiny z roku 1866 mají čtyři ciferníky; západní ukazuje i fázi Měsíce." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Mikul%C3%A1%C5%A1e_(Vr%C5%A1ovice)", title: "cs.wikipedia: Kostel sv. Mikuláše, Vršovice (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Tower just under 28 m with four large windows, octagonal onion dome with lantern. Old nave 16.6 m long, 7.35 m wide, lengthened 8 m in 1896. Bells: a 1511 bell (~300 kg), bells of 400, 120 and 20 kg from 1923 and a 35 kg passing bell; four-dial clock (1866). No ringing or striking times found."
+  image: null
+
+- id: hus-house-vrsovice
+  name: { cs: "Husův sbor ve Vršovicích", en: "Hus Congregation House (Vršovice)" }
+  location: { lat: 50.06885, lon: 14.45391, osm: "way/49730211", wikidata: "Q12021003" }
+  district: "Praha 10"
+  summary:
+    en: "A 1930 Hussite church house with flats and a savings bank, marked by a square tower like a ship's lantern with a chalice and cross."
+    cs: "Husitský sbor z roku 1930 s byty a spořitelnou, se čtvercovou věží jako lodní lucernou s kalichem a křížem."
+  built: [1930, 1930]
+  architect: "Karel Truksa"
+  style: { en: "Modernism with constructivist features", cs: "moderna s prvky konstruktivismu" }
+  height_m: { value: 33, source: 0 }
+  facts:
+    - { en: "It opened on 21 December 1930.", cs: "Otevřen byl 21. prosince 1930." }
+    - { en: "The tower reaches 33 m including the chalice.", cs: "Věž s kalichem měří 33 m." }
+    - { en: "It has been a cultural monument since 2022.", cs: "Od roku 2022 je kulturní památkou." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/church-of-jan-hus-congregation-in-vrsovice", title: "Prague of a hundred towers: Hus congregation house, Vršovice", accessed: 2026-12-28 }
+    - { url: "https://prague.eu/cs/objevujte/husuv-sbor-vrsovice/", title: "Prague.eu: Husův sbor Vršovice", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Tower 33 m, rectangular, square chalice and cross on top; concrete with brick infill. The city tower page names the architect Václav Truksa, others Karel Truksa; Janák is credited with the tower design. No bells published."
+  image: null
+
+- id: holesovice-railway-bridge
+  name: { cs: "Holešovický železniční most", en: "Holešovice railway bridge" }
+  location: { lat: 50.11374, lon: 14.45089, osm: "way/180234261", wikidata: "Q12019993" }
+  district: "Praha 8"
+  summary:
+    en: "A skewed prestressed-concrete railway bridge of 1976 from Holešovice to Libeň, on round river piers."
+    cs: "Šikmý předpjatý betonový železniční most z roku 1976 z Holešovic do Libně na kruhových pilířích."
+  built: 1976
+  architect: null
+  style: { en: "Late modern engineering", cs: "technická stavba 70. let" }
+  height_m: null
+  facts:
+    - { en: "It was approved for use in December 1976.", cs: "Zkolaudován byl v prosinci 1976." }
+    - { en: "It has five equal spans of 77.5 m.", cs: "Má pět stejných polí po 77,5 m." }
+    - { en: "Four round piers stand in the river.", cs: "V řece stojí čtyři kruhové pilíře." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hole%C5%A1ovick%C3%BD_%C5%BEelezni%C4%8Dn%C3%AD_most", title: "cs.wikipedia: Holešovický železniční most (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Five spans of 77.5 m (about 387.5 m), each a two-hinged frame of prestressed concrete; four circular river piers. Width about 10 m seen only in a search excerpt."
+  image: null
+
+- id: barikadniku-bridge
+  name: { cs: "Most Barikádníků", en: "Barricade Fighters' Bridge" }
+  location: { lat: 50.11314, lon: 14.44541, osm: "way/4018506", wikidata: "Q12038720" }
+  district: "Praha 8"
+  summary:
+    en: "The wide steel-girder road bridge of 1980 linking Holešovice with Libeň and Troja."
+    cs: "Široký silniční most z ocelových nosníků z roku 1980 spojující Holešovice s Libní a Trojou."
+  built: [1972, 1980]
+  architect: "Jiří Trnka, Petr Dobrovský"
+  style: { en: "Late modern engineering", cs: "technická stavba 70. let" }
+  height_m: null
+  facts:
+    - { en: "The present bridge opened in 1980.", cs: "Dnešní most byl otevřen roku 1980." }
+    - { en: "It is 212 m long and 33.5 m wide.", cs: "Je dlouhý 212 m a široký 33,5 m." }
+    - { en: "A continuous steel girder rests on the line of the old piers.", cs: "Spojitý ocelový nosník spočívá nad středy starých pilířů." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Most_Barik%C3%A1dn%C3%ADk%C5%AF", title: "cs.wikipedia: Most Barikádníků (fact cross-check)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Length 212 m, width 33.5 m, spans 46.4 / 51.1 / 51.75 / 46.4 m; steel girder on the old piers. The OSM point is on its western half."
+  image: null

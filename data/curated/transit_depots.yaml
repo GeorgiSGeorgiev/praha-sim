@@ -242,6 +242,45 @@
   confidence: low
   estimate: false
 
+- id: depot-rail-vrsovice
+  type: depot
+  subtype: rail_depot
+  name: { cs: "Depo kolejových vozidel Praha-Vršovice", en: "Praha-Vršovice rail vehicle depot" }
+  location: { lat: 50.06069, lon: 14.45971, osm: "way/386352344" }
+  gate: null
+  nearest_stop: "Praha-Vršovice"
+  district: "Praha 10"
+  in_pilot_bbox: false
+  in_range_2km: true
+  status: active
+  summary: { en: "Czech Railways maintenance depot beside Vršovice station; it opened to the public for a railway open day in 2023.", cs: "Opravárenské depo Českých drah u vršovického nádraží; v roce 2023 se otevřelo veřejnosti při dni železnice." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/386352344", title: "OpenStreetMap: depot area", accessed: 2026-12-28 }
+    - { url: "https://pid.cz/prazsky-den-zeleznice-nabidne-prohlidku-vrsovickeho-depa-i-mimoradne-jizdy-20230909/", title: "PID: railway day with a visit to the Vršovice depot (2023, read via search summary)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+
+- id: depot-rail-liben
+  type: depot
+  subtype: rail_depot
+  name: { cs: "Depo kolejových vozidel Praha-Libeň", en: "Praha-Libeň rail vehicle depot" }
+  location: { lat: 50.09991, lon: 14.48239, osm: "way/369668721" }
+  gate: null
+  nearest_stop: "Praha-Libeň"
+  district: "Praha 9"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  summary: { en: "Railway vehicle depot by Praha-Libeň station, one of the Czech Railways maintenance sites in the city.", cs: "Depo kolejových vozidel u stanice Praha-Libeň, jedno z opravárenských pracovišť Českých drah ve městě." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/369668721", title: "OpenStreetMap: depot area", accessed: 2026-12-28 }
+    - { url: "https://www.ceskedrahy.cz/sites/default/files/soubory-ke-stazeni/provozni-rady/PR_Praha-Vrsovice_zmena2_20260601.pdf", title: "České dráhy operating rules for the Vršovice site (found with the search naming the Libeň centre; not read)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Current use rests on OSM and a search summary. OSM puts the area in the Hrdlořezy quarter, so it may lie just outside the Libeň cadastre."
+  estimate: false
+
 - id: funicular-petrin
   type: depot
   subtype: funicular

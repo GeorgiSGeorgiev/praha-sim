@@ -430,6 +430,119 @@
   estimate: false
   image: null
 
+# ---------------------------------------------------------------- added for Karlín, Vinohrady, Vršovice, Libeň (2026-12-28)
+- id: police-state-mo-karlin
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Karlín", en: "Police CR Local Department Karlín" }
+  location: { lat: 50.09107, lon: 14.44556, osm: "node/296749307" }
+  district: "Praha 8"
+  summary:
+    en: "State-police local department in Vítkova street, Karlín."
+    cs: "Místní oddělení státní policie ve Vítkově ulici v Karlíně."
+  address: "Vítkova 266/16, 186 00 Praha 8"
+  sources:
+    - { url: "https://policie.gov.cz/kontakty-praha-3", title: "Policie CR, contacts Praha III (read via search summary; page returned 503)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296749307", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Official page unreachable (503) on 2026-12-28; address comes from a search summary of it."
+  image: null
+
+- id: police-state-mo-liben
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Libeň", en: "Police CR Local Department Libeň" }
+  location: { lat: 50.10440, lon: 14.47303, osm: "node/585175548" }
+  district: "Praha 8"
+  summary:
+    en: "State-police local department in Zenklova street near Palmovka, Libeň."
+    cs: "Místní oddělení státní policie v Zenklově ulici u Palmovky v Libni."
+  address: "Zenklova 212/17, 180 00 Praha 8"
+  sources:
+    - { url: "https://policie.gov.cz/kontakty-praha-3", title: "Policie CR, contacts Praha III (read via search summary; page returned 503)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/585175548", title: "OpenStreetMap node tagged as the police department", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: police-state-mo-vinohrady
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Vinohrady", en: "Police CR Local Department Vinohrady" }
+  location: { lat: 50.07062, lon: 14.43474, osm: "node/296604864" }
+  district: "Praha 2"
+  summary:
+    en: "State-police local department in Šafaříkova street, at the western end of Vinohrady."
+    cs: "Místní oddělení státní policie v Šafaříkově ulici na západním okraji Vinohrad."
+  address: "Šafaříkova 607/12, 120 00 Praha 2"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-ii", title: "Policie CR, OR Praha II (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296604864", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "Address from a search summary of the official page. OSM files the house under the Vyšehrad quarter, so the cadastre is worth checking."
+  image: null
+
+- id: police-state-mo-vrsovice
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Vršovice", en: "Police CR Local Department Vršovice" }
+  location: { lat: 50.06525, lon: 14.46039, osm: "node/3739545828" }
+  district: "Praha 10"
+  summary:
+    en: "State-police local department in Přípotoční street, Vršovice, in the same house as a criminal-police unit of district directorate Praha IV."
+    cs: "Místní oddělení státní policie v Přípotoční ulici ve Vršovicích, ve stejném domě jako kriminální policie obvodního ředitelství Praha IV."
+  address: "Přípotoční 300/12, 101 00 Praha 10"
+  sources:
+    - { url: "https://policie.gov.cz/kontakty-praha-4", title: "Policie CR, contacts Praha IV (read via search summary; page returned 503)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/3739545828", title: "OpenStreetMap node tagged as the police department", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-10-litevska
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Vršovice (Litevská)", en: "Municipal Police beat station Vršovice (Litevská)" }
+  location: { lat: 50.07146, lon: 14.47673, osm: "node/296802036" }
+  district: "Praha 10"
+  summary:
+    en: "Municipal-police beat station in Litevská street near Kubánské náměstí."
+    cs: "Okrsková služebna městské policie v Litevské ulici u Kubánského náměstí."
+  address: "Litevská 1282/1, 100 00 Praha 10"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-10", title: "Městská policie hl. m. Prahy, OŘ Praha 10", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/296802036", title: "OpenStreetMap address node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  note: "The official page writes 'Litevská 1'; matched to the OSM node 1282/1."
+  image: null
+
+- id: police-municipal-sl-praha-10-za-sedmidomky
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Vršovice (Za Sedmidomky)", en: "Municipal Police beat station Vršovice (Za Sedmidomky)" }
+  location: { lat: 50.06352, lon: 14.47089, osm: "way/295723279" }
+  district: "Praha 10"
+  summary:
+    en: "Municipal-police beat station in Za Sedmidomky street, Vršovice."
+    cs: "Okrsková služebna městské policie v ulici Za Sedmidomky ve Vršovicích."
+  address: "Za Sedmidomky 462/14, Praha 10"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-10", title: "Městská policie hl. m. Prahy, OŘ Praha 10", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/295723279", title: "OpenStreetMap street Za Sedmidomky", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: false
+  note: "No OSM address node for the house: the point is on the street, not at the door."
+  image: null
+
 # ---------------------------------------------------------------- tow pounds
 - id: tow-pound-bozeny-nemcove
   type: tow_pound

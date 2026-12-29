@@ -1,0 +1,105 @@
+# Street art of ring 1, part A "east" (format of street_art.S3.yaml). Checked 2026-12-28. The game shows only a placeholder.
+- id: hrabal-wall-liben
+  name: { cs: "Zeď Bohumila Hrabala", en: "Bohumil Hrabal Wall" }
+  location: { lat: 50.10532, lon: 14.47602, osm: "node/3178436862", wikidata: "Q64961838" }
+  district: "Praha 8"
+  artist: "Táňa Svatošová"
+  year: 1999
+  ephemeral: true
+  legal_wall: true
+  link: "https://www.wikidata.org/wiki/Q64961838"
+  hint: { en: "Near Palmovka a wall remembers a writer who lived in the street and loved cats.", cs: "U Palmovky zeď připomíná spisovatele, který v té ulici bydlel a měl rád kočky." }
+  reveal_radius_m: 80
+  summary: { en: "A painted wall of 1999 in Na Hrázi, the Libeň street where Bohumil Hrabal lived, made in his memory.", cs: "Malovaná zeď z roku 1999 v ulici Na Hrázi, kde bydlel Bohumil Hrabal, vytvořená na jeho památku." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q64961838", title: "Wikidata: Zeď Bohumila Hrabala", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/3178436862", title: "OpenStreetMap: Hrabalova zeď", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Artist and year from Wikidata. Whether it is unchanged in late 2026, with Palmovka being rebuilt, was not confirmed. The commissioned status is assumed."
+  estimate: false
+  image: null
+
+- id: perak-mural-husitska
+  name: { cs: "Pérák na lávce přes Husitskou", en: "Pérák mural at the Husitská footbridge" }
+  location: { lat: 50.08696, lon: 14.44481, osm: "way/172856036" }
+  district: "Praha 3"
+  artist: "Toy_Box"
+  year: 2022
+  ephemeral: true
+  legal_wall: true
+  link: "https://praha.camp/en/magazine/detail/praha-ma-nove-muraly-zizkov-strezi-superhrdina-perak-tramvajove-obratiste-nadrazi-hostivar-se-promenilo-v-plovarnu"
+  hint: { en: "A spring-heeled hero of wartime legend guards the pillars over a Žižkov street.", cs: "Pérový hrdina z válečných pověstí hlídá pilíře nad žižkovskou ulicí." }
+  reveal_radius_m: 100
+  summary: { en: "Two large paintings by Toy_Box on the pillars and approach of the bridge over Husitská show Pérák, the anti-Nazi superhero of wartime Prague legend, whose stories are linked to Žižkov.", cs: "Dvě velké malby od Toy_Box na pilířích a nájezdu lávky přes Husitskou zobrazují Péráka, protinacistického superhrdinu z válečných pražských pověstí spjatých se Žižkovem." }
+  sources:
+    - { url: "https://praha.camp/en/magazine/detail/praha-ma-nove-muraly-zizkov-strezi-superhrdina-perak-tramvajove-obratiste-nadrazi-hostivar-se-promenilo-v-plovarnu", title: "CAMP: new murals, Pérák in Žižkov (2022)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/172856036", title: "OpenStreetMap: most Velká Hrabovka", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Position is the footbridge over Husitská that fits the description; present condition not checked."
+  estimate: false
+  image: null
+
+- id: nespoon-lace-kostnicke-namesti
+  name: { cs: "Žižkovská krajka", en: "Žižkov lace mural" }
+  location: { lat: 50.08586, lon: 14.44803, osm: "relation/14130027" }
+  district: "Praha 3"
+  artist: "NeSpoon"
+  year: 2026
+  ephemeral: true
+  legal_wall: true
+  link: "https://www.expats.cz/czech-news/article/new-mural-brings-czech-lace-to-a-prague-square"
+  hint: { en: "On a Žižkov square a plain technical building has put on pink lace.", cs: "Na žižkovském náměstí si obyčejná technická budova oblékla růžovou krajku." }
+  reveal_radius_m: 100
+  summary: { en: "Polish artist NeSpoon painted an enlarged 17th-century Czech bobbin lace on a transport company building at Kostnické náměstí in August 2026, during the Urban Pictus mural festival.", cs: "Polská umělkyně NeSpoon v srpnu 2026 při festivalu Urban Pictus přenesla zvětšenou českou paličkovanou krajku ze 17. století na budovu dopravního podniku na Kostnickém náměstí." }
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/new-mural-brings-czech-lace-to-a-prague-square", title: "Expats.cz: lace mural on Kostnické náměstí (2026)", accessed: 2026-12-28 }
+    - { url: "https://planujtrojku.cz/aktuality/nespoon-umelkyne-kterou-si-vybrala-krajka-n462527.htm", title: "Praha 3: NeSpoon (2026-08-26, seen as a search result)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The exact building is not mapped in OSM and no house number was found; the point is the square."
+  estimate: false
+  image: null
+
+- id: legal-wall-prokopova-zizkov
+  name: { cs: "Legální graffiti zdi v Prokopově ulici", en: "Legal graffiti walls in Prokopova street" }
+  location: { lat: 50.08642, lon: 14.45252, osm: "way/169569365" }
+  district: "Praha 3"
+  artist: "unknown"
+  year: null
+  ephemeral: true
+  legal_wall: true
+  link: "https://planujtrojku.cz/aktuality/praha-3-rozsiruje-legalni-plochy-pro-graffiti-reaguje-tak-i-na-podnety-mladych-n462270.htm"
+  hint: { en: "Retaining walls along a Žižkov road where painting is allowed.", cs: "Opěrné zdi u žižkovské silnice, kde se smí malovat." }
+  reveal_radius_m: 120
+  summary: { en: "Praha 3 lists walls along Prokopova, between Rokycanova, the footbridge and Chelčického, among its legal graffiti surfaces (list published in April 2026). The paintings change all the time.", cs: "Praha 3 uvádí zdi podél Prokopovy mezi Rokycanovou, lávkou a Chelčického mezi legálními plochami pro graffiti (seznam z dubna 2026). Malby se stále mění." }
+  sources:
+    - { url: "https://planujtrojku.cz/aktuality/praha-3-rozsiruje-legalni-plochy-pro-graffiti-reaguje-tak-i-na-podnety-mladych-n462270.htm", title: "Praha 3: more legal graffiti walls (2026-04-10)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/169569365", title: "OpenStreetMap: Prokopova", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The district gives streets only; the point is on Prokopova, not on a surveyed wall."
+  estimate: false
+  image: null
+
+- id: legal-wall-viktoria-stadium-zizkov
+  name: { cs: "Legální graffiti zdi u stadionu Viktorie", en: "Legal graffiti walls by the Viktoria stadium" }
+  location: { lat: 50.08515, lon: 14.44340, osm: "way/1006723461" }
+  district: "Praha 3"
+  artist: "unknown"
+  year: null
+  ephemeral: true
+  legal_wall: true
+  link: "https://planujtrojku.cz/aktuality/praha-3-rozsiruje-legalni-plochy-pro-graffiti-reaguje-tak-i-na-podnety-mladych-n462270.htm"
+  hint: { en: "Behind a small football ground the walls are free for spray cans.", cs: "Za malým fotbalovým stadionem jsou zdi volné pro spreje." }
+  reveal_radius_m: 100
+  summary: { en: "Walls at the FK Viktoria Žižkov ground, near the transformer station and Siwiecova street, are on Praha 3's list of legal graffiti surfaces published in April 2026.", cs: "Zdi u stadionu FK Viktoria Žižkov poblíž trafostanice a Siwiecovy ulice jsou na seznamu legálních graffiti ploch Prahy 3 z dubna 2026." }
+  sources:
+    - { url: "https://planujtrojku.cz/aktuality/praha-3-rozsiruje-legalni-plochy-pro-graffiti-reaguje-tak-i-na-podnety-mladych-n462270.htm", title: "Praha 3: more legal graffiti walls (2026-04-10)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/1006723461", title: "OpenStreetMap: Siwiecova", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The district gives no coordinates; the point is on Siwiecova beside the ground."
+  estimate: false
+  image: null

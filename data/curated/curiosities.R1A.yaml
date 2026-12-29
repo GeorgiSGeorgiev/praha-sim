@@ -1,0 +1,164 @@
+# Curiosities of ring 1, part A "east" (format of curiosities.C4.yaml). Checked 2026-12-28.
+- id: hasek-equestrian-bust-zizkov
+  name: { cs: "Jezdecký pomník Jaroslava Haška", en: "Jaroslav Hašek equestrian bust" }
+  location: { lat: 50.08652, lon: 14.45264, osm: "node/1200846325", wikidata: "Q27949246" }
+  district: "Praha 3"
+  kind: sculpture
+  hint: { en: "In a small Žižkov square a horse carries something very unlike a general.", cs: "Na malém žižkovském náměstí nese kůň něco, co se generálovi vůbec nepodobá." }
+  reveal_radius_m: 120
+  summary: { en: "On Prokopovo náměstí a horse carries the writer's bust behind a pub counter. Karel Nepraš won the competition in the 1990s; after his death his daughter Karolína finished the work, unveiled in 2005.", cs: "Na Prokopově náměstí nese kůň bustu spisovatele za výčepním pultem. Soutěž vyhrál v 90. letech Karel Nepraš, po jeho smrti dílo dokončila dcera Karolína; odhaleno 2005." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/prokopovo-namesti-square", title: "Prague.eu: Prokopovo náměstí", accessed: 2026-12-28 }
+    - { url: "https://en.wikipedia.org/wiki/Statue_of_Jaroslav_Ha%C5%A1ek", title: "Wikipedia: Statue of Jaroslav Hašek (authors, date)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: old-jewish-cemetery-zizkov
+  name: { cs: "Starý židovský hřbitov na Žižkově", en: "Old Jewish Cemetery in Žižkov" }
+  location: { lat: 50.08159, lon: 14.45080, osm: "relation/1515628" }
+  district: "Praha 3"
+  kind: grave
+  hint: { en: "At the foot of the TV tower, behind a wall, old gravestones are what is left of something much larger.", cs: "U paty vysílače zbyly za zdí staré náhrobky z něčeho mnohem většího." }
+  reveal_radius_m: 100
+  summary: { en: "Founded in 1680 for plague victims and used until 1890. Most of it became a park in the 1960s and it was damaged again when the TV tower was built. The surviving part by Fibichova has been open since 2001.", cs: "Založen 1680 jako morový hřbitov, pohřbívalo se do 1890. Většinu v 60. letech proměnili v park a další škody přinesla stavba vysílače. Zachovaná část u Fibichovy je od roku 2001 přístupná." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/stary-zidovsky-hrbitov-na-zizkove/", title: "Prague.eu: Old Jewish Cemetery in Žižkov", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/1515628", title: "OpenStreetMap: Starý židovský hřbitov", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: old-jewish-cemetery-liben
+  name: { cs: "Zasypaný židovský hřbitov v Libni", en: "Buried Jewish cemetery of Libeň" }
+  location: { lat: 50.10302, lon: 14.47156, osm: "way/28273858", wikidata: "Q12056291" }
+  district: "Praha 8"
+  kind: grave
+  hint: { en: "By the tracks in Libeň lies a plot where the gravestones disappeared under rubble.", cs: "U trati v Libni je pozemek, kde náhrobky zmizely pod sutí." }
+  reveal_radius_m: 120
+  summary: { en: "Burials in this old Libeň Jewish cemetery ended in 1892. The railway station and later the Libeň Bridge took parts of it, and in 1965 the rest was filled with rubble and covered with soil.", cs: "Na starém libeňském židovském hřbitově se přestalo pohřbívat v roce 1892. Část ubralo nádraží a pak Libeňský most, v roce 1965 zbytek zavezli sutí a zeminou." }
+  sources:
+    - { url: "https://invenio.nusl.cz/record/403634", title: "National Repository of Grey Literature: Libeň Jewish cemetery (seen as a search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/28273858", title: "OpenStreetMap: Starý židovský hřbitov", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+  note: "History from a search summary of a catalogue record; what is visible today was not checked."
+
+- id: jan-palach-grave-olsany
+  name: { cs: "Hrob Jana Palacha", en: "Grave of Jan Palach" }
+  location: { lat: 50.07865, lon: 14.46791, osm: "node/4520209389" }
+  district: "Praha 3"
+  kind: grave
+  hint: { en: "In the great Olšany cemeteries one bronze plate marks a grave that the secret police once emptied.", cs: "Na Olšanských hřbitovech značí bronzová deska hrob, který kdysi tajná policie vyprázdnila." }
+  reveal_radius_m: 80
+  summary: { en: "Jan Palach, the student who burned himself in protest in 1969, was buried here. In 1973 the remains were exhumed under police pressure and cremated; the urn returned from Všetaty in 1990. The bronze is by Olbram Zoubek.", cs: "Zde byl pohřben Jan Palach, student, který se roku 1969 na protest upálil. V roce 1973 ostatky pod nátlakem exhumovali a zpopelnili; urna se ze Všetat vrátila 1990. Bronz je od Olbrama Zoubka." }
+  sources:
+    - { url: "https://janpalach.cz/en/default/mista-pameti/hrob", title: "janpalach.cz (Charles University project): the grave", accessed: 2026-12-28 }
+    - { url: "https://www.kudyznudy.cz/aktivity/hrob-jana-palacha-na-olsanech", title: "Kudy z nudy: grave of Jan Palach", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+  note: "The OSM node is a memorial sculpture named Jan Palach in the cemetery; that it marks the grave itself was not confirmed by a plot number."
+
+- id: anthropoid-memorial-liben
+  name: { cs: "Pomník operace Anthropoid", en: "Operation Anthropoid Memorial" }
+  location: { lat: 50.11784, lon: 14.46518, osm: "node/540865934", wikidata: "Q12043646" }
+  district: "Praha 8"
+  kind: memorial
+  hint: { en: "Beside a busy road in upper Libeň three figures stand high above a vanished hairpin bend.", cs: "U rušné silnice v horní Libni stojí vysoko tři postavy nad zmizelou zatáčkou." }
+  reveal_radius_m: 150
+  summary: { en: "Where paratroopers attacked Reinhard Heydrich on 27 May 1942, a steel wedge about nine metres high carries three figures with outstretched arms. It was unveiled on the 67th anniversary in 2009.", cs: "V místě, kde 27. května 1942 parašutisté zaútočili na Reinharda Heydricha, nese asi devítimetrový ocelový klín tři postavy s rozpjatýma rukama. Odhalen byl k 67. výročí v roce 2009." }
+  sources:
+    - { url: "https://www.praha8.cz/Operation-Anthropoid-Memorial.html", title: "Praha 8: Operation Anthropoid Memorial", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/540865934", title: "OpenStreetMap: memorial", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: invalidovna-metro-stained-glass-sport
+  name: { cs: "Vitráž Sport ve stanici Invalidovna", en: "Sport stained glass at Invalidovna metro" }
+  location: { lat: 50.09715, lon: 14.46393, osm: "node/4924275524", wikidata: "Q123719997" }
+  district: "Praha 8"
+  kind: art
+  hint: { en: "Go down into a Karlín metro station and look for coloured athletes, a trace of Games that never came.", cs: "Sejděte do karlínské stanice metra a najděte barevné sportovce, stopu her, které nepřišly." }
+  reveal_radius_m: 80
+  summary: { en: "A colourful stained-glass wall by Eva Heřmanská in the Invalidovna station recalls the unrealised plan to hold the 1980 Summer Olympics nearby.", cs: "Pestrá vitráž Evy Heřmanské ve stanici Invalidovna připomíná neuskutečněný plán uspořádat poblíž letní olympijské hry 1980." }
+  sources:
+    - { url: "https://prague.eu/cs/v-metru-jako-v-galerii/", title: "Prague.eu: art in the metro", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/node/4924275524", title: "OpenStreetMap: artwork node", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: old-vitkov-railway-path
+  name: { cs: "Cyklostezka po staré trati pod Vítkovem", en: "Path on the old railway below Vítkov" }
+  location: { lat: 50.08754, lon: 14.45031, osm: "way/32816572" }
+  district: "Praha 3"
+  kind: transport
+  hint: { en: "A level path under the Vítkov ridge once carried trains.", cs: "Po rovné stezce pod hřebenem Vítkova kdysi jezdily vlaky." }
+  reveal_radius_m: 200
+  summary: { en: "A walking and cycling path of about 2 km on a single-track line built in 1870-1872. Trains moved to the new Vítkov tunnels in 2008 and the old corridor became a path.", cs: "Asi 2 km dlouhá stezka pro pěší a cyklisty na jednokolejné trati z let 1870-1872. Vlaky se v roce 2008 přesunuly do nových vítkovských tunelů a ze staré dráhy vznikla stezka." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/cyklostezka-pod-vitkovem-v-praze", title: "Kudy z nudy: cycle path below Vítkov", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/32816572", title: "OpenStreetMap: cyklostezka Staré spojení", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: false
+  image: null
+  note: "The year the path opened differs between sources (2010 or 2011), so it is not given."
+
+- id: grotta-havlickovy-sady
+  name: { cs: "Grotta v Havlíčkových sadech", en: "The Grotta in Havlíček Gardens" }
+  location: { lat: 50.07004, lon: 14.44331, osm: "relation/4846624" }
+  district: "Praha 2"
+  kind: oddity
+  hint: { en: "In a Vinohrady park, rocks and caves turn out to be made by hand, mostly of brick.", cs: "Ve vinohradském parku jsou skály a jeskyně vyrobené lidmi, hlavně z cihel." }
+  reveal_radius_m: 100
+  summary: { en: "An artificial grotto of the Gröbe gardens, built between 1870 and 1887. After more than 60 years of neglect only a damaged shell remained; Praha 2 restored it in 2009-2011. It now also hosts summer theatre.", cs: "Umělá jeskyně v Gröbeho zahradách z let 1870-1887. Po více než 60 letech bez údržby z ní zbylo torzo, Praha 2 ji obnovila v letech 2009-2011. Dnes se tu hraje i letní divadlo." }
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/grotta-restauratorska-obnova-zdevastovane-grotty-do-puvodni-podoby", title: "Archiweb: restoration of the Grotta", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/relation/4846624", title: "OpenStreetMap: grotta", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vinohrady-rail-tunnels
+  name: { cs: "Vinohradské železniční tunely", en: "Vinohrady railway tunnels" }
+  location: { lat: 50.07570, lon: 14.43319, osm: "way/25893994", wikidata: "Q11903375" }
+  district: "Praha 2"
+  kind: transport
+  hint: { en: "Under the houses near Czech Radio, trains have run through the hill since 1871.", cs: "Pod domy u Českého rozhlasu jezdí vlaky skrz kopec od roku 1871." }
+  reveal_radius_m: 200
+  summary: { en: "The first tunnel, over a kilometre long, opened on 19 September 1871 and links the main station with the lines to the south and west. A second followed in 1944 and a third about 1989.", cs: "První tunel, dlouhý přes kilometr, byl otevřen 19. září 1871 a spojuje hlavní nádraží s tratěmi na jih a západ. Druhý přibyl v roce 1944 a třetí kolem roku 1989." }
+  sources:
+    - { url: "https://english.radio.cz/node/8615619", title: "Radio Prague: 135 years of the Vinohrady tunnel", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/25893994", title: "OpenStreetMap: Tunel I", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: high
+  estimate: false
+  image: null
+
+- id: waldes-button-museum-vrsovice
+  name: { cs: "Bývalé Waldesovo muzeum knoflíků a spínadel", en: "Former Waldes museum of buttons and fasteners" }
+  location: { lat: 50.06866, lon: 14.45793, osm: "node/296781326" }
+  district: "Praha 10"
+  kind: history
+  hint: { en: "A corner house in Vršovice once held a whole museum about the things that keep clothes done up.", cs: "V nárožním domě ve Vršovicích bývalo celé muzeum o tom, čím se zapínají šaty." }
+  reveal_radius_m: 100
+  summary: { en: "Jindřich Waldes, whose Vršovice factory made snap fasteners, founded a museum of buttons and fasteners in 1916. It lasted until 1945; the collection later went largely to Jablonec nad Nisou.", cs: "Jindřich Waldes, jehož vršovická továrna vyráběla patentky, založil v roce 1916 muzeum knoflíků a spínadel. Trvalo do roku 1945; sbírka později z velké části skončila v Jablonci nad Nisou." }
+  sources:
+    - { url: "https://msb-jablonec.cz/assets/veda_a_vyzkum/2022/1a-jost-hruskova-sbirka-waldes.fn_02_2021.pdf", title: "Museum of Glass and Jewellery: the Waldes collection (read as a search summary)", accessed: 2026-12-28 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/waldes-stvoril-knoflikove-imperium-koh-i-noor-padl-za-obet-nacistum-pripomina-ho-vystava-28964", title: "ČT24: Jindřich Waldes and Koh-i-noor", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: false
+  image: null
+  note: "The house (Slovinská 262/1) and the years 1916-1945 come from search summaries only; the present use of the house was not checked."

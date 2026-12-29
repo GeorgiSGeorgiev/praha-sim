@@ -22,27 +22,6 @@
   estimate: false
   image: null
 
-- id: fortuna-arena-slavia
-  type: sports
-  subtype: stadium
-  name: { cs: "Fortuna Arena (stadion SK Slavia Praha, dříve Eden)", en: "Fortuna Arena (SK Slavia Praha stadium, formerly Eden)" }
-  location: { lat: 50.06757, lon: 14.47151, osm: "way/4882812", wikidata: "Q64858" }
-  district: "Praha 10"
-  summary:
-    en: "Modern all-seated football stadium in Vršovice, home of SK Slavia Praha. It opened in 2008 as Eden and has carried several sponsor names since; the current one dates from 2022. Capacity is about 19,000."
-    cs: "Moderní stadion ve Vršovicích, domov SK Slavia Praha. Otevřel se roku 2008 jako Eden, od té doby nesl několik sponzorských názvů, současný platí od roku 2022. Kapacita je kolem 19 tisíc diváků."
-  address: "U Slavie 1540/2a, 100 00 Praha 10"
-  built: 2008
-  sources:
-    - { url: "https://prague.eu/cs/objevujte/fortuna-arena-eden-arena-sk-slavia-praha/", title: "Prague.eu (city tourism portal): Fortuna Arena", accessed: 2026-12-02 }
-    - { url: "https://www.kudyznudy.cz/aktivity/stadion-eden-v-praze-vrsovicich", title: "Kudy z nudy (CzechTourism): address", accessed: 2026-12-02 }
-    - { url: "https://www.openstreetmap.org/way/4882812", title: "OpenStreetMap: stadium outline", accessed: 2026-12-02 }
-  verified: 2026-12-02
-  confidence: high
-  note: "Opening date is given as April or May 2008 by different sources, so only the year is used. Capacity 19,370 seats per the city portal; stated here as 'about 19,000'. No dedicated stadium website found; the club site slavia.cz was not fetched."
-  estimate: false
-  image: null
-
 - id: stadion-dolicek
   type: sports
   subtype: stadium
@@ -101,25 +80,6 @@
   verified: 2026-12-02
   confidence: medium
   note: "Status from 2025 news in search snippets only; no construction start was confirmed as of this date. Address is a rough locator."
-  estimate: false
-  image: null
-
-- id: o2-arena
-  type: sports
-  subtype: arena
-  name: { cs: "O2 arena", en: "O2 arena" }
-  location: { lat: 50.10475, lon: 14.49362, osm: "way/14609797", wikidata: "Q692207" }
-  district: "Praha 9"
-  summary:
-    en: "Large multi-purpose indoor arena in Libeň and Prosek, opened in 2004 for the ice hockey World Championship. It hosts HC Sparta Praha, big concerts and other events, with room for up to about 20,000 people."
-    cs: "Velká víceúčelová hala v Libni a na Proseku, otevřená roku 2004 před mistrovstvím světa v hokeji. Hraje v ní HC Sparta Praha, konají se tu velké koncerty a další akce, až pro zhruba 20 tisíc lidí."
-  address: "Českomoravská 2345/17a, 190 00 Praha 9"
-  built: 2004
-  sources:
-    - { url: "https://prague.eu/cs/objevujte/o2-arena/", title: "Prague.eu (city tourism portal): O2 arena", accessed: 2026-12-02 }
-    - { url: "https://www.openstreetmap.org/way/14609797", title: "OpenStreetMap: arena outline", accessed: 2026-12-02 }
-  verified: 2026-12-02
-  confidence: high
   estimate: false
   image: null
 

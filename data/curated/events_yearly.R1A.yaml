@@ -1,0 +1,212 @@
+# Yearly events of ring 1, part A "east" (format of events_yearly.Y1.yaml). Checked 2026-12-28.
+# Vinohradské vinobraní, Grébovka and the Žižkov masopust are already in seasonal.F1.yaml.
+# `kind: match` and `date_rule.kind: season` are new here: a season of home games, not one date.
+# `people_typical` is our estimate of people present at once.
+
+- id: yearly-karlin-masopust
+  name: { cs: "Karlínský masopust", en: "Karlín carnival" }
+  location: { lat: 50.09452, lon: 14.45914, osm: "way/35920854" }
+  district: "Praha 8"
+  kind: parade
+  date_rule: { kind: nth_weekday, month: 2, weekday: sat, nth: 1 }
+  dates_known: ["2026-02-07"]
+  hours: ["13:00", "19:00"]
+  route: ["Kaizlovy sady", "Karlínské náměstí"]
+  route_estimate: false
+  people_typical: 1500
+  estimate: true
+  look: { cs: "Průvod masek s chůdaři jde z parku na náměstí, kde jsou stánky, divadlo a masopustní dobroty.", en: "Masks and stilt walkers parade from the park to the square with stalls, theatre and carnival food." }
+  summary: { cs: "Sobotní masopust v Karlíně: ve 13 h začíná v Kaizlových sadech, od 14 h hlavní program na Karlínském náměstí. Na rok 2027 se chystá 24. ročník.", en: "A Saturday carnival in Karlín: it starts at 13:00 in Kaizl Gardens, the main programme from 14:00 on Karlín Square. 2027 is announced as the 24th edition." }
+  recurs: true
+  sources:
+    - { url: "https://prague.eu/en/akce/karlin-carnival", title: "Prague.eu: Karlín Carnival", accessed: 2026-12-28 }
+    - { url: "https://www.kudyznudy.cz/aktuality/nejveselejsi-svatek-roku-masopust", title: "Kudy z nudy: 7 February 2026", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "The date rule (first Saturday of February) rests on 2026 only; the 2027 date was not found. Crowd is our estimate."
+  image: null
+
+- id: yearly-vrsovice-masopust
+  name: { cs: "Masopust na Desítce (Vršovice)", en: "Vršovice carnival (Praha 10)" }
+  location: { lat: 50.06892, lon: 14.45918, osm: "relation/7451872" }
+  district: "Praha 10"
+  kind: parade
+  date_rule: { kind: nth_weekday, month: 2, weekday: sat, nth: 2 }
+  dates_known: ["2026-02-14"]
+  hours: ["14:00", "20:00"]
+  places:
+    - { name: "náměstí Svatopluka Čecha", lat: 50.06892, lon: 14.45918, radius_m: 80 }
+  people_typical: 800
+  estimate: true
+  look: { cs: "Na Čecháči se scházejí masky, v půl čtvrté projdou Vršovicemi a večer hoří ohně.", en: "Masked people gather on the square, parade through Vršovice mid-afternoon and end around open fires." }
+  summary: { cs: "Masopust Prahy 10 s Vzletem: od 14 h na náměstí Svatopluka Čecha, v 15:30 průvod Vršovicemi, večer zábava ve Vzletu.", en: "Praha 10's carnival with the Vzlet culture house: from 14:00 on Svatopluka Čecha Square, a parade at 15:30 and an evening party at Vzlet." }
+  recurs: true
+  sources:
+    - { url: "https://praha10.cz/kalendar-udalosti/masopust-na-desitce-2/", title: "Praha 10: Masopust na Desítce (read as a search summary)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Known from a search summary of the 2026 programme only; the parade streets and the yearly date are not sourced."
+  image: null
+
+- id: yearly-zazit-karlin-jinak
+  name: { cs: "Zažít Karlín jinak", en: "Experience Karlín Differently street festival" }
+  location: { lat: 50.09456, lon: 14.45760, osm: "way/4341454" }
+  district: "Praha 8"
+  kind: gathering
+  date_rule: { kind: nth_weekday, month: 9, weekday: sat, nth: 3 }
+  dates_known: ["2026-09-19"]
+  hours: ["14:00", "21:00"]
+  places:
+    - { name: "Urxova", lat: 50.09456, lon: 14.45760, radius_m: 100 }
+  people_typical: 600
+  estimate: true
+  look: { cs: "Ulice bez aut se stolky, dětskými dílnami, hudbou a jídlem od sousedů.", en: "A car-free street with tables, children's workshops, music and food from neighbours." }
+  summary: { cs: "Sousedská slavnost v rámci celostátního Zažít město jinak: Urxova ulice se na den zavře autům a program běží od 14 do asi 21 h.", en: "A neighbourhood festival of the national Zažít město jinak day: Urxova street closes to cars and the programme runs from 14:00 to about 21:00." }
+  recurs: true
+  sources:
+    - { url: "https://karlinjinak.cz/en/", title: "Zažít Karlín jinak 2026", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Third Saturday of September is our reading of the national festival's custom; the street can change. Crowd is our estimate."
+  image: null
+
+- id: yearly-korso-krymska
+  name: { cs: "Korso Krymská", en: "Korso Krymská street party" }
+  location: { lat: 50.07108, lon: 14.45038, osm: "way/4340785" }
+  district: "Praha 10"
+  kind: gathering
+  date_rule: { kind: nth_weekday, month: 5, weekday: sat, nth: 4 }
+  dates_known: ["2025-05-24", "2026-05-23", "2026-09-12"]
+  hours: ["12:00", "22:00"]
+  hours_estimate: true
+  places:
+    - { name: "Krymská", lat: 50.07108, lon: 14.45038, radius_m: 150 }
+  people_typical: 3000
+  estimate: true
+  look: { cs: "Krymská bez aut plná lidí, s pódii, stánky a stolky před kavárnami.", en: "Car-free Krymská packed with people, stages, stalls and tables outside the cafés." }
+  summary: { cs: "Sousedská slavnost v Krymské ulici ve Vršovicích, poprvé 2013; po čtyřleté pauze obnovená. Koná se v květnu, v roce 2026 i v září.", en: "A street party in Krymská, Vršovice, first held in 2013 and revived after a four-year pause. It takes place in May, and in 2026 also in September." }
+  recurs: true
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/korso-krymska-how-to-visit-prague-s-annual-bohemian-block-party-like-a-local", title: "Expats.cz: Korso Krymská (2025)", accessed: 2026-12-28 }
+    - { url: "https://prague.eu/cs/akce/korso-krymska/", title: "Prague.eu: 12 September 2026 listing (seen as a search result)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "The 2026 dates come from search results; the May rule is our estimate. Hours and crowd are estimates."
+  image: null
+
+- id: yearly-slavia-eden-matches
+  name: { cs: "Zápasy Slavie v Edenu", en: "Slavia Prague home matches at Eden" }
+  location: { lat: 50.06747, lon: 14.47146, osm: "relation/4143072" }
+  district: "Praha 10"
+  kind: match
+  date_rule: { kind: season, from: "07-20", to: "05-31", every_days: 14 }
+  dates_known: []
+  hours: ["15:00", "21:00"]
+  hours_estimate: true
+  places:
+    - { name: "Fortuna Arena, U Slavie", lat: 50.06747, lon: 14.47146, radius_m: 200 }
+  people_typical: 17000
+  estimate: true
+  look: { cs: "Proudy fanoušků v červenobílé od tramvají a vlaku k osvětlenému stadionu, zpěv a bubny.", en: "Streams of fans in red and white walk from trams and trains to the floodlit ground, singing and drumming." }
+  summary: { cs: "Domácí zápasy SK Slavia Praha na stadionu v Edenu pro 19 370 diváků, během sezony zhruba jednou za dva týdny.", en: "SK Slavia Prague's home games at the 19,370-seat Eden stadium, roughly every other week in the season." }
+  recurs: true
+  sources:
+    - { url: "https://prague.eu/en/objevujte/fortuna-arena-eden-arena/", title: "Prague.eu: Fortuna Arena", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Season window, frequency, hours and turnout are our estimates, no fixture list was read; the sponsor name may change."
+  image: null
+
+- id: yearly-bohemians-dolicek-matches
+  name: { cs: "Zápasy Bohemians v Ďolíčku", en: "Bohemians 1905 home matches at Ďolíček" }
+  location: { lat: 50.06699, lon: 14.45413, osm: "way/211776888", wikidata: "Q1749400" }
+  district: "Praha 10"
+  kind: match
+  date_rule: { kind: season, from: "07-20", to: "05-31", every_days: 14 }
+  dates_known: []
+  hours: ["15:00", "20:00"]
+  hours_estimate: true
+  places:
+    - { name: "Ďolíček, Vršovická", lat: 50.06699, lon: 14.45413, radius_m: 120 }
+  people_typical: 4500
+  estimate: true
+  look: { cs: "Zelenobílé šály po celých Vršovicích a plný chodník před stadionem.", en: "Green and white scarves all over Vršovice and a full pavement outside the ground." }
+  summary: { cs: "Domácí zápasy Bohemians 1905 ve vršovickém Ďolíčku s kapacitou 6 250 míst v sezoně 2026/27.", en: "Bohemians 1905 home games at Ďolíček in Vršovice, capacity 6,250 in the 2026/27 season." }
+  recurs: true
+  sources:
+    - { url: "https://bohemians.cz/dolicek", title: "Bohemians 1905: Ďolíček stadium", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Season window, frequency, hours and turnout are our estimates. A new south stand is being built, so capacity will change."
+  image: null
+
+- id: yearly-viktoria-zizkov-matches
+  name: { cs: "Zápasy Viktorie Žižkov", en: "Viktoria Žižkov home matches" }
+  location: { lat: 50.08394, lon: 14.44454, osm: "way/30916102", wikidata: "Q1535592" }
+  district: "Praha 3"
+  kind: match
+  date_rule: { kind: season, from: "07-20", to: "05-31", every_days: 14 }
+  dates_known: []
+  hours: ["10:00", "18:00"]
+  hours_estimate: true
+  places:
+    - { name: "Stadion Viktorie, Seifertova", lat: 50.08394, lon: 14.44454, radius_m: 80 }
+  people_typical: 1000
+  estimate: true
+  look: { cs: "Malý stadion mezi domy, červeně pruhované dresy a fronta u piva.", en: "A small ground wedged between tenements, striped shirts and a queue for beer." }
+  summary: { cs: "Domácí druholigové zápasy FK Viktoria Žižkov na stadionu u Seifertovy ulice.", en: "FK Viktoria Žižkov's home games in the second league at the ground off Seifertova street." }
+  recurs: true
+  sources:
+    - { url: "https://www.livesport.cz/tym/zizkov/xWWzm0zj/program/", title: "Livesport: Viktoria Žižkov fixtures (seen as a search result)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/30916102", title: "OpenStreetMap: FK Viktoria Žižkov ground", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "League, frequency, hours and turnout are not checked on an official page; turnout is our estimate."
+  image: null
+
+- id: yearly-sparta-o2-arena-hockey
+  name: { cs: "Hokej Sparty v O2 areně", en: "Sparta Prague ice hockey at O2 arena" }
+  location: { lat: 50.10476, lon: 14.49362, osm: "way/14609797", wikidata: "Q692207" }
+  district: "Praha 9"
+  kind: match
+  date_rule: { kind: season, from: "09-10", to: "04-30", every_days: 7 }
+  dates_known: ["2027-01-03", "2027-01-08", "2027-01-15", "2027-01-22"]
+  hours: ["16:00", "21:00"]
+  hours_estimate: true
+  places:
+    - { name: "O2 arena, Českomoravská", lat: 50.10476, lon: 14.49362, radius_m: 150 }
+  people_typical: 10000
+  estimate: true
+  look: { cs: "Před arénou dav v sparťanských dresech proudí od metra Českomoravská.", en: "A crowd in Sparta shirts flows from Českomoravská metro to the arena." }
+  summary: { cs: "Domácí extraligové zápasy HC Sparta Praha v libeňské O2 areně, obvykle v 16:00 nebo 18:30. Hala hostí i velké koncerty, asi 20 000 míst.", en: "HC Sparta Prague's home league games at O2 arena in Libeň, usually at 16:00 or 18:30. The hall also hosts large concerts, about 20,000 seats." }
+  recurs: true
+  sources:
+    - { url: "https://www.hcsparta.cz/tickets", title: "HC Sparta: tickets 2026/27", accessed: 2026-12-28 }
+    - { url: "https://prague.eu/en/objevujte/o2-arena", title: "Prague.eu: O2 arena", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Season window, frequency and turnout are our estimates; concert dates are not listed."
+  image: null
+
+- id: yearly-vitkov-victory-day
+  name: { cs: "Pietní akt Dne vítězství na Vítkově", en: "Victory Day ceremony on Vítkov" }
+  location: { lat: 50.08853, lon: 14.45019, osm: "relation/5389879", wikidata: "Q3333173" }
+  district: "Praha 3"
+  kind: gathering
+  date_rule: { kind: fixed, from: "05-08", to: "05-08" }
+  dates_known: ["2025-05-08", "2026-05-08"]
+  hours: ["09:00", "12:00"]
+  places:
+    - { name: "Národní památník na Vítkově (čestný dvůr)", lat: 50.08853, lon: 14.45019, radius_m: 100 }
+  people_typical: 600
+  estimate: true
+  look: { cs: "Čestná stráž, vojáci a veteráni, věnce před sochou Žižky a lidé v parku na hřebeni.", en: "A guard of honour, soldiers and veterans, wreaths below the Žižka statue and onlookers on the ridge." }
+  summary: { cs: "Každoroční státní vzpomínka na konec 2. světové války u Národního památníku na Vítkově za účasti armády a ústavních činitelů.", en: "The yearly state commemoration of the end of the Second World War at the National Monument on Vítkov, with the army and top officials." }
+  recurs: true
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/pietni-akt-na-vitkove-pripomina-vyroci-konce-druhe-svetove-valky-373232", title: "ČT24: ceremony on Vítkov (seen as a search result)", accessed: 2026-12-28 }
+    - { url: "https://www.svvcr.cz/wp-content/uploads/2026/05/2026-0508-VITKOV-PIETNI-AKT-NA-WEB.pdf", title: "War veterans' association: 8 May 2026 at Vítkov", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Start time was 9:00 in 2025 and 10:00 in 2026; end time and crowd are our estimates."
+  image: null

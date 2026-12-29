@@ -198,3 +198,102 @@
   verified: 2026-12-26
   confidence: medium
   estimate: true
+
+- id: street-karlin-masopust
+  basis: yearly-karlin-masopust
+  name: { cs: "Karlínský masopust", en: "Karlín carnival" }
+  kind: parade
+  theme: masks
+  streets: ["Sokolovská", "Karlínské náměstí"]
+  from: { lat: 50.09452, lon: 14.45914 }
+  to: { lat: 50.09262, lon: 14.45110 }
+  when: { near: "02-05", days: [6], hours: [13, 15] }
+  people: 150
+  summary: { en: "On a Saturday in early February masks and stilt walkers go from Kaizl Gardens to Karlín Square (the streets between are our guess).", cs: "V sobotu začátkem února jdou masky a chůdaři z Kaizlových sadů na Karlínské náměstí (ulice mezi nimi jsou náš odhad)." }
+  sources:
+    - { url: "https://prague.eu/en/akce/karlin-carnival", title: "Prague.eu: Karlín Carnival", accessed: 2026-12-28 }
+    - { url: "https://www.kudyznudy.cz/aktuality/nejveselejsi-svatek-roku-masopust", title: "Kudy z nudy: 7 February 2026", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+
+- id: street-zazit-karlin
+  basis: yearly-zazit-karlin-jinak
+  name: { cs: "Zažít Karlín jinak", en: "Experience Karlín Differently" }
+  kind: gathering
+  theme: party
+  at: { lat: 50.09456, lon: 14.45760 }
+  closes: ["Urxova"]
+  when: { near: "09-19", days: [6], hours: [14, 21] }
+  people: 300
+  summary: { en: "On a Saturday in September Urxova street belongs to its neighbours: no cars, music, food and workshops.", cs: "V zářijovou sobotu patří Urxova ulice sousedům: bez aut, s hudbou, jídlem a dílnami." }
+  sources:
+    - { url: "https://karlinjinak.cz/en/", title: "Zažít Karlín jinak 2026", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+
+- id: street-korso-krymska
+  basis: yearly-korso-krymska
+  name: { cs: "Korso Krymská", en: "Korso Krymská" }
+  kind: gathering
+  theme: party
+  at: { lat: 50.07108, lon: 14.45038 }
+  closes: ["Krymská"]
+  when: { near: "05-24", days: [6], hours: [12, 22] }
+  people: 700
+  summary: { en: "On a Saturday in May Krymská street closes to cars for a street party of the neighbourhood.", cs: "V květnovou sobotu se Krymská zavře autům a patří sousedské slavnosti." }
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/korso-krymska-how-to-visit-prague-s-annual-bohemian-block-party-like-a-local", title: "Expats.cz: Korso Krymská (2025)", accessed: 2026-12-28 }
+    - { url: "https://prague.eu/cs/akce/korso-krymska/", title: "Prague.eu: 12 September 2026 listing (seen as a search result)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+
+- id: street-vitkov-victory-day
+  basis: yearly-vitkov-victory-day
+  name: { cs: "Den vítězství na Vítkově", en: "Victory Day on Vítkov" }
+  kind: gathering
+  theme: remembrance
+  at: { lat: 50.08853, lon: 14.45019 }
+  closes: []
+  when: { from: "05-08", to: "05-08", hours: [9, 12] }
+  people: 300
+  summary: { en: "On 8 May the end of the Second World War is commemorated in front of the National Monument on Vítkov.", cs: "Osmého května se před Národním památníkem na Vítkově připomíná konec druhé světové války." }
+  sources:
+    - { url: "https://www.svvcr.cz/wp-content/uploads/2026/05/2026-0508-VITKOV-PIETNI-AKT-NA-WEB.pdf", title: "War veterans' association: 8 May 2026 at Vítkov", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  estimate: true
+
+- id: street-eden-match
+  basis: yearly-slavia-eden-matches
+  name: { cs: "Zápas v Edenu", en: "Match day at Eden" }
+  kind: gathering
+  theme: fansRed
+  at: { lat: 50.06830, lon: 14.47020 }
+  closes: []
+  when: { from: "07-20", to: "05-31", days: [6], hours: [15, 21] }
+  people: 700
+  summary: { en: "Before and after a home match of Slavia the pavements round the stadium fill up. Shown every Saturday of the season; the real fixtures differ.", cs: "Před domácím zápasem Slavie a po něm se zaplní chodníky kolem stadionu. Ukazuje se každou sobotu sezony; skutečný rozpis je jiný." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/fortuna-arena-eden-arena/", title: "Prague.eu: Fortuna Arena", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: true
+
+- id: street-dolicek-match
+  basis: yearly-bohemians-dolicek-matches
+  name: { cs: "Zápas v Ďolíčku", en: "Match day at Ďolíček" }
+  kind: gathering
+  theme: fansGreen
+  at: { lat: 50.06760, lon: 14.45420 }
+  closes: []
+  when: { from: "07-20", to: "05-31", days: [7], hours: [15, 20] }
+  people: 350
+  summary: { en: "Bohemians play at home in Vršovice and the pavement in front of the ground is full. Shown every Sunday of the season; the real fixtures differ.", cs: "Bohemians hrají ve Vršovicích doma a chodník před stadionem je plný. Ukazuje se každou neděli sezony; skutečný rozpis je jiný." }
+  sources:
+    - { url: "https://bohemians.cz/dolicek", title: "Bohemians 1905: Ďolíček stadium", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  estimate: true

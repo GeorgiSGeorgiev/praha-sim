@@ -344,6 +344,59 @@
   estimate: true
   image: null
 
+- id: wd-sd-malesicka
+  type: waste_depot
+  serves: [household_collection_yard]
+  name: { cs: "Sběrný dvůr Malešická (Vackov)", en: "Malešická recycling yard (Vackov)" }
+  location: { lat: 50.08655, lon: 14.48372, osm: "way/1464947500" }
+  district: "Praha 3"
+  summary:
+    en: "City collection yard in Malešická street, Žižkov, where residents hand over bulky, construction and hazardous household waste."
+    cs: "Sběrný dvůr hl. m. Prahy v Malešické ulici na Žižkově pro objemný, stavební a nebezpečný odpad z domácností."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1464947500", title: "OpenStreetMap: recycling yard of the city", accessed: 2026-12-28 }
+    - { url: "https://praha.eu/documents/d/portalzp/112025_a5_nebezpecne_odpady_v2", title: "Praha: 2026 waste leaflet (what the city yards accept)", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: medium
+  note: "Street number 74 and the operator come only from search summaries; not recorded."
+  estimate: false
+  image: null
+
+- id: wd-sd-perucka
+  type: waste_depot
+  serves: [household_collection_yard]
+  name: { cs: "Sběrný dvůr Perucká", en: "Perucká recycling yard" }
+  location: { lat: 50.06756, lon: 14.43948, osm: "node/1675127341" }
+  district: "Praha 2"
+  summary:
+    en: "City collection yard in Perucká street, Vinohrady, for household waste that does not belong in street bins."
+    cs: "Sběrný dvůr hl. m. Prahy v Perucké ulici na Vinohradech pro odpad z domácností, který nepatří do popelnic."
+  sources:
+    - { url: "https://www.openstreetmap.org/node/1675127341", title: "OpenStreetMap: recycling yard of the city", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "Only OpenStreetMap was found for this yard; no official list with addresses could be read, so it may have closed."
+  estimate: false
+  image: null
+
+- id: wd-sd-voctarova
+  type: waste_depot
+  serves: [household_collection_yard]
+  name: { cs: "Sběrný dvůr Voctářova", en: "Voctářova recycling yard" }
+  location: { lat: 50.10469, lon: 14.47001, osm: "way/545287630" }
+  district: "Praha 8"
+  summary:
+    en: "City collection yard in Voctářova street, Libeň."
+    cs: "Sběrný dvůr hl. m. Prahy ve Voctářově ulici v Libni."
+  sources:
+    - { url: "https://m.praha.eu/documents/d/portalzp/brozurka-no-2025-1", title: "Praha: 2025 waste leaflet listing the yard (read via search summary)", accessed: 2026-12-28 }
+    - { url: "https://www.openstreetmap.org/way/545287630", title: "OpenStreetMap street Voctářova", accessed: 2026-12-28 }
+  verified: 2026-12-28
+  confidence: low
+  note: "The point is on the street, not on the yard itself, which was not found in OSM. Listed in a 2025 leaflet; 2026 operation not confirmed."
+  estimate: false
+  image: null
+
 # ---------------- street_cleaning_depot ----------------
 - id: scd-ps-pod-sancemi
   type: street_cleaning_depot

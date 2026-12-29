@@ -32,6 +32,33 @@ export function areaRows(d: GardenSquare): AreaRow[] {
   }));
 }
 
+/** How far the surfaces lift what stands on them over the ground, at any point. */
+export function lifter(rows: readonly AreaRow[]): (x: number, z: number) => number {
+  const up = rows
+    .filter((a) => LIFT[a.kind])
+    .map((a) => {
+      const b = [Infinity, Infinity, -Infinity, -Infinity];
+      a.rings[0]!.forEach((v, i) => {
+        b[i % 2] = Math.min(b[i % 2]!, v);
+        b[2 + (i % 2)] = Math.max(b[2 + (i % 2)]!, v);
+      });
+      return { lift: LIFT[a.kind]!, b, rings: a.rings };
+    });
+  return (x, z) => {
+    let best = 0;
+    for (const { lift, b, rings } of up) {
+      if (lift <= best || x < b[0]! || z < b[1]! || x > b[2]! || z > b[3]!) continue;
+      let inside = false; // (a hole turns it round again)
+      for (const r of rings)
+        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+          if (r[i + 1]! > z !== r[j + 1]! > z)
+            if (x < r[i]! + ((r[j]! - r[i]!) * (z - r[i + 1]!)) / (r[j + 1]! - r[i + 1]!)) inside = !inside;
+      if (inside) best = lift;
+    }
+    return best;
+  };
+}
+
 /** Keeps the part of a convex polygon (x, z, …) where a·x + b·z ≤ c. */
 export function clip(p: readonly number[], a: number, b: number, c: number): number[] {
   const out: number[] = [];

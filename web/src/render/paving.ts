@@ -43,7 +43,7 @@ vec3 roadAt(vec2 p, vec3 base) {
     float edge = max(e.x, e.y);
     float w = px + 0.01;
     c = mix(c, c * mix(0.72, 1.22, step(0.2, h)), near * (1.0 - smoothstep(-w, w, edge)));
-    c *= 1.0 - 0.4 * near * (1.0 - smoothstep(0.02, 0.02 + w, abs(edge)));
+    c *= 1.0 - 0.22 * near * (1.0 - smoothstep(0.02, 0.02 + w, abs(edge)));
   } else if (h > 0.72) {
     float far = length(d);
     float w = px + 0.005;

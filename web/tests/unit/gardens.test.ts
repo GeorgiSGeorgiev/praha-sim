@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { alongTerrain, AreaMesh, clip } from '../../src/render/gardens/area-mesh';
+import { alongTerrain, AreaMesh, clip, lifter } from '../../src/render/gardens/area-mesh';
 import { growth } from '../../src/render/gardens/growth';
 import { THING } from '../../src/render/gardens/thing-kinds';
 import { borrow, Boxes, layFar, layNear, release, stretches } from '../../src/render/gardens/fence-mesh';
-import { FENCE, GATE, type GardenSquare } from '../../src/render/gardens/style';
+import { AREA, FENCE, GATE, type GardenSquare } from '../../src/render/gardens/style';
 
 const area = (p: readonly number[]): number => {
   let a = 0;
@@ -118,6 +118,14 @@ describe('shared shapes', () => {
 });
 
 describe('what grows along the fences', () => {
+  it('stands on the pavement, not under it', () => {
+    const ring = [0, 0, 10, 0, 10, 10, 0, 10];
+    const hole = [4, 4, 6, 4, 6, 6, 4, 6];
+    const up = lifter([{ kind: AREA.pavement, height: 0, tone: 0, rings: [ring, hole] }]);
+    expect(up(2, 2)).toBeGreaterThan(0.2);
+    expect([up(5, 5), up(12, 5)]).toEqual([0, 0]);
+  });
+
   const row = (kind: number, high: number): number[][] =>
     growth([[0, 0, 200, 0, 0, kind, high, 0, 1] as const]);
 

@@ -6,7 +6,7 @@ import { fetchJson } from '../../data/decode';
 import { TILE } from '../../data/tile';
 import type { TileManager } from '../tiles/tile-manager';
 import { areaMaterial } from './area-look';
-import { AreaMesh, areaRows, type AreaRow } from './area-mesh';
+import { AreaMesh, areaRows, lifter, type AreaRow } from './area-mesh';
 import { FAR_M, fenceMaterials, NEAR_M, uGardenNow } from './fence-look';
 import {
   bodyBox,
@@ -55,7 +55,8 @@ interface Patch {
   box: THREE.Box2;
   runs: Stretch[];
   areas: AreaRow[];
-  /** kind, x, z, turn (degrees), own number (a shrub's holds its height too). */
+  /** kind, x, z, turn (degrees), own number (a shrub's holds its height too), and for what grows along
+   * a fence the lift of the surface it stands on. */
   things: number[][];
   group: THREE.Group | null;
   lod: number;
@@ -209,7 +210,8 @@ export class Gardens {
       p.runs.push(s);
       p.box.expandByPoint(v.set(s[0], s[1])).expandByPoint(v.set(s[2], s[3]));
     }
-    for (const a of areaRows(d)) {
+    const rows = areaRows(d);
+    for (const a of rows) {
       const p = slot(a.rings[0]![0]!, a.rings[0]![1]!);
       p.areas.push(a);
       for (let k = 0; k < a.rings[0]!.length; k += 2)
@@ -221,7 +223,9 @@ export class Gardens {
       p.things.push([kind, x, z, turn, own]);
       p.box.expandByPoint(v.set(x, z));
     }
-    for (const p of patches) for (const t of growth(p.runs)) p.things.push(t);
+    // (beside a pavement a weed stands on that, not on the ground under it)
+    const lift = lifter(rows);
+    for (const p of patches) for (const t of growth(p.runs)) p.things.push(t.concat(lift(t[1]!, t[2]!)));
     q.patches = patches.filter((p) => p.runs.length + p.areas.length + p.things.length > 0);
     q.state = 'here';
   }
@@ -248,7 +252,10 @@ export class Gardens {
       const to = a.kind === AREA.shed || a.kind === AREA.pool ? standing : lying;
       if (!to.add(a, view.grid.cell, this.heightAt)) return false;
     }
-    const heights = p.things.map((t) => this.tiles.heightAt(t[1]!, t[2]!));
+    const heights = p.things.map(([, x, z, , , lift]) => {
+      const y = this.tiles.heightAt(x!, z!);
+      return lift === undefined ? y : y + Math.max(lift, this.tiles.liftAt(x!, z!));
+    });
     if (heights.some(Number.isNaN)) return false;
     const born = p.born < 0 ? uGardenNow.value : p.born;
     this.clear(p);

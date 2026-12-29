@@ -124,7 +124,7 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
   height. Photos would help most here.
 - **The 25 new models of the south, west and north:** nearly all heights of eaves, widths of bays and colours are estimates, as marked. Not drawn: the angel on Zlatý Anděl, the star of Hotel International, the garden staircase of Troja
   Château, the waves in the front of Břevnov. The second ČSOB building stands on other ground and follows the city's own rules.
-- **Zoo without animals:** 27 sourced facts wait in `data/curated/zoo.R1C.yaml`; animals to see and hear need a round of their own (sounds: no free recordings yet, `docs/sights-by-district.md`).
+- **Zoo:** the animals, enclosures, visitors, keepers and the chairlift are in since 2026-12-29 (`docs/schemas.md` "zoo.json"); still open: sounds (no free recordings yet, `docs/sights-by-district.md`), and nearly all barrier kinds and animal numbers are estimates.
 - **Bodies in walls** on 76 km²: houses 1,576, garden walls 11, retaining walls 65, parapets 119, walls under a road 224 (part A on 40 km²: 1,138, 5, 47, 122, 146). Largest new places: (-2860, 39), (658, 2714), (-1081, 2797).
 - **People in the air** beside bridges: 313 of 78,717 places on 88 walkways, longest (-2010, -420), (4368, 227), (-873, 4224).
 - **Twelve traffic lights in houses** (8 before), among them (-790, 3790), (-181, 2876), (-784, 3779), (-502, 4512).
@@ -153,3 +153,12 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Halls** have gates and a high strip of windows, but no roof lights or vents of their own yet.
 - **Outside the built area, so not checked:** Malešice incinerator and heating plant, Kačerov metro depot, Michle gasworks. The rules apply there as soon as a ring reaches them.
 - **Wastewater plant:** what the four grey tanks, the white silo with the red band, the middle buildings and the long hall are for stands in no source found; the panel says so. The old line is shut for rebuilding since October 2026, yet drawn as in the aerial photo (turning bridges, water in 11 of 19 basins). The bridges turn faster than real ones, the drained basins have shallow floors, and the truss bridge over the canal is a plain slab.
+
+## Gardens and plots (2026-12-29)
+
+- **Steep plots:** no terraces or retaining walls are generated. What stands there comes from the technical map (13,751 steps and the walls); other steep gardens are plain slopes with the things set on the ground.
+- **Generated fences:** 30 % of the length (401 of 1,348 km). Their kind (mesh, planks, bars, hedge) follows the type of house, not the real fence: the technical map has the line but seldom the look.
+- **Residents** mow, sit, play and hang out washing by hour and weather, up to 90 in view, the nearest first. Not made: coming home through the gate, watering, the sound of a mower.
+- **House heights that do not fit the floors:** 3,037 houses with a ridge above 7 m a floor + 4 m, and 661 with one below 2.2 m a floor. The panel says "to the ridge" since; which of the two sources is wrong is open for each.
+- **Exact spot of the photo of Juliska** (planked fence, chestnut, white garage) not found; the comparison uses Na Pískách, a similar street there.
+- **Outside the built area:** Spořilov and Stodůlky; checked at Břevnov and Střešovičky instead.

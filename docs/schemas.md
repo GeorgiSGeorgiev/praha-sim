@@ -229,7 +229,8 @@ the same one: seeded by the plot's id).
 - `areas` `[kind, height cm, tone, real, [ring, hole, …]]`, kind (`surfaces.KINDS`): slabs, gravel, concrete, asphalt, terrace, steps, pool,
   shed, bed, cobbles, clay (tennis), mark (its lines), pavement, roadway (where the real one is wider than the drawn street), kerb,
   lane (lines between lanes, an estimate from the network's lanes).
-- `things` `[kind, x, z, turn in degrees, own number, real]`, kind (`things.KINDS`). A shrub's number is its height in dm · 100 + 0–99.
+- `things` `[kind, x, z, turn in degrees, own number, real]`, kind (`things.KINDS`). A shrub's number is its height in dm · 100 + 0–99 (so does a `climber`'s, ivy up a wall; a `lawn`, where
+  someone may mow and nothing is drawn, holds half its side that way).
 
 **16_plots** (after 01) reads the public drawing of the digital technical map (DTM) and the cadastral plots into `plots.gpkg`: `lines`
 (kind, sub: `fetch/dtm.py` LINES), `areas` (AREAS), `plots` (id, land type; never owners). **17_gardens** (after 14) joins plots to

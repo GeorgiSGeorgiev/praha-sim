@@ -214,6 +214,36 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_gardens(args: argparse.Namespace) -> int:
+    ctx = Context.for_area(args.area)
+    if args.probe:
+        from .gardens.probe import probe
+
+        probe(ctx)
+    if args.at:
+        from .gardens.place import draw, show
+
+        at = [float(v) for v in args.at.split(",")]
+        if args.draw:
+            draw(ctx, *at, args.radius, Path(args.draw))
+        else:
+            show(ctx, *at, args.radius)
+    if args.report:
+        rep = json.loads((ctx.paths.build("17_gardens") / "report.json").read_text(encoding="utf-8"))
+        print(json.dumps(rep["counts"], indent=1, ensure_ascii=False))
+    if args.publish:
+        from .areas import WEB_DATA
+        from .gardens import cells
+
+        idx_path = WEB_DATA / "index.json"
+        idx = json.loads(idx_path.read_text(encoding="utf-8"))
+        idx["gardens"] = cells.publish(ctx.paths.build("17_gardens") / "out", WEB_DATA)
+        text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+        idx_path.write_text(text, encoding="utf-8")
+        print(f"[pp] {len(idx['gardens']['has'])} garden squares published")
+    return 0
+
+
 def _cmd_animals(args: argparse.Namespace) -> int:
     from .content.animals import report
 
@@ -265,6 +295,11 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         print(f"[pp] timetable: {was / 1e3:.0f} kB, its lines thinned: {now / 1e3:.0f} kB")
     text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
     idx_path.write_text(text, encoding="utf-8")
+    gardens = _ctx(args).paths.build("17_gardens") / "out"
+    if gardens.exists():
+        from .gardens import cells
+
+        idx["gardens"] = cells.publish(gardens, WEB_DATA)
     size = sorted(idx["squares"]["bytes"].values())
     print(f"[pp] {len(size)} squares: {sum(size) / 1e6:.2f} MB, the largest {size[-1] / 1e3:.0f} kB")
     files = [p for p in WEB_DATA.rglob("*") if p.is_file()]
@@ -449,6 +484,15 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--area", choices=areas, default="pilot")
     an.add_argument("--out", type=Path, help="write animals.json here")
     an.set_defaults(func=_cmd_animals)
+    ga = sub.add_parser("gardens", help="plots and gardens round the houses: sources, one place, checks")
+    ga.add_argument("--area", choices=areas, default="pilot")
+    ga.add_argument("--probe", action="store_true", help="what the sources hold")
+    ga.add_argument("--at", help='what is known round a scene point: --at="x,z"')
+    ga.add_argument("--radius", type=float, default=60.0)
+    ga.add_argument("--draw", help="with --at: the mapped areas and lines as a plan, into this SVG file")
+    ga.add_argument("--report", action="store_true", help="what the last build made, in numbers")
+    ga.add_argument("--publish", action="store_true", help="only the gardens into the published data")
+    ga.set_defaults(func=_cmd_gardens)
     zo = sub.add_parser("zoo", help="Prague Zoo: what OSM has there, the enclosures and their checks")
     zo.add_argument("--area", choices=areas, default="pilot")
     zo.add_argument("--survey", nargs="?", const=".", help="list what OSM has mapped (a pattern on the tags)")

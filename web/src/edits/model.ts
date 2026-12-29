@@ -62,6 +62,8 @@ export interface WorldEdits {
   houses?: NewHouse[];
   /** Ground of the building sites: fenced pieces (x, z pairs) and their ground class. */
   ground?: { ring: number[]; cls: number }[];
+  /** Houses that are not drawn as houses (index.json `gone`: the zoo's aviaries). */
+  gone?: number[];
   /** Areas without trees (x, z pairs): under a shell or a new house. */
   clear?: number[][];
 }
@@ -148,6 +150,11 @@ export function applyTerrain(
 
 /** Bit of TileBuildings.flags that hides a building (the landmark-model flag, render/worker/landmark-clip.ts). */
 const HIDE = 64;
+
+/** Hides the houses with these ids in a parsed tile. */
+export function hideHouses(B: TileBuildings, gone: readonly number[]): void {
+  for (let b = 0; b < B.count; b++) if (gone.includes(B.id[b]!)) B.flags[b] = B.flags[b]! | HIDE;
+}
 
 /**
  * Apply building edits to a parsed tile in place: removed buildings are hidden, scaled ones get their

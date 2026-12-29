@@ -59,6 +59,7 @@ import { StreetLayer } from './street/layer';
 import { WorksLayer } from './fx/works-layer';
 import { Harvest } from './fairs/harvest';
 import { Greens } from './props/greens';
+import { ZooGate } from './zoo/gate';
 import { Gardens } from './gardens/layer';
 import { CrossingsLayer } from './roads/crossings';
 import { LaneArrows } from './roads/lane-arrows';
@@ -89,6 +90,7 @@ import { MeshPool } from './tiles/mesh-pool';
 import { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
 import { editMode, EditStore } from '../edits/store';
+import type { WorldEdits } from '../edits/model';
 import { openProjects, type ProjectStore } from '../projects/store';
 import { SiteLayer } from './sites/site-layer';
 import type { ProjectFile } from '../projects/types';
@@ -163,10 +165,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
           return null;
         })
     : Promise.resolve(null);
+  // (the zoo's aviaries are houses on the map, and are drawn by render/zoo)
+  const drawnEdits = (p: { compose(): WorldEdits }): WorldEdits => ({ ...p.compose(), gone: index.gone });
   const pool = new MeshPool(
     tier.workers,
     landmarkFile.then((f) => (noLandmarks ? null : clipList(f))),
-    projects.then((p) => p.compose()),
+    projects.then((p) => drawnEdits(p)),
     passageFile,
   );
   const tiles = new TileManager(
@@ -186,12 +190,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // edits change: the workers get the new document, the touched tiles are meshed again
   void Promise.all([edits, projects]).then(([store, built]) => {
     store.onChange((_, changed) => {
-      pool.setEdits(built.compose());
+      pool.setEdits(drawnEdits(built));
       const list = changed === 'all' ? tiles.views().map((v) => [v.tx, v.tz] as [number, number]) : changed;
       for (const [tx, tz] of list) tiles.reload(tx, tz);
     });
     built.onDraw((list) => {
-      pool.setEdits(built.compose());
+      pool.setEdits(drawnEdits(built));
       for (const [tx, tz] of list) tiles.reload(tx, tz);
     });
     if (disposed) return;
@@ -508,6 +512,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     (f) => dataUrl(f)!,
     () => env.invalidateShadows(),
   );
+  const zoo = new ZooGate({ scene, tiles, shadows: () => env.invalidateShadows() }, dataUrl(g.zoo));
   const harvest = new Harvest(scene, groundAt, () => greens.vines);
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.crossings ?? g.peds));
   const parkedBikes = new ParkedBikes(scene, streetAt, dataUrl(g.cycling), tier.agentModelDistance);
@@ -625,6 +630,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     greens.update(rig.camera, month === 12 || month < 3);
     gardens.update(rig.camera, now);
     nature.update(rig.camera);
+    zoo.update({ dt, pace, time, hour: river.hour, month, day: river.day, rain: river.rain, temp: weather.now.temp, camera: rig.camera, height: canvas.height }); // prettier-ignore
     uTreeEye.value.copy(rig.camera.position);
     harvest.update(dt, pace, time, fairsLayer.fairs, rig.camera.position, flyover.look !== null);
     laneArrows.update(rig.camera.position);
@@ -758,6 +764,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     aviation,
     animals,
     birdStats: () => birdsLayer.stats(),
+    zooStats: () => ({ ...zoo.stats(), idle: zoo.idle }),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
     filmView: (id, animate = true) => {
@@ -830,6 +837,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       powerLayer.dispose();
       crossings.dispose();
       greens.dispose();
+      zoo.dispose();
       gardens.dispose();
       nature.dispose();
       harvest.dispose();

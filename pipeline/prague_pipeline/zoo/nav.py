@@ -99,6 +99,7 @@ def ways_for(e: Enclosure, z: Zone, f: Furniture, trees: np.ndarray, houses, wet
     if turn.area < 0.12 * room.area:  # a small yard: the body turns on the spot in what room there is
         turn = room
     n = int(min(MOST, max(LEAST, z.land.area / PER_M2)))
+    n = max(n, int(2.4 * sum(animal["count"])))  # and room for a whole colony to move about
     nav = Nav()
     pts: list[tuple[float, float, int, float]] = []
     for kind, x, y, _, size in f.props:

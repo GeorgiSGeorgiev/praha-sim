@@ -1753,6 +1753,23 @@
   verified: 2026-12-29
   confidence: high
 
+- id: arktida
+  name: { cs: "Arktida (staveniště)", en: "Arktida (building site)" }
+  part: upper
+  outline: { ring: [[-1455, -3536], [-1447, -3560], [-1437, -3583], [-1431, -3585], [-1411, -3600], [-1357, -3613], [-1355, -3605], [-1411, -3578], [-1414, -3570], [-1440, -3548]] }
+  animals: []
+  ground: dirt
+  front: [{ type: hoarding, height_m: 2.0 }]
+  back: [{ type: mesh, height_m: 2.0 }]
+  has: { site: true, gates: 1 }
+  fact: { cs: "Nový domov ledních medvědů a tuleňů se staví od roku 2025.", en: "The new home of the polar bears and seals has been under construction since 2025." }
+  estimate: ["barriers", "outline traced from the orthophoto of June 2024; the site has grown since"]
+  sources:
+    - { url: "https://www.irozhlas.cz/zpravy-domov/hluboke-bazeny-se-slanou-vodou-i-vytvarno-od-sise-v-prazske-zoo-zacala-stavba_2503291734_jva", title: "iROZHLAS: construction of the Arctic exhibit began (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/12046-nova-expozice-pro-ledni-medvedy", title: "Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
 - id: clunozobci
   name: { cs: "Člunozobci (přestavba)", en: "Shoebills (being rebuilt)" }
   part: lower

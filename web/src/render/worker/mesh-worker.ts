@@ -1,7 +1,7 @@
 // Mesh worker: fetch -> gunzip -> decode -> build all tile meshes off the main thread.
 import { decodeContainer, fetchBinary } from '../../data/decode';
 import { parseTile, TILE, type Tile } from '../../data/tile';
-import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
+import { applyBuildings, applyTerrain, emptyEdits, hideHouses, type WorldEdits } from '../../edits/model';
 import { addHouses, clearTrees, paintGround } from '../../edits/houses';
 import { applyTileLines } from '../../edits/lines';
 import { tilePassages, type LocalPassage } from './passage';
@@ -52,6 +52,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
   const B = tile.buildings;
   if (edits.lines.length) applyTileLines(tile.lines, tile.tx * TILE, tile.tz * TILE, edits.lines);
   if (B.count) applyBuildings(B, edits.buildings);
+  if (edits.gone?.length) hideHouses(B, edits.gone);
   const grid = terrainGrid(tile);
   if (edits.terrain.length)
     applyTerrain(grid.h, grid.n, grid.cell, tile.tx * TILE, tile.tz * TILE, tile.base, edits.terrain);

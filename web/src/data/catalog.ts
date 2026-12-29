@@ -59,11 +59,15 @@ export interface DataIndex {
     railSignals?: string;
     transitNames?: string;
     passages?: string;
+    /** Prague Zoo (render/zoo), loaded when the camera comes near. */
+    zoo?: string;
   };
   /** What the simulation loads by district (sim/region/): the size of a square (m), its file, and which there are. */
   squares?: { size: number; path: string; bytes: Record<string, number> };
   /** The small things of the streets by square, for the first picture (pack/near.py). */
   near?: { size: number; path: string; squares: number[] };
+  /** Houses of the map that are not drawn as houses: the zoo's aviaries (building ids). */
+  gone?: number[];
   attribution: string[];
   content: string;
 }

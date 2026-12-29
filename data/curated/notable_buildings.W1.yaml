@@ -1,0 +1,43 @@
+# Notable buildings W1: facade details of two buildings in Stromovka, read from public exterior photos. Verified 2026-12-29.
+# All colours are our estimates from photos. Exterior only.
+
+- id: planetarium-praha
+  name: { cs: "Planetárium Praha", en: "Prague Planetarium" }
+  location: { lat: 50.10552, lon: 14.42751, osm: "way/22634016", wikidata: "Q18198103" }
+  district: "Praha 7"
+  summary: { en: "Round ochre building of 1960 by Jaroslav Fragner in Stromovka, with a ribbed green-grey dome on a drum above a colonnade and terrace.", cs: "Kruhová okrová budova z roku 1960 od Jaroslava Fragnera ve Stromovce, s žebrovanou šedozelenou kupolí na tamburu nad sloupořadím a terasou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Planet%C3%A1rium_Praha", title: "cs.wikipedia: Planetárium Praha (architect and portico cross-check)", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/objevujte/planetarium-praha/", title: "Prague.eu: Planetárium Praha", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Planetum,_Praha_(2025-08-07).jpg", title: "Commons photo: exterior (Martin Hlauka (Pescan), CC BY 4.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  note: "Colours, floors, window shape and ornament level estimated from one 2025 photo. The dome looks like patinated metal sheet, not plain grey; copper is our reading and no source read names the material. Two floors counts the two window rows of the lower building, without the basement or drum."
+  era: E10
+  style_variant: 1
+  typology: null
+  built: 1960
+  architect: "Jaroslav Fragner"
+  facade_notes: { en: "Smooth warm ochre plaster. A curved colonnade of slim pale square pillars carries a terrace with a thin metal railing. Flat-roofed rectangular wing with small square windows above tall ones. Drum with framed blind openings, wide projecting eave, ribbed dome with a ball finial.", cs: "Hladká teple okrová omítka. Oblé sloupořadí štíhlých světlých hranatých pilířů nese terasu s tenkým kovovým zábradlím. Hranaté křídlo s plochou střechou má malá okna nad vysokými. Tambur se slepými rámovanými otvory, široká římsa, žebrovaná kupole s koulí na vrcholu." }
+  override: { era: E10, floors: 2, wall: "#DDBC8A", trim: "#D9CDB4", roof: "#6F8578", wall_material: plaster, roof_material: copper, window: rect, ornament: 2, ground_floor: arcade, corner: none, details: [cornice, window_surround, sill, arcade, balcony_iron] }
+
+- id: slechtova-restaurace
+  name: { cs: "Šlechtova restaurace", en: "Šlechta Restaurant" }
+  location: { lat: 50.10471, lon: 14.41741, osm: "way/30025202", wikidata: "Q10407935" }
+  district: "Praha 7"
+  summary: { en: "Baroque summer house of 1689-1692 in Stromovka, remodelled in neo-Gothic style in 1855-1858, with an arcaded ground floor, a terrace and hipped dark roofs.", cs: "Barokní letohrádek z let 1689-1692 ve Stromovce, v letech 1855-1858 přestavěný novogoticky, s arkádovým přízemím, terasou a tmavými valbovými střechami." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C5%A0lechtova_restaurace", title: "cs.wikipedia: Šlechtova restaurace (dates and hall cross-check)", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Stromovka_%C5%A0lechtova_restaurace_(2026).jpg", title: "Commons photo: view from the east, 19 December 2026 (BartosLukas, CC BY-SA 4.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  note: "Colours, floors, window shapes and roof material estimated from one overcast photo of 19 December 2026, which shows the exterior repaired; it does not show whether the house is open. The dark roof looks like slate, but no source read names the material. Two floors is the main range; the pavilions rise a storey higher."
+  era: E05
+  style_variant: 1
+  typology: null
+  built: [1689, 1692]
+  architect: "Jan Jakub Antonín Canevalle, Bernhard Grueber"
+  facade_notes: { en: "Pale sand plaster. Ground-floor arcade of low arches carrying a terrace with a pierced stone balustrade. Round-headed windows upstairs, rectangular shuttered ones in the taller pavilions; small arched friezes under the eaves. Dark grey hipped roofs with small round-topped dormers.", cs: "Světlá pískově zbarvená omítka. Přízemní arkáda s nízkými oblouky nese terasu s prolamovanou kamennou balustrádou. V patře okna s půlkruhovým záklenkem, ve vyšších pavilonech obdélná s okenicemi; pod římsami obloučkový vlys. Tmavě šedé valbové střechy s malými vikýři." }
+  override: { era: E05, floors: 2, wall: "#D2C2A2", trim: "#BFAE8E", roof: "#565862", wall_material: plaster, roof_material: slate, window: arched, ornament: 4, ground_floor: arcade, corner: none, details: [cornice, string_course, window_surround, sill, arcade, balcony_continuous, shutter, dormer, chimney] }

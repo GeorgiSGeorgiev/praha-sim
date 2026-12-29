@@ -62,6 +62,7 @@ export const AREA = {
   pavement: 12,
   roadway: 13,
   kerb: 14,
+  lane: 15,
 } as const;
 
 /** A square's file (pipeline gardens/cells.py): centimetres from its corner, each point a step from the last. */

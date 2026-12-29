@@ -20,9 +20,12 @@ import {
   type Stretch,
 } from './fence-mesh';
 import { clumpDepth, SHRUB_NEAR_M, shrubForm, shrubGeometry, shrubMaterials } from './shrub-look';
+import type { Sky } from '../../core/park-play';
+import { Residents } from './residents';
 import { AREA, type GardenSquare } from './style';
 import { reachOf, thingMaterial } from './thing-look';
-import { CAR_KINDS, DRAWN, THING, thingGeometry } from './thing-models';
+import { THING } from './thing-kinds';
+import { CAR_KINDS, DRAWN, thingGeometry } from './thing-models';
 
 const PATCH_M = 125;
 /** Height of the shrub's model (dm). */
@@ -76,6 +79,7 @@ export class Gardens {
   private readonly things = new Map(DRAWN.map((k) => [k, thingMaterial(k)]));
   private readonly shrubs = shrubMaterials();
   private readonly clump = clumpDepth();
+  private readonly residents: Residents;
   private loading = 0;
   private disposed = false;
   private readonly at = new THREE.Vector2();
@@ -90,6 +94,7 @@ export class Gardens {
   ) {
     this.root.name = 'gardens';
     scene.add(this.root);
+    this.residents = new Residents(scene, this.heightAt);
     this.squares = (index?.has ?? []).map((key) => {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const [x, z] = [i * index!.cell, j * index!.cell];
@@ -143,6 +148,15 @@ export class Gardens {
       }
     }
     if (next && this.loading < LOADS) this.load(next);
+  }
+
+  /** The people in the gardens. `pace`: seconds of the game this frame, `hours`: its time. */
+  live(pace: number, dt: number, sky: Sky, hours: number, camera: THREE.Camera): void {
+    this.residents.update(pace, dt, sky, Math.floor(hours * 4), camera.position, () => this.near());
+  }
+
+  private *near(): Generator<readonly number[][]> {
+    for (const q of this.squares) for (const p of q.patches) if (p.group?.visible) yield p.things;
   }
 
   private groundUnder(x: number, z: number): number {
@@ -315,6 +329,7 @@ export class Gardens {
 
   dispose(): void {
     this.disposed = true;
+    this.residents.dispose();
     for (const q of this.squares) this.drop(q);
     this.root.removeFromParent();
     for (const m of [

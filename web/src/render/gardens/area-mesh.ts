@@ -12,6 +12,7 @@ const LIFT: Record<number, number> = {
   [AREA.pavement]: ROAD_LIFT - 0.02,
   [AREA.roadway]: ROAD_LIFT + 0.008,
   [AREA.kerb]: ROAD_LIFT + 0.002,
+  [AREA.lane]: ROAD_LIFT + 0.02,
 };
 const POOL_RIM_M = 0.08;
 

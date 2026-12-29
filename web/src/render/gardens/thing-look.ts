@@ -5,7 +5,7 @@ import { shared } from '../materials';
 import { LEAF_GLSL, uLeafDay } from '../weather-look';
 import { BORN_S, uGardenNow } from './fence-look';
 import { SHRUB_NEAR_M } from './shrub-look';
-import { THING } from './thing-models';
+import { THING } from './thing-kinds';
 
 /** Small things are gone where one could not make them out anyway; shrubs stay longer. */
 export const THING_M = [120, 170] as const;

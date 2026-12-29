@@ -627,6 +627,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     river.ice = uPond.value.x;
     birdsLayer.update(dt, pace, river, rig.camera);
     parkPlay.update(pace, dt, { day: river.day, temp: weather.now.temp, rain: river.rain, wind: river.wind }, rig.camera); // prettier-ignore
+    gardens.live(pace, dt, { day: river.day, temp: weather.now.temp, rain: river.rain, wind: river.wind }, clock.time / 3_600_000, rig.camera); // prettier-ignore
     animals.update(dt, pace, river, rig.camera);
     // (the local date: its midnight, rounded to a day)
     const today = Math.round((clock.time - clock.hours * 3_600_000) / 86_400_000);

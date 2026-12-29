@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
 import { PAVING_FN } from '../paving';
-import { WEATHER_GLSL, WET_MIRROR } from '../weather-look';
+import { LEAF_GLSL, uLeafDay, WEATHER_GLSL, WET_MIRROR } from '../weather-look';
 import { BORN_S, NEAR_M, uGardenNow } from './fence-look';
 
 const COLOR = /* glsl */ `
@@ -19,6 +19,7 @@ const COLOR = /* glsl */ `
   vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p;
   float grain = aHash(floor(p * 14.0));
   float soft = 1.0 - smoothstep(0.02, 0.09, fwidth(p.x) + fwidth(p.y));
+  float green = leafYear(0.5).x;
   float worn = 0.9 + 0.2 * wNoise(p * 0.7);
   vec3 c;
   if (kind < 0.5) c = mix(vec3(0.36, 0.35, 0.33), vec3(0.42, 0.36, 0.3), r) * aTiles(q, vec2(0.5), 0.03);
@@ -27,14 +28,27 @@ const COLOR = /* glsl */ `
   else if (kind < 3.5) c = vec3(0.105, 0.105, 0.11) * mix(1.0, 0.8 + 0.4 * grain, soft);
   else if (kind < 4.5) c = mix(vec3(0.4, 0.33, 0.27), vec3(0.42, 0.4, 0.37), r) * aTiles(q, vec2(0.4, 0.4), 0.02);
   else if (kind < 5.5) c = vec3(0.36, 0.355, 0.34) * (0.84 + 0.16 * step(0.12, fract(vAp.y / 0.16)));
-  else if (kind < 6.5) c = wall > 0.5 ? vec3(0.45, 0.45, 0.44) : vec3(0.05, 0.27, 0.36) * (0.9 + 0.2 * wNoise(p * 2.0 + uGardenNow * 0.4));
+  else if (kind < 6.5) {
+    // (a tarpaulin lies over it from the leaves' fall to spring)
+    vec3 water = vec3(0.05, 0.27, 0.36) * (0.9 + 0.2 * wNoise(p * 2.0 + uGardenNow * 0.4));
+    vec3 cover = mix(vec3(0.07, 0.14, 0.12), vec3(0.09, 0.13, 0.22), step(0.5, r)) * (0.85 + 0.3 * wNoise(p * 0.9));
+    c = wall > 0.5 ? vec3(0.45, 0.45, 0.44) : mix(cover, water, green);
+  }
   else if (kind < 7.5) {
     vec3 wood = mix(vec3(0.17, 0.1, 0.055), vec3(0.25, 0.23, 0.2), aHash(vec2(tone, 9.0)));
     float board = aHash(vec2(floor((p.x + p.y) / 0.14), tone));
     c = wall > 0.5 ? wood * mix(1.0, 0.8 + 0.4 * board, soft) : mix(vec3(0.12, 0.12, 0.12), vec3(0.24, 0.1, 0.07), step(0.6, r));
-  } else if (kind < 8.5) c = vec3(0.1, 0.068, 0.045) * mix(1.0, 0.7 + 0.6 * grain, soft);
+  } else if (kind < 8.5) {
+    c = vec3(0.1, 0.068, 0.045) * mix(1.0, 0.7 + 0.6 * grain, soft);
+    // rows of vegetables, each of its own green, dug over in autumn
+    float row = floor(q.x / 0.42);
+    float lie = abs(fract(q.x / 0.42) - 0.5) * 2.0 + 0.5 * (wNoise(q * 7.0) - 0.5);
+    vec3 crop = mix(vec3(0.07, 0.17, 0.035), vec3(0.16, 0.25, 0.09), aHash(vec2(row, tone)));
+    c = mix(c, crop * (0.8 + 0.4 * grain), green * (1.0 - smoothstep(0.35, 0.75, lie)) * step(0.15, aHash(vec2(row, tone + 3.0))));
+  }
+  else if (kind > 14.5) c = vec3(0.6, 0.6, 0.57) * (0.75 + 0.35 * wNoise(p * 5.0));
   else if (kind > 13.5) c = vec3(0.311, 0.307, 0.298) * (0.94 + 0.12 * wNoise(p * 3.0));
-  else if (kind > 12.5) c = vec3(0.089, 0.093, 0.102);
+  else if (kind > 12.5) c = roadAt(p, vec3(0.087, 0.092, 0.101));
   else if (kind > 11.5) c = pavingAt(p);
   else if (kind > 10.5) c = vec3(0.72, 0.72, 0.7);
   else if (kind > 9.5) c = vec3(0.47, 0.16, 0.075) * (0.93 + 0.14 * wNoise(p * 1.3));
@@ -81,6 +95,7 @@ export function areaMaterial(solid: boolean): THREE.MeshLambertMaterial {
   m.onBeforeCompile = (s) => {
     s.uniforms.uGardenNow = uGardenNow;
     s.uniforms.uSnow = shared.uSnow;
+    s.uniforms.uLeafDay = uLeafDay;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -97,7 +112,7 @@ vBorn = clamp((uGardenNow - aBorn) / ${BORN_S.toFixed(2)}, 0.0, 1.0);`,
       .replace('#include <common>', `#include <common>\n${DECL}`)
       .replace(
         '#include <lights_lambert_pars_fragment>',
-        `#include <lights_lambert_pars_fragment>\n${WEATHER_GLSL}\n${PAVING_FN}\n${TILES}`,
+        `#include <lights_lambert_pars_fragment>\n${WEATHER_GLSL}\n${LEAF_GLSL}\n${PAVING_FN}\n${TILES}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -109,6 +124,6 @@ vBorn = clamp((uGardenNow - aBorn) / ${BORN_S.toFixed(2)}, 0.0, 1.0);`,
       )
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`);
   };
-  m.customProgramCacheKey = () => `garden-area-${solid}`;
+  m.customProgramCacheKey = () => `garden-area-2-${solid}`;
   return m;
 }

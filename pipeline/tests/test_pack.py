@@ -268,13 +268,15 @@ def test_bridges_stay_at_every_lod():
 def test_far_ground_rasters_carry_tree_canopy():
     from prague_pipeline.pack import ground
 
-    trees = np.array([[500.0, 500.0, 20.0, 0.0], [100.0, 900.0, 4.0, 1.0]])  # 4 m crown; small conifer
+    trees = np.array(
+        [[500.0, 500.0, 20.0, 0.0, 8.0], [100.0, 900.0, 4.0, 12.0, 1.2]]
+    )  # 8 m crown; small conifer
     mask = ground.canopy_mask(trees, 0, 0)
     res = 1000.0 / ground.CANOPY_RES
     assert mask[int(500 / res), int(500 / res)] and not mask[int(500 / res), int(510 / res)]
     canvas = np.full((64, 64), 15, dtype=np.uint8)  # park
     canvas[0, :] = ground.WATER
-    big = np.array([[500.0, 500.0, 120.0, 0.0]])  # a 24 m crown covers whole 15.6 m pixels
+    big = np.array([[500.0, 500.0, 40.0, 0.0, 48.0]])  # a 24 m crown covers whole 15.6 m pixels
     assert ground.paint_canopy(canvas, ground.canopy_mask(big, 0, 0)) > 0
     # what lies under the crown stays known (user 2026-12-24)
     assert canvas[32, 32] == ground.CANOPY | 15 and (canvas[0] == ground.WATER).all()
@@ -309,3 +311,20 @@ def test_use_from_places_fills_only_unknown_and_prefers_sights():
     use, sights = use_from_places(np.array([0, 0, 0, 1], np.uint8), np.array([1, 2, 3, 4]), pois)
     assert use.tolist() == [3, 2, 0, 1]  # 1: shops outvote the sight but a sight settles it as civic
     assert sights.tolist() == [True, False, False, False]
+
+
+def test_ground_under_closed_crowns_is_no_lawn_but_a_wood_floor():
+    from prague_pipeline.pack import ground
+
+    g = np.arange(300, 500, 8.0)
+    x, z = np.meshgrid(g, g)
+    n = x.size
+    wood = np.column_stack([x.ravel(), z.ravel(), np.full(n, 18.0), np.zeros(n), np.full(n, 10.0)])
+    lone = np.array([[700.0, 700.0, 18.0, 0.0, 10.0]])
+    park = ground.Layer(np.array([shapely.box(0, 0, 1000, 1000)], dtype=object), np.array([15]))
+    left = ground.Layer(np.array([shapely.box(600, 0, 1000, 200)], dtype=object), np.array([ground.MEADOW]))
+    none = ground.Layer(np.empty(0, dtype=object), np.empty(0))
+    r = ground.tile_raster(0, 0, 0, park, none, np.vstack([wood, lone]), meadows=left)
+    under = r & 127
+    assert under[400, 400] == ground.WOOD_FLOOR and under[717, 717] == 15 and under[256, 256] == 15
+    assert r[717, 717] & ground.CANOPY and under[100, 800] == ground.MEADOW

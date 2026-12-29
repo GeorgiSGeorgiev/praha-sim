@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from .. import landmarks
+from .. import landmarks, tree_kinds
 from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
 from ..boundaries import area_polygon
 from ..content import greens
@@ -28,6 +28,7 @@ from ..landuse import CLASS_ID
 from ..pack import (
     alignment,
     drawn_ground,
+    dtm_ground,
     evenness,
     facade_pack,
     meta,
@@ -42,13 +43,14 @@ from ..pack import (
     street_trees,
     vehicle_room,
     water,
+    water_level,
 )
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
 from ..pack.aside import fork_map
 from ..pack.classes import USE_CLASSES, use_classes
 from ..pack.frame import scene_to_krovak, to_scene
-from ..pack.ground import Layer, split_forms
+from ..pack.ground import MEADOW, MEADOW_TAGS, Layer, split_forms
 from ..pack.stage_globals import write_bytes as _write_bytes
 from ..pack.stage_lines import TILE_BUFFER
 from ..pack.terrain_tiles import tile_terrain
@@ -69,6 +71,7 @@ DEPENDS = [
     "10_transit",
     "11_demand_assignment",
     "12_flood",
+    "16_plots",  # (what lies on the plots: pack/dtm_ground.py)
 ]
 
 
@@ -164,6 +167,16 @@ def run(ctx: Context) -> StageReport:
     inp.profiles = profiles
     inp.over = Layer(to_scene(over.geometry.to_numpy()), over["class_id"].to_numpy())
     inp.terrace = steps.terrace_of(step_list, profiles)
+    dry = fork_map(
+        lambda t: tile_terrain(dem, *t, 0, [], profiles, inp.terrace), [t for t in tiles if pieces.get(t)]
+    )
+    bare = drawn_ground.DrawnGround(
+        dict(zip([t for t in tiles if pieces.get(t)], dry, strict=True)),
+        [shapely.LineString(st.xz) for st in step_list],
+    )
+    inp.water, rep.counts["water_levels"] = water_level.settle(pieces, wb, dem, bare.at)
+    pieces = inp.water
+    rep.counts["water_floating"] = water_level.floating(pieces, bare.at)[:20]
     # LOD 0 drawn ground once; wall bottoms settle onto it (cuttings and terraces under corners)
     grounds = fork_map(lambda t: tile_terrain(dem, *t, 0, near_water(inp, *t), profiles, inp.terrace), tiles)
     inp.ground0 = dict(zip(tiles, grounds, strict=True))
@@ -196,6 +209,12 @@ def run(ctx: Context) -> StageReport:
     vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
     rep.counts["vineyards"] = int(vine.sum())
+    left = osm["tag"].isin(MEADOW_TAGS).to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
+    inp.meadows = Layer(osm_scene[left], np.full(int(left.sum()), MEADOW)) if left.any() else None
+    rep.counts["meadows"] = int(left.sum())
+    known = dtm_ground.shapes(ctx)
+    inp.plots = Layer(*known) if known else None
+    rep.counts["plot_surfaces"] = len(known[0]) if known else 0
     # steep unbuilt ground inside building plots is an overgrown garden slope, no paving (pack/slopes.py)
     green = slopes.patches(ipr_scene, ipr["class_id"].to_numpy(), dem, prints)
     inp.slopes = Layer(green, np.full(len(green), CLASS_ID["garden"])) if len(green) else None
@@ -277,15 +296,15 @@ def run(ctx: Context) -> StageReport:
             np.floor(shapely.get_x(tr.geometry.to_numpy()) / TILE_SIZE).astype(int),
             np.floor(shapely.get_y(tr.geometry.to_numpy()) / TILE_SIZE).astype(int),
         )
-        flags = tr["kind"].to_numpy(dtype=int) | np.where(tr["estimate"].astype(bool), 2, 0)
-        if "fruit" in tr:
-            flags = flags | np.where(tr["fruit"].fillna(False).astype(bool), 4, 0)
+        guessed = ~tr["kind_known"].to_numpy(dtype=bool) | tr["estimate"].to_numpy(dtype=bool)
+        flags = tr["kind"].to_numpy(dtype=int) | np.where(guessed, tree_kinds.ESTIMATED, 0)
         arr = np.column_stack(
             [
                 shapely.get_x(tr.geometry.to_numpy()),
                 shapely.get_y(tr.geometry.to_numpy()),
                 tr["height_m"],
                 flags,
+                tr["crown_m"],
             ]
         )
         width = pd.to_numeric(ways["width_m"], errors="coerce").fillna(2.0).to_numpy()

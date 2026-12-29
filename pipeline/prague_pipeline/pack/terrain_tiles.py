@@ -59,8 +59,10 @@ def carve(
         if keep_m > 0 and len(inside):
             shore = shapely.distance(geom.boundary, shapely.points(x[inside], z[inside]))
             inside = inside[shore >= keep_m]
-        lower = inside[h[inside] > level - CARVE_M]
-        h[lower] = level - CARVE_M
+        bed = (level.at(x[inside], z[inside]) if hasattr(level, "at") else float(level)) - CARVE_M
+        low = h[inside] > bed
+        lower = inside[low]
+        h[lower] = bed[low] if np.ndim(bed) else bed
         carved += len(lower)
     return carved
 

@@ -14,6 +14,7 @@ import numpy as np
 import shapely
 
 from ..areas import TILE_SIZE
+from .dtm_ground import PLOT_IDS
 from .raster import fill
 
 SURFACE_FORMS = ("Tunel", "Podchod")  # IPR forms whose polygon is the ground above the structure
@@ -28,6 +29,15 @@ WATER_MESH = 31
 # OSM landuse=vineyard painted over whatever class IPR gives (IPR folds vineyards into orchards), so
 # the renderer can draw planted rows on vineyards only
 VINEYARD = 32
+# OSM landuse=meadow, natural=grassland or heath on IPR's green classes: grass left to grow, no lawn
+MEADOW = 33
+MEADOW_TAGS = ("landuse=meadow", "natural=grassland", "natural=heath")
+# Green ground under crowns that close over it: leaves, earth and undergrowth instead of grass
+WOOD_FLOOR = 34
+MEADOW_ON = (15, 17, 18, 24)  # park, trees, grass, orchard
+WOOD_ON = (15, 16, 17, 18, 21, 25, MEADOW)  # and forest, cemetery, wetland; gardens keep their own ground
+WOOD_REACH = 2  # canopy pixels round a pixel that count: closed crowns within 10 m
+WOOD_SHARE = 0.72
 # Tree canopy painted into the ground of far tiles (landuse.CLASSES 30): LOD 0 tiles draw every
 # tree, LOD 1 tiles draw them out to the tier's tree distance and LOD 2 tiles none, so from afar the
 # crowns live on as dark green ground and parks do not turn into lawns. Drawn at CANOPY_RES and
@@ -41,7 +51,6 @@ CANOPY = 128
 # when a tile swapped to LOD 0 while zooming in; now it is the same at every LOD
 CANOPY_LODS = (0, 1, 2)
 CANOPY_RES = 256
-CANOPY_R = (0.2, 0.15)  # crown radius / tree height: broadleaf, conifer (the renderer's crowns)
 CANOPY_MIN_R = 2.0
 
 
@@ -68,13 +77,13 @@ def split_forms(ipr):
 
 def canopy_mask(trees: np.ndarray, tx: int, tz: int) -> np.ndarray:
     """(CANOPY_RES, CANOPY_RES) bool, rows = z: pixel centres under a tree crown. `trees` rows:
-    x, z (scene metres), height (m), flags (bit 0 conifer)."""
+    x, z (scene metres), height (m), flags, crown width (m)."""
     n = CANOPY_RES
     res = TILE_SIZE / n
     mask = np.zeros((n, n), dtype=bool)
     x0, z0 = tx * TILE_SIZE, tz * TILE_SIZE
-    for x, z, h, fl in trees:
-        r = max(CANOPY_MIN_R, CANOPY_R[int(fl) & 1] * float(h))
+    for x, z, _, _, crown in trees:
+        r = max(CANOPY_MIN_R, 0.5 * float(crown))
         c0 = max(0, int((x - r - x0) / res))
         c1 = min(n, int((x + r - x0) / res) + 1)
         r0 = max(0, int((z - r - z0) / res))
@@ -99,6 +108,26 @@ def paint_canopy(canvas: np.ndarray, mask: np.ndarray) -> int:
     return int(hit.sum())
 
 
+def closed_canopy(mask: np.ndarray, size: int) -> np.ndarray:
+    """(size, size) bool: ground under crowns that close, with a smooth border. `mask`: canopy_mask."""
+    k = 2 * WOOD_REACH + 1
+    p = np.pad(mask.astype(np.float32), WOOD_REACH + 1, mode="edge")
+    c = np.pad(p, ((1, 0), (1, 0))).cumsum(axis=0).cumsum(axis=1)
+    share = (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / k**2  # with one pixel of rim
+    n = mask.shape[0]
+    at = np.clip((np.arange(size) + 0.5) * n / size - 0.5 + 1, 0, n + 1 - 1e-6)
+    i = at.astype(int)
+    f = (at - i).astype(np.float32)
+    rows = share[i] * (1 - f[:, None]) + share[i + 1] * f[:, None]
+    return rows[:, i] * (1 - f) + rows[:, i + 1] * f >= WOOD_SHARE
+
+
+def coarser(fine: np.ndarray, lod: int) -> np.ndarray:
+    """The raster of a farther LOD: the LOD 0 one at its pixels' middles."""
+    k = fine.shape[0] // LOD_RASTER[lod]
+    return fine[k // 2 :: k, k // 2 :: k].copy()
+
+
 def tile_raster(
     tx: int,
     tz: int,
@@ -110,6 +139,8 @@ def tile_raster(
     vineyards: Layer | None = None,
     over: Layer | None = None,
     slopes: Layer | None = None,
+    meadows: Layer | None = None,
+    plots: Layer | None = None,
 ) -> np.ndarray:
     size = LOD_RASTER[lod]
     res = TILE_SIZE / size
@@ -126,11 +157,21 @@ def tile_raster(
     if over is not None and open_px.any():
         for i in over.in_box(box):
             fill(canvas, shapely.intersection(over.geoms[i], box), int(over.classes[i]), x0, z0, res, open_px)
+    if plots is not None:  # what really lies on a plot (pack/dtm_ground.py)
+        on = np.isin(canvas, PLOT_IDS)
+        for i in plots.in_box(box):
+            fill(canvas, shapely.intersection(plots.geoms[i], box), int(plots.classes[i]), x0, z0, res, on)
     if slopes is not None:
         for i in slopes.in_box(box):
             fill(canvas, shapely.intersection(slopes.geoms[i], box), int(slopes.classes[i]), x0, z0, res)
+    if meadows is not None:
+        on = np.isin(canvas, MEADOW_ON)
+        for i in meadows.in_box(box):
+            fill(canvas, shapely.intersection(meadows.geoms[i], box), MEADOW, x0, z0, res, on)
     if lod in CANOPY_LODS and trees is not None and len(trees):
-        paint_canopy(canvas, canopy_mask(trees, tx, tz))
+        mask = canopy_mask(trees, tx, tz)
+        canvas[closed_canopy(mask, size) & np.isin(canvas, WOOD_ON)] = WOOD_FLOOR
+        paint_canopy(canvas, mask)
     if vineyards is not None:
         for i in vineyards.in_box(box):
             fill(canvas, shapely.intersection(vineyards.geoms[i], box), VINEYARD, x0, z0, res)

@@ -12,7 +12,7 @@ from ..terrain import Grid
 from . import buildings_pack as bp
 from .binfmt import Arr, encode_container, gzip_bytes
 from .frame import QSCALE, base_elev, box_origin, quantize_h, quantize_xz
-from .ground import Layer, tile_raster
+from .ground import Layer, coarser, tile_raster
 from .lines import TileLine
 from .rings import ring_table
 from .terrain_tiles import LOD_CELL, tile_terrain
@@ -20,6 +20,8 @@ from .terrain_tiles import LOD_CELL, tile_terrain
 LODS = (0, 1, 2)
 SEC_META, SEC_BUILDINGS, SEC_LINES, SEC_LANDUSE, SEC_TREES, SEC_TERRAIN, SEC_WATER = 0, 1, 4, 5, 6, 8, 9
 SEC_FACADE, SEC_EDGES = 2, 3
+FAR_TREE_M, FAR_CROWN_M = 5.0, 2.5  # smaller ones are left out of LOD 1 (from 1 km they are no pixel)
+RISE_M = 0.05  # step of the water's height at a vertex over its piece's level
 TREE_LODS = (0, 1)  # trees in LOD 0 and 1 tiles: parks stay visible from afar (the renderer fades them)
 
 
@@ -32,13 +34,15 @@ class Inputs:
     water: dict[tuple[int, int], list[tuple[object, float]]]
     lines: dict[int, dict[tuple[int, int], list[TileLine]]]  # lod -> tile -> lines
     rows_by_tile: dict[tuple[int, int], np.ndarray]
-    trees: dict[tuple[int, int], np.ndarray] | None = None  # (n, 4): x, z, height m, flags
+    trees: dict[tuple[int, int], np.ndarray] | None = None  # (n, 5): x, z, height m, flags, crown m
     facade: np.ndarray | None = None  # (len(buildings.b), 32) uint8 facade records
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
     doors: object | None = None  # house_doors.HouseDoors (mapped entrances for the facades' own doors)
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
     vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
     slopes: Layer | None = None  # overgrown slopes painted as gardens (slopes.py)
+    meadows: Layer | None = None  # OSM's meadows (ground.py)
+    plots: Layer | None = None  # what lies on the plots (dtm_ground.py)
     over: Layer | None = None  # IPR's bridges and passages (ground.split_forms)
     terrace: object | None = None  # steps.Terrace: terrain terraced beside retaining walls
     ground0: dict | None = None  # (tx, tz) -> LOD 0 tile_terrain result, computed once (drawn_ground.py)
@@ -69,19 +73,25 @@ def _lines_section(lines: list[TileLine], tx: int, tz: int, base: int) -> list[A
 
 
 def _trees_section(t: np.ndarray | None, tx: int, tz: int, lod: int) -> list[Arr]:
-    """u16 xz Δ2 · u8 height (½ m) · u8 flags (bit0 conifer, bit1 estimated, bit2 fruit tree)."""
+    """u16 xz Δ2 · u8 height (½ m) · u8 flags (tree_kinds.py: kind, estimated, pruned) · u8 crown (¼ m).
+    In the order of their squares: neighbours differ little, so they pack small."""
     if t is None or not len(t) or lod not in TREE_LODS:
-        return [Arr(np.empty(0, np.uint16), delta=2), Arr(np.empty(0, np.uint8)), Arr(np.empty(0, np.uint8))]
+        return [Arr(np.empty(0, np.uint16), delta=2), *(Arr(np.empty(0, np.uint8)) for _ in range(3))]
+    if lod:
+        t = t[(t[:, 2] >= FAR_TREE_M) & (t[:, 4] >= FAR_CROWN_M)]
+    square = np.floor(t[:, 1] / 50.0) * 10_000 + np.floor(t[:, 0] / 50.0)
+    t = t[np.lexsort((t[:, 0], square))]
     return [
         Arr(quantize_xz(t[:, :2], tx, tz).reshape(-1), delta=2),
         Arr(np.clip(np.rint(t[:, 2] * 2), 1, 255).astype(np.uint8)),
         Arr(t[:, 3].astype(np.uint8)),
+        Arr(np.clip(np.rint(t[:, 4] * 4), 1, 255).astype(np.uint8)),
     ]
 
 
 def _water_section(pieces: list[tuple[object, float]], tx: int, tz: int, base: int) -> list[Arr]:
     if not pieces:
-        return [Arr(np.empty(0, np.uint16))] * 4
+        return [Arr(np.empty(0, np.uint16))] * 4 + [Arr(np.empty(0, np.uint8))] * 2
     polys = np.array([p for p, _ in pieces], dtype=object)
     tab, kept = ring_table(polys, tx, tz)
     levels = np.array([pieces[i][1] for i in kept])
@@ -90,7 +100,24 @@ def _water_section(pieces: list[tuple[object, float]], tx: int, tz: int, base: i
         Arr(tab.ring_verts),
         Arr(tab.xz.reshape(-1), delta=2),
         Arr(quantize_h(levels, base)),
+        Arr(np.array([getattr(pieces[i][1], "kind", 0) for i in kept], np.uint8)),
+        Arr(_rises(tab, [pieces[i][1] for i in kept], tx, tz)),
     ]
+
+
+def _rises(tab, levels: list, tx: int, tz: int) -> np.ndarray:
+    """u8 per vertex: how far (RISE_M) the water stands there over the piece's own level (water_level.py)."""
+    n = tab.ring_verts.astype(int)
+    of = np.repeat(np.repeat(np.arange(len(levels)), tab.poly_rings.astype(int)), n)
+    out = np.zeros(int(n.sum()), np.uint8)
+    ox, oz = box_origin(tx, tz)
+    xz = tab.xz.reshape(-1, 2) / QSCALE + [ox, oz]
+    for i, lv in enumerate(levels):
+        if getattr(lv, "xz", None) is not None:
+            m = of == i
+            up = lv.at(xz[m, 0], xz[m, 1]) - float(lv)
+            out[m] = np.clip(np.rint(up / RISE_M), 0, 255)
+    return out
 
 
 def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
@@ -115,6 +142,20 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
     base = base_elev(allh)
     ox, oz = box_origin(tx, tz)
     out: dict[int, bytes] = {}
+    fine = tile_raster(
+        tx,
+        tz,
+        0,
+        inp.ipr,
+        inp.osm,
+        (inp.trees or {}).get((tx, tz)),
+        water_here,
+        inp.vineyards,
+        inp.over,
+        inp.slopes,
+        inp.meadows,
+        inp.plots,
+    )
     for lod in LODS:
         h, n = terrain[lod]
         extra: dict = {}
@@ -132,18 +173,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             SEC_LINES: _lines_section(inp.lines[lod].get((tx, tz), []), tx, tz, base),
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base, extra),
         }
-        raster = tile_raster(
-            tx,
-            tz,
-            lod,
-            inp.ipr,
-            inp.osm,
-            (inp.trees or {}).get((tx, tz)),
-            water_here,
-            inp.vineyards,
-            inp.over,
-            inp.slopes,
-        )
+        raster = fine if lod == 0 else coarser(fine, lod)
         if inp.facade is not None:
             sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]
         if inp.edges is not None and "fp_tab" in extra:

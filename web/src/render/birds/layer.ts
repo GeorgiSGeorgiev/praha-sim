@@ -50,6 +50,8 @@ export class BirdsLayer {
     private readonly groundAt: (x: number, z: number) => number,
     private readonly blocked: (x: number, z: number) => boolean,
     private readonly people: People | null = null,
+    /** Level of the standing water at a point, NaN where there is none. */
+    private readonly pondAt: (x: number, z: number) => number = () => NaN,
   ) {
     const g = birdGeometry();
     this.bird = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
@@ -120,6 +122,12 @@ export class BirdsLayer {
         for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]] as const) if (!(g(x + dx, z + dz) < y - WET_M)) return NaN; // prettier-ignore
         return y;
       };
+    if (f.rest === 'pond')
+      return (x, z) => {
+        // (they swim rounds of a few metres: all of it on the water)
+        for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]] as const) if (Number.isNaN(this.pondAt(x + dx, z + dz))) return NaN; // prettier-ignore
+        return this.pondAt(x, z);
+      };
     if (f.rest === 'weir')
       return (x, z) => {
         // the nearest place on a crest
@@ -133,7 +141,7 @@ export class BirdsLayer {
           }
         return NaN;
       };
-    return (x, z) => (this.blocked(x, z) ? NaN : g(x, z));
+    return (x, z) => (this.blocked(x, z) || !Number.isNaN(this.pondAt(x, z)) ? NaN : g(x, z));
   }
 
   /** `pace`: seconds as agents move (0 while paused). */
@@ -160,7 +168,7 @@ export class BirdsLayer {
         if (!look) continue;
         const ground = this.groundAt(f.x, f.z);
         const onRiver = f.rest === 'water' || f.rest === 'weir';
-        const base = onRiver ? this.levelAt(f.x, f.z) : ground;
+        const base = onRiver ? this.levelAt(f.x, f.z) : f.rest === 'pond' ? this.pondAt(f.x, f.z) : ground;
         if (Number.isNaN(base) || Number.isNaN(ground)) continue;
         F.place(this.finder(f), base, 501 + k);
       }

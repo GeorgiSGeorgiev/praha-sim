@@ -17,7 +17,7 @@ import {
 } from './protocol';
 import { buildRibbons } from './ribbons';
 import { heightAt, terrainGrid, terrainMesh, type TerrainGrid } from './terrain-mesh';
-import { SHORE_ROW, shores, shoreThings } from './shore';
+import { POND, SHORE_ROW, shores, shoreThings } from './shore';
 import { buildWater, quayWalls } from './water-mesh';
 import { addStepCuts } from './terrain-steps';
 import { stepWalls } from './terrain-step-walls';
@@ -30,6 +30,16 @@ let clips: Clips = new Map();
 let edits: WorldEdits = emptyEdits();
 /** Passages from the data (pipeline pack/passages.py): flat [x, z, a, w, h]* in scene metres. */
 let dataPassages: Float32Array = new Float32Array(0);
+
+/** Corners of the ponds (x, level, z) in scene metres. */
+function poolRows(tile: Tile): Float32Array | null {
+  const out: number[] = [];
+  for (const s of shores(tile, TILE))
+    if (s.kind === POND)
+      for (let i = 0; i < s.x.length; i++)
+        out.push(tile.tx * TILE + s.x[i]!, tile.base + s.y[i]!, tile.tz * TILE + s.z[i]!);
+  return out.length ? Float32Array.from(out) : null;
+}
 
 /** Stones and plants along the ponds and streams (shore.ts), in scene metres. */
 function shoreRows(tile: Tile, grid: TerrainGrid): Float32Array | null {
@@ -98,6 +108,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     raised: ribbons.raised,
     water: buildWater(tile),
     shore: tile.lod === 0 ? shoreRows(tile, grid) : null,
+    pools: tile.lod === 0 ? poolRows(tile) : null,
     trees: tile.lod <= 1 ? buildTrees(tile, grid) : null, // LOD 0 and 1 tiles carry trees
     bvh,
     lines: {

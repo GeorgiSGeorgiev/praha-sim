@@ -70,8 +70,13 @@ const SURFACES = /* glsl */ `
       }
     } else if (living > 0.6) {
       // clover and daisies in the lawn, bare earth in the shade of a tree
-      float clover = smoothstep(0.62, 0.78, gNoise(q * 0.55 + 21.0)) * mid;
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.98, 0.72), 0.7 * clover);
+      vec2 bend = q + 2.2 * vec2(some, big); // (no patch lies along the grid)
+      float clover = smoothstep(0.5, 0.8, gNoise(mat2(0.8, 0.6, -0.6, 0.8) * bend * 0.45 + 21.0) * 0.65 + gNoise(bend * 1.9) * 0.35) * mid;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.9, 0.84), 0.75 * clover);
+      // mown grass is duller than paint, and dry on the rises
+      float dull = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+      diffuseColor.rgb = mix(vec3(dull), diffuseColor.rgb, 0.8) * vec3(0.97, 0.9, 0.95);
+      diffuseColor.rgb = mix(diffuseColor.rgb, dull * vec3(1.25, 1.08, 0.62), 0.3 * smoothstep(0.55, 0.85, gNoise(q * 0.05 + 9.0)));
       if (shaded) {
         float bare_ = smoothstep(0.5, 0.75, big * 0.45 + some * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.165, 0.125, 0.08), 0.55 * bare_ * mid);
@@ -237,6 +242,6 @@ export function groundMaterial(
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v11-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v12-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

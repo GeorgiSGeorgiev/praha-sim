@@ -12,7 +12,7 @@ const FINE_M = REACH_M[THING.tuft] + SQUARE;
 const WIDE_M = REACH_M[THING.sapling] + SQUARE;
 const SOWN_AT_ONCE = 3; // squares a frame
 const MOVE_M = 5;
-const CAPACITY = [2600, 900, 900, 500, 700, 7000, 7000, 1400];
+const CAPACITY = [2600, 900, 900, 500, 700, 7000, 7000, 1400, 200];
 
 /** Living green in the ground's year: dies back in late autumn, comes in April (day of the year). */
 const MATERIAL_VERTEX_DECL = /* glsl */ `
@@ -23,6 +23,7 @@ uniform vec2 uTreeWind;
 varying float vDead;
 varying float vGone;
 uniform float uLeafDay;
+uniform float uLively;
 `;
 const MATERIAL_VERTEX = /* glsl */ `
 #include <begin_vertex>
@@ -43,22 +44,49 @@ const MATERIAL_VERTEX = /* glsl */ `
 }
 `;
 
+/** 1: butterflies are about (a warm dry day). */
+const uLively = { value: 0 };
+
+const BUTTERFLY_VERTEX = /* glsl */ `
+#include <begin_vertex>
+{
+  vec3 at = instanceMatrix[3].xyz;
+  float seed = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
+  float t = uTreeWind.y * 0.9 + seed * 60.0;
+  float grow = (1.0 - smoothstep(aReach * 0.72, aReach * 0.98, distance(at, uTreeEye))) * smoothstep(seed * 0.8, seed * 0.8 + 0.2, uLively);
+  float flap = 0.25 + 1.0 * abs(sin(uTreeWind.y * 9.0 + seed * 40.0));
+  transformed.y += abs(transformed.z) * flap;
+  transformed.z *= cos(flap);
+  // its way: loops of a few metres, up and down in small jumps
+  float way = t * 0.35;
+  vec2 go = vec2(cos(way) + 0.5 * sin(2.3 * way), sin(way * 1.3) + 0.4 * cos(1.7 * way));
+  float h = way * 1.1 + seed * 6.0;
+  transformed.xz = mat2(cos(h), sin(h), -sin(h), cos(h)) * transformed.xz;
+  transformed *= grow;
+  transformed += vec3(go.x * 2.2, 0.5 + 0.35 * sin(t * 1.7) + 0.12 * sin(t * 6.1), go.y * 2.2);
+  vDead = 0.0;
+  vGone = seed;
+}
+`;
+
 function material(kind: number): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({
     vertexColors: true,
     side: kind === THING.stone ? THREE.FrontSide : THREE.DoubleSide,
   });
+  const flies = kind === THING.butterfly;
   const falls = kind === THING.under || kind === THING.sapling || kind === THING.lily;
   m.onBeforeCompile = (s) => {
     s.uniforms.uTreeEye = uTreeEye;
     s.uniforms.uTreeWind = uTreeWind;
     s.uniforms.uLeafDay = uLeafDay;
+    s.uniforms.uLively = uLively;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
         `#include <common>\n${MATERIAL_VERTEX_DECL.replace('attribute float aReach;', `const float aReach = ${REACH_M[kind]!.toFixed(1)};`)}`,
       )
-      .replace('#include <begin_vertex>', MATERIAL_VERTEX);
+      .replace('#include <begin_vertex>', flies ? BUTTERFLY_VERTEX : MATERIAL_VERTEX);
     s.fragmentShader = s.fragmentShader
       // a leaf's back is lit like its face
       .replace(
@@ -70,10 +98,11 @@ function material(kind: number): THREE.MeshLambertMaterial {
         '#include <color_fragment>',
         // what dies back turns to straw, what sheds its leaves goes leaf by leaf
         `#include <color_fragment>\n${falls ? 'if (vDead > 0.02 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) < vDead * 0.92) discard;' : ''}
+${flies ? 'diffuseColor.rgb *= vGone < 0.45 ? vec3(0.95, 0.95, 0.9) : vGone < 0.7 ? vec3(0.95, 0.85, 0.2) : vGone < 0.88 ? vec3(0.85, 0.32, 0.08) : vec3(0.25, 0.45, 0.95);' : ''}
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.28, 0.15) * (0.5 + 2.2 * diffuseColor.g), vDead);`,
       );
   };
-  m.customProgramCacheKey = () => `praha-nature-v2-${kind}`;
+  m.customProgramCacheKey = () => `praha-nature-v3-${kind}`;
   return m;
 }
 
@@ -126,7 +155,11 @@ export class NatureLayer {
     this.share = v;
   }
 
-  update(camera: THREE.Camera): void {
+  update(camera: THREE.Camera, sky: { temp: number; rain: number; day: number; wind: number }): void {
+    const day = uLeafDay.value;
+    const warm = Math.min(1, Math.max(0, (sky.temp - 14) / 5));
+    const out = day > 100 && day < 285 && sky.rain < 0.05 && sky.wind < 7 && sky.day > 0.1 && sky.day < 0.92;
+    uLively.value += ((out ? warm : 0) - uLively.value) * 0.02;
     const { x, y, z } = camera.position;
     const over = y - this.tiles.heightAt(x, z);
     const show = Number.isFinite(over) && over < REACH_M[THING.reed];

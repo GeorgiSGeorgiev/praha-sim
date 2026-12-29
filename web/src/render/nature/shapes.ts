@@ -267,6 +267,18 @@ function leaves(
   return b.take();
 }
 
+/** Two wings, a hand wide and drawn a little larger than life; `aPart` 3 and 4: the left and the right one. */
+function butterfly(): THREE.BufferGeometry {
+  const b = new Build();
+  const c: V3 = [0.9, 0.9, 0.9];
+  for (const s of [-1, 1]) {
+    const part = s < 0 ? 3 : 4;
+    b.tri([0.03, 0, 0], [0.045, 0, 0.055 * s], [-0.005, 0, 0.045 * s], c, c, c, part);
+    b.tri([0.01, 0, 0], [-0.005, 0, 0.045 * s], [-0.04, 0, 0.03 * s], c, c, c, part);
+  }
+  return b.take();
+}
+
 /** In the order of `THING` (sow.ts). */
 export function natureShapes(): THREE.BufferGeometry[] {
   return [
@@ -278,5 +290,6 @@ export function natureShapes(): THREE.BufferGeometry[] {
     tuft(),
     leaves(76, 60, 0.08, 0.85, 0.24, [0.035, 0.06, 0.02], [0.12, 0.2, 0.055]),
     leaves(77, 80, 0.5, 2.1, 0.2, [0.05, 0.085, 0.025], [0.17, 0.27, 0.07]),
+    butterfly(),
   ];
 }

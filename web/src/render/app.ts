@@ -12,6 +12,8 @@ import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './trees/tree-look';
 import { installTrees } from './trees/tree-models';
 import { NatureLayer } from './nature/layer';
+import { ParkPlay } from './parks/play-layer';
+import { setPonds, uPond } from './tiles/water-look';
 import { FilmCam } from './follow/film-cam';
 import { Follow } from './follow/follow';
 import { RoofField } from './follow/roof-field';
@@ -101,6 +103,8 @@ import { TILE } from '../data/tile';
 export type { AppHandle, FrameStats } from './app-handle';
 
 const FRAME_SAMPLES = 240;
+/** Ground people play on: park, grass, meadow (style.ts), not under trees. */
+const PLAY_GRASS = new Set([15, 18, 33]);
 
 export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tier, url: UrlState): AppHandle {
   const index = catalog.index;
@@ -430,7 +434,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const street = new StreetLayer(scene, tiles, dataUrl(g.cityEvents), (x, z, y) => cityProps.footing(x, z, y)); // prettier-ignore
   const fairsLayer = new FairsLayer(scene, streetAt, () => env.invalidateShadows(), dataUrl(g.fairs));
   const people = new People();
-  const birdsLayer = new BirdsLayer(scene, streetAt, (x, z) => fairsLayer.taken(x, z, 2.6), people);
+  const birdsLayer = new BirdsLayer(scene, streetAt, (x, z) => fairsLayer.taken(x, z, 2.6), people, (x, z) => tiles.pondAt(x, z)); // prettier-ignore
   const animals = new AnimalsLayer(scene, streetAt, people, dataUrl(g.animals), (p) =>
     birdsLayer.addPigeons(p),
   );
@@ -505,6 +509,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const nature = new NatureLayer(scene, tiles);
+  const parkPlay = new ParkPlay(scene, {
+    open: (x, z) => PLAY_GRASS.has(tiles.classAt(x, z)) && !fairsLayer.taken(x, z, 2),
+    heightAt: (x, z) => tiles.heightAt(x, z),
+    ready: (x, z) => tiles.lodAt(x, z) === 0,
+  });
   const gardens = new Gardens(
     scene,
     tiles,
@@ -555,7 +564,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   soundWorld.water = (out) => sprayLayer.sounds(out);
   soundWorld.places = (out) => siteLayer?.places(out);
   void optional<StopsFile>('stops').then((f) => f && (soundWorld.stops = f.posts));
-  const river = { hour: 12, month: 1, rain: 0, drops: 0, q: 0, day: 0.5, wind: 0, fog: 0 };
+  const river = { hour: 12, month: 1, rain: 0, drops: 0, q: 0, day: 0.5, wind: 0, fog: 0, ice: 0 };
   let raf = 0;
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
@@ -614,7 +623,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     river.day = dayShare(time);
     river.wind = weather.now.wind;
     people.look(agents.sim, rig.camera);
+    setPonds(weather.now.temp, river.wind, weather.now.cloud, river.day);
+    river.ice = uPond.value.x;
     birdsLayer.update(dt, pace, river, rig.camera);
+    parkPlay.update(pace, dt, { day: river.day, temp: weather.now.temp, rain: river.rain, wind: river.wind }, rig.camera); // prettier-ignore
     animals.update(dt, pace, river, rig.camera);
     // (the local date: its midnight, rounded to a day)
     const today = Math.round((clock.time - clock.hours * 3_600_000) / 86_400_000);
@@ -629,7 +641,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     landmarks?.update(rig.camera, canvas.height);
     greens.update(rig.camera, month === 12 || month < 3);
     gardens.update(rig.camera, now);
-    nature.update(rig.camera);
+    nature.update(rig.camera, { temp: weather.now.temp, rain: river.rain, day: river.day, wind: river.wind });
     zoo.update({ dt, pace, time, hour: river.hour, month, day: river.day, rain: river.rain, temp: weather.now.temp, camera: rig.camera, height: canvas.height }); // prettier-ignore
     uTreeEye.value.copy(rig.camera.position);
     harvest.update(dt, pace, time, fairsLayer.fairs, rig.camera.position, flyover.look !== null);
@@ -764,6 +776,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     aviation,
     animals,
     birdStats: () => birdsLayer.stats(),
+    playStats: () => parkPlay.stats(),
     zooStats: () => ({ ...zoo.stats(), idle: zoo.idle }),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
@@ -840,6 +853,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       zoo.dispose();
       gardens.dispose();
       nature.dispose();
+      parkPlay.dispose();
       harvest.dispose();
       laneArrows.dispose();
       parkedBikes.dispose();

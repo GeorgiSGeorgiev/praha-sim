@@ -48,6 +48,9 @@ export interface TileStats {
 /** Tiles remembered by heightAt. */
 const H_CACHE = 4;
 
+/** The ground's class of water (pipeline landuse.py). */
+const WATER_CLASS = 14;
+
 export class TileManager {
   readonly root = new THREE.Group();
   private readonly slots = new Map<string, Slot>();
@@ -273,6 +276,18 @@ export class TileManager {
   /** LOD of the tile drawn at a point; -1: none. */
   lodAt(x: number, z: number): number {
     return this.viewAt(x, z)?.lod ?? -1;
+  }
+
+  /** Level of the pond at a point; NaN: none there. */
+  pondAt(x: number, z: number): number {
+    const v = this.viewAt(x, z);
+    if (!v?.pools || (v.classAt(x, z) & 127) !== WATER_CLASS) return NaN;
+    let [best, y] = [90 * 90, NaN];
+    for (let i = 0; i < v.pools.length; i += 3) {
+      const d = (v.pools[i]! - x) ** 2 + (v.pools[i + 2]! - z) ** 2;
+      if (d < best) [best, y] = [d, v.pools[i + 1]!];
+    }
+    return y;
   }
 
   /** Stones and plants along the shores of the near tiles. */

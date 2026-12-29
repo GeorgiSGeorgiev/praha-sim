@@ -26,6 +26,7 @@ const COLORS: Record<Species, readonly number[]> = {
   swift: [0x2c2824, 0x302b26, 0x2c2824, 0x24201c, 0x2c2824, 0x24201c],
   martin: [0x26304a, 0xf0f0ec, 0x2c3448, 0x20283a, 0x26304a, 0x202124],
   kestrel: [0xa8683c, 0xd8c09a, 0xa8683c, 0x3a3230, 0x8f97a0, 0x4a4c50],
+  blackbird: [0x1c1b1a, 0x211f1d, 0x1f1d1b, 0x191816, 0x1c1b1a, 0xe08a1c],
 };
 const NECK_OF: Partial<Record<Species, number>> = { swan: NECK.swan, heron: NECK.long, cormorant: NECK.long };
 

@@ -7,7 +7,7 @@ import { wgs84ToLocal } from './coords';
 import { Rng } from './rng';
 import { crossing, HORIZON_DEG, solarNoon } from './sun-moments';
 
-export const SPECIES = ['gull', 'swan', 'mallard', 'coot', 'cormorant', 'heron', 'pigeon', 'rook', 'jackdaw', 'swift', 'martin', 'kestrel'] as const; // prettier-ignore
+export const SPECIES = ['gull', 'swan', 'mallard', 'coot', 'cormorant', 'heron', 'pigeon', 'rook', 'jackdaw', 'swift', 'martin', 'kestrel', 'blackbird'] as const; // prettier-ignore
 export type Species = (typeof SPECIES)[number];
 
 /** Length and wingspan (m), speed in the air (m/s), wing beats a second. */
@@ -24,9 +24,11 @@ export const BIRD: Record<Species, { length: number; span: number; ms: number; b
   swift: { length: 0.17, span: 0.45, ms: 9.7, beat: 7 },
   martin: { length: 0.14, span: 0.28, ms: 9.7, beat: 6 },
   kestrel: { length: 0.31, span: 0.68, ms: 10.1, beat: 5 },
+  blackbird: { length: 0.25, span: 0.36, ms: 11, beat: 8 },
 };
 
-export type Rest = 'water' | 'weir' | 'ground' | 'none';
+/** `water`: the river, `pond`: standing water of a park. */
+export type Rest = 'water' | 'pond' | 'weir' | 'ground' | 'none';
 export interface FlockSpec {
   id: string;
   species: Species;
@@ -50,6 +52,7 @@ export interface FlockSpec {
 const ALL = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 const WINTER = [1, 0.9, 0.5, 0.15, 0.05, 0.05, 0.05, 0.1, 0.2, 0.4, 0.8, 1];
 const RESIDENT = [1, 0.9, 0.7, 0.4, 0.3, 0.3, 0.3, 0.3, 0.4, 0.5, 0.7, 1];
+const PARK = [0.7, 0.8, 1, 1, 0.9, 0.9, 1, 1, 1, 1, 0.9, 0.8];
 const SWIFT = [0, 0, 0, 0.15, 1, 1, 0.9, 0.08, 0, 0, 0, 0];
 const MARTIN = [0, 0, 0, 0.4, 1, 1, 1, 1, 0.5, 0.05, 0, 0];
 const ROOK = [1, 1, 0.4, 0, 0, 0, 0, 0, 0, 0.4, 1, 1];
@@ -140,6 +143,29 @@ export const FLOCKS: readonly FlockSpec[] = [
   flock('swifts-old-town', 'swift', 50.0874453, 14.4209714, 'none', [0, 60, 62], 36, SWIFT, 0, [0.05, 1.03]),
   flock('swifts-petrin', 'swift', 50.078473, 14.3945757, 'none', [0, 120, 40], 24, SWIFT, 0, [0.05, 1.03]),
   flock('martins-stvanice', 'martin', 50.0950849, 14.4313272, 'none', [0, 70, 11], 20, MARTIN, 0),
+  // the ponds of Stromovka (that there are ducks, coots and swans on them, and how many, is an estimate: the city's page
+  // names only the rare guests) and the blackbirds on its lawns
+  flock('mallards-rudolf', 'mallard', 50.106838, 14.421005, 'pond', [38, 55, 13], 18, PARK, 210, [-0.5, 1.5]),
+  flock(
+    'mallards-srpecek',
+    'mallard',
+    50.106321,
+    14.417708,
+    'pond',
+    [26, 50, 13],
+    12,
+    PARK,
+    260,
+    [-0.5, 1.5],
+  ),
+  flock('mallards-zeleny', 'mallard', 50.10569, 14.418871, 'pond', [22, 50, 13], 9, PARK, 310, [-0.5, 1.5]),
+  flock('coots-slunecnice', 'coot', 50.106627, 14.417109, 'pond', [22, 0, 0], 5, PARK, 0, [-0.5, 1.5]),
+  flock('coots-rudolf', 'coot', 50.106838, 14.421005, 'pond', [40, 0, 0], 6, PARK, 0, [-0.5, 1.5]),
+  flock('swans-rudolf', 'swan', 50.106838, 14.421005, 'pond', [30, 0, 0], 2, ALL, 0, [-0.5, 1.5]),
+  flock('heron-srpecek', 'heron', 50.106321, 14.417708, 'pond', [26, 70, 14], 1, ALL, 500),
+  flock('blackbirds-ponds', 'blackbird', 50.1062, 14.4184, 'ground', [70, 45, 6], 10, ALL, 55),
+  flock('blackbirds-letohradek', 'blackbird', 50.1052, 14.4152, 'ground', [70, 30, 12], 8, ALL, 70),
+  flock('blackbirds-planetarium', 'blackbird', 50.1058, 14.4255, 'ground', [70, 45, 6], 8, ALL, 65),
   flock('kestrel-tyn', 'kestrel', 50.0877207, 14.422695, 'none', [0, 48, 95], 1, ALL, 0),
 ];
 
@@ -169,6 +195,8 @@ export function dayShare(time: number): number {
 export interface BirdConditions {
   month: number;
   day: number;
+  /** 0–1: how far the ponds are frozen over. */
+  ice?: number;
   /** mm/h, m/s, m³/s. */
   rain: number;
   wind: number;
@@ -180,6 +208,7 @@ export function birdsAt(f: FlockSpec, c: BirdConditions): number {
   if (c.day < f.day[0] || c.day > f.day[1]) return 0;
   if (c.q > 0 && (f.rest === 'water' || f.rest === 'weir')) return 0; // no resting on a river in flood
   const inAir = f.rest === 'none';
+  if (f.rest === 'pond' && (c.ice ?? 0) > 0.5) return 0;
   const wet = inAir ? Math.max(0, 1 - c.rain / 3) * Math.max(0, 1 - Math.max(0, c.wind - 9) / 8) : 1;
   const n = f.n * f.month[c.month - 1]! * wet;
   return f.n <= 2 ? (n >= 0.3 ? f.n : 0) : Math.round(n);
@@ -304,13 +333,14 @@ export class Flock {
     }
     if (air < 1) {
       // on the water they drift a little, on the ground they walk a few steps and stand
-      const roam = f.rest === 'water' ? 0.9 : f.rest === 'ground' ? 0.5 : 0;
-      const w = f.rest === 'water' ? 0.05 : 0.22;
+      const wet = f.rest === 'water' || f.rest === 'pond';
+      const roam = f.rest === 'pond' ? 3.2 : wet ? 0.9 : f.rest === 'ground' ? 0.5 : 0;
+      const w = wet ? 0.05 : 0.22;
       const a = this.t * w * (0.6 + 0.8 * s) + p * 6.283;
       const step = f.rest === 'ground' ? a + 0.9 * Math.sin(a * 3) : a;
       out.x = rest[3 * i]! + roam * Math.cos(step);
       out.z = rest[3 * i + 2]! + roam * Math.sin(step);
-      out.y = rest[3 * i + 1]! + (f.rest === 'water' ? 0.02 * Math.sin(this.t * 1.7 + p * 9) : 0);
+      out.y = rest[3 * i + 1]! + (wet ? 0.02 * Math.sin(this.t * 1.7 + p * 9) : 0);
       out.h = f.rest === 'weir' ? q * 6.283 : step + Math.PI / 2;
       // a cormorant holds its wings open to dry
       out.open = f.species === 'cormorant' && q > 0.6 ? 0.85 : 0;

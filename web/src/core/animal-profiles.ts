@@ -20,7 +20,7 @@ export interface AnimalNow {
 export type AnimalSort = 'waterbird' | 'townbird' | 'squirrel' | 'coypu' | 'dog';
 export const SORTS: Readonly<Record<string, AnimalSort>> = {
   gull: 'waterbird', swan: 'waterbird', mallard: 'waterbird', coot: 'waterbird', cormorant: 'waterbird', heron: 'waterbird',
-  pigeon: 'townbird', rook: 'townbird', jackdaw: 'townbird', swift: 'townbird', martin: 'townbird', kestrel: 'townbird',
+  pigeon: 'townbird', rook: 'townbird', jackdaw: 'townbird', swift: 'townbird', martin: 'townbird', kestrel: 'townbird', blackbird: 'townbird',
   squirrel: 'squirrel', coypu: 'coypu', dog: 'dog',
 }; // prettier-ignore
 

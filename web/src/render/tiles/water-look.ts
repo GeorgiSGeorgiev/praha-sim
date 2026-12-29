@@ -11,7 +11,21 @@ const STEPS = 12;
 /** Farther than this no tree is looked for in the mirror (m): the ripples have blurred everything. */
 const MIRROR_M = 700;
 
+/** x: how far the ponds are frozen (0–1), y: mist over them. */
+export const uPond = { value: new THREE.Vector2() };
+
+/** Ice after hard frost; mist on clear, still mornings (estimates). `day`: 0 at sunrise, 1 at sunset. */
+export function setPonds(temp: number, wind: number, cloud: number, day: number): void {
+  const up = (a: number, b: number, v: number): number => {
+    const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const morning = up(-0.12, 0, day) * (1 - up(0.06, 0.2, day));
+  uPond.value.set(up(-1, -4, temp), morning * (1 - up(2, 5, wind)) * (1 - up(0.6, 1, cloud)) * up(-2, 4, temp) * (1 - up(15, 21, temp))); // prettier-ignore
+}
+
 const DECL = /* glsl */ `
+uniform vec2 uPond;
 varying vec3 vWaterCol;
 varying vec3 vWaterWp;
 uniform sampler2D uCls;
@@ -59,7 +73,15 @@ const COLOUR = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.14, 0.085), 0.62 * edge * (1.0 - smoothstep(90.0, 260.0, far)));
   vec2 run = vWaterCol.yz * 2.0 - 1.0;
   float k = length(run);
-  if (k > 0.35 && far < 160.0) {
+  bool river = k > 1.2; // (corner colour 0, 0)
+  if (!river && uPond.x > 0.0) {
+    // ice: grey and dull, with snow blown over it in patches
+    float white = smoothstep(0.35, 0.75, aNoise(wq * 0.18) * 0.6 + aNoise(wq * 0.7) * 0.4);
+    vec3 ice = mix(vec3(0.33, 0.38, 0.41), vec3(0.72, 0.75, 0.78), white);
+    float grown = smoothstep(0.0, 0.35, uPond.x * 1.35 - (1.0 - edge) * 0.35 * aNoise(wq * 0.05));
+    diffuseColor.rgb = mix(diffuseColor.rgb, ice, grown * (k > 0.35 ? 0.45 : 0.95));
+  }
+  if (!river && k > 0.35 && far < 160.0) {
     run /= k;
     float t = uAir[0].w;
     vec2 along = vec2(dot(wq, run) - t * 0.55, dot(wq, vec2(-run.y, run.x)));
@@ -72,7 +94,12 @@ const MIRROR = RIVER_GLINT.replace(
   'airAdd = (airSky(r) - own) * f',
   `vec3 lit = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(0.03));
   vec3 seen = mix(airSky(r), uAir[15].rgb * lit * 0.42, 0.92 * shoreTrees(wp, normalize(mix(vec3(dir.x, abs(dir.y), dir.z), r, 0.3)), wd, t));
-  airAdd = (seen - own) * f`,
+  bool pond = length(vWaterCol.yz) > 0.1;
+  if (pond) f *= 1.0 - 0.85 * uPond.x;
+  float veil = 0.0;
+  if (pond && uPond.y > 0.0)
+    veil = 0.7 * uPond.y * smoothstep(0.25, 0.8, aNoise(wp * 0.09 + vec2(t * 0.05, t * 0.02)) * 0.6 + aNoise(wp * 0.23 - t * 0.04) * 0.4);
+  airAdd = mix((seen - own) * f, airSky(vec3(r.x, 0.12, r.z)) * 0.85 - own, veil)`,
 );
 if (MIRROR === RIVER_GLINT) throw new Error('water: the glint of the river has changed');
 
@@ -86,6 +113,7 @@ export function waterMaterial(
   m.defines = { HAZE_PIXEL: '' };
   m.onBeforeCompile = (s) => {
     s.uniforms.uXray = XRAY;
+    s.uniforms.uPond = uPond;
     s.uniforms.uCls = { value: classes };
     s.uniforms.uTileAt = { value: new THREE.Vector3(x, z, 1 / size) };
     s.vertexShader = s.vertexShader
@@ -103,6 +131,6 @@ export function waterMaterial(
       .replace('#include <map_fragment>', COLOUR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MIRROR}`);
   };
-  m.customProgramCacheKey = () => 'praha-water-v5';
+  m.customProgramCacheKey = () => 'praha-water-v6';
   return m;
 }

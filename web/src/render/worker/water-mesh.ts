@@ -106,13 +106,14 @@ function bank(s: Shore, i: number, j: number, g: TerrainGrid, m: Mesh): void {
   }
 }
 
-/** Which way a stream runs at corner i: along its shore, downhill; 128, 128 where it does not fall. */
+/** Which way a stream runs at corner i: along its shore, downhill; 128, 128 on a pond, 0, 0: the river. */
 function flow(s: Shore, i: number): [number, number] {
   const n = s.x.length;
   const a = (i + n - 2) % n;
   const b = (i + 2) % n;
   const dy = s.y[b]! - s.y[a]!;
   const d = Math.hypot(s.x[b]! - s.x[a]!, s.z[b]! - s.z[a]!);
+  if (s.kind === RIVER) return [0, 0];
   if (s.kind !== STREAM || d < 0.1 || Math.abs(dy) < 1e-3) return [128, 128];
   const k = (-Math.sign(dy) * 120) / d;
   return [128 + (s.x[b]! - s.x[a]!) * k, 128 + (s.z[b]! - s.z[a]!) * k];

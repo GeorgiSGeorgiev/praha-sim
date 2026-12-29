@@ -93,6 +93,8 @@ export interface AppHandle {
   fieldHere(): FieldReading | null;
   /** Birds there by kind, and those drawn (tests). */
   birdStats(): Record<string, number>;
+  /** People and dogs at leisure on the lawns drawn now. */
+  playStats(): { people: number; dogs: number };
   /** Prague Zoo (render/zoo); empty until the camera comes near. */
   zooStats(): Record<string, unknown>;
   state(): CamState;

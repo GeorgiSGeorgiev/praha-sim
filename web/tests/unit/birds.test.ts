@@ -42,8 +42,12 @@ describe.skipIf(!hasPilot || !boats)('birds in the pilot', () => {
     });
     // (one market at a time: the one that takes the most room from a flock)
     let stalls: (typeof markets)[number] = [];
-    const L = new BirdsLayer(new THREE.Scene(), pilotGround, (x, z) =>
-      stalls.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6),
+    const L = new BirdsLayer(
+      new THREE.Scene(),
+      pilotGround,
+      (x, z) => stalls.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6),
+      null,
+      (x, z) => (pilotWater(x, z) ? pilotGround(x, z) + 0.3 : NaN),
     );
     L.setRiver(boats!);
     L.addPigeons(json<AnimalsFile>('animals.json', process.env.ANIMALS)?.places ?? []);
@@ -67,7 +71,7 @@ describe.skipIf(!hasPilot || !boats)('birds in the pilot', () => {
         const [x, y, z] = [F.rest[3 * i]!, F.rest[3 * i + 1]!, F.rest[3 * i + 2]!];
         if (Number.isNaN(y)) continue;
         placed++;
-        if (f.rest === 'water' && !pilotWater(x, z)) wrong++;
+        if ((f.rest === 'water' || f.rest === 'pond') && !pilotWater(x, z)) wrong++;
         if (f.rest === 'ground' && (pilotBuilding(x, z) || pilotWater(x, z))) wrong++;
       }
       if (f.rest !== 'none' && placed < f.n * 0.8) bad.push(`${f.id}: ${placed} of ${f.n} have a place`);
@@ -80,7 +84,7 @@ describe.skipIf(!hasPilot || !boats)('birds in the pilot', () => {
           if (!F.pose(i, o)) continue;
           const top = pilotRoofs(o.x, o.z).at(-1) ?? -Infinity;
           if (o.y > Math.max(top, pilotGround(o.x, o.z) - 1)) continue;
-          if (f.rest === 'water' && o.open === 0) continue;
+          if ((f.rest === 'water' || f.rest === 'pond') && o.open === 0) continue;
           if (f.rest === 'weir' && o.open !== 1) continue;
           if (f.rest === 'ground' && o.open === 0 && top === -Infinity) continue;
           hits++;

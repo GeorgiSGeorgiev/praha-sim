@@ -74,6 +74,8 @@ export class TileView {
   readonly lines: TileLines;
   /** Stones and plants along the ponds and streams (render/nature). */
   readonly shore: Float32Array | null;
+  /** Corners of the ponds: x, level, z. */
+  readonly pools: Float32Array | null;
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
   /** Draw-only geometries of the building chunks (they share the picking mesh's attributes). */
@@ -110,6 +112,7 @@ export class TileView {
     this.raised = p.raised;
     this.lines = p.lines;
     this.shore = p.shore;
+    this.pools = p.pools;
     this.group.position.set(p.tx * TILE, p.base, p.tz * TILE);
     this.group.name = `tile ${this.key} lod ${p.lod}`;
 

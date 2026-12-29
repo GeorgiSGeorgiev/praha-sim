@@ -15,6 +15,7 @@ from ..io import read_layer
 from . import furniture as fu
 from . import picnics, vehicle_room
 from .frame import to_scene
+from .reach import Reach
 
 OLD_TOWN = ("Staré Město", "Josefov", "Malá Strana", "Hradčany")  # lanterns (and Charles Bridge between them)
 PARK_CLASS = 15
@@ -25,6 +26,7 @@ LEAST_WAY_M = 25.0
 EVERY_M, REACH_M = 10.0, 13.0
 KERB_LAMP_M = 0.45
 OUTDOOR = ("footway", "pedestrian", "path")
+NOT_WALKED = ("motorway", "motorway_link", "trunk", "trunk_link")
 
 
 def _points(ctx: Context, where: str):
@@ -79,6 +81,20 @@ def build(ctx: Context, blocked, foot: np.ndarray, water, ground, parapets=()) -
     ways = read_layer(gpkg, "ways", columns=["highway", "drivable", "tunnel", "bridge"])
     out = ~(ways["tunnel"].fillna(False) | ways["bridge"].fillna(False)).to_numpy(dtype=bool)
     on_foot = to_scene(ways.geometry.to_numpy()[out & ways["highway"].isin(OUTDOOR).to_numpy()])
+    # no bench, bin or picnic where nobody can walk (pack/reach.py): on a pond's island without a bridge;
+    # lamps line streets, also those nobody walks along
+    walked = to_scene(ways.geometry.to_numpy()[~ways["highway"].isin(NOT_WALKED).to_numpy()])
+    reach = Reach(walked, shapely.make_valid(np.asarray(water, dtype=object)))
+    lost = {}
+    for key, rows_in in (("benches", seats), ("bins", baskets)):
+        ok = reach.ok([q if key == "bins" else q[0] for q in rows_in])
+        lost[key] = [
+            np.round(q if key == "bins" else q[0]).tolist() for q, k in zip(rows_in, ok, strict=True) if not k
+        ]
+        rows_in[:] = [q for q, k in zip(rows_in, ok, strict=True) if k]
+    on_foot = on_foot[
+        reach.ok(shapely.get_coordinates(shapely.line_interpolate_point(on_foot, 0.5, normalized=True)))
+    ]
     land = read_layer(
         ctx.paths.build("07_landuse") / "landuse.gpkg", "landuse", columns=["class_id", "ground"]
     )
@@ -112,7 +128,7 @@ def build(ctx: Context, blocked, foot: np.ndarray, water, ground, parapets=()) -
         fu.Lines(np.concatenate([on_foot, street])),
         fu.Lines(np.array(river, dtype=object)),
     )
-    rows, counts = {}, {}
+    rows, counts = {}, {"out_of_reach_x_z": lost}
     rows["benches"], counts["benches"] = fu.benches(yard, seats, np.concatenate([green, quay]), look)
     own = [r for r in rows["benches"] if r[6]]
     rows["bins"], counts["bins"] = fu.bins(yard, baskets, own)
@@ -125,6 +141,13 @@ def build(ctx: Context, blocked, foot: np.ndarray, water, ground, parapets=()) -
         old,
     )
     rows["picnics"], counts["picnics"] = picnics.places(yard, shapely.get_parts(parks), on_foot)
+    # (what gave way a little may have come to stand over the water)
+    counts["out_of_reach"] = {}
+    for key in ("benches", "bins", "picnics"):
+        found = rows[key]
+        ok = reach.ok([r[:2] for r in found])
+        counts["out_of_reach"][key] = int((~ok).sum()) + len(lost.get(key, ()))
+        found[:] = [r for r, k in zip(found, ok, strict=True) if k]
     data = fu.encode(rows)
     counts["kB"] = round(len(data) / 1e3)
     return data, counts, rows

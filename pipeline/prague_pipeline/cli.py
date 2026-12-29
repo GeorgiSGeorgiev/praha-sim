@@ -169,6 +169,19 @@ def _cmd_gatherings(args: argparse.Namespace) -> int:
     return report(_ctx(args), args.out, args.films, args.survey)
 
 
+def _cmd_zoo(args: argparse.Namespace) -> int:
+    from .zoo import osm_zoo
+
+    ctx = Context.for_area(args.area)
+    if args.survey:
+        osm_zoo.survey(ctx, args.survey)
+    if args.sheet:
+        from .zoo import sheet
+
+        sheet.write(ctx, tuple(float(v) for v in args.box.split(",")), args.sheet, bare=args.bare)
+    return 0
+
+
 def _cmd_animals(args: argparse.Namespace) -> int:
     from .content.animals import report
 
@@ -399,6 +412,16 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--area", choices=areas, default="pilot")
     an.add_argument("--out", type=Path, help="write animals.json here")
     an.set_defaults(func=_cmd_animals)
+    zo = sub.add_parser("zoo", help="Prague Zoo: what OSM has there, the enclosures and their checks")
+    zo.add_argument("--area", choices=areas, default="pilot")
+    zo.add_argument("--survey", nargs="?", const=".", help="list what OSM has mapped (a pattern on the tags)")
+    zo.add_argument(
+        "--sheet", type=Path, help="write a working sheet (HTML, over the orthophoto) of --box here"
+    )
+    zo.add_argument("--box", default="-1600,-3790,-690,-3010", help="x0,z0,x1,z1 in scene metres")
+    zo.add_argument("--bare", action="store_true", help="the sheet's photo without the map")
+    zo.add_argument("--out", type=Path, help="write zoo.json here")
+    zo.set_defaults(func=_cmd_zoo)
     nt = sub.add_parser("new-trams", help="the lines planned on a tram track still being built")
     nt.add_argument("--area", default="pilot")
     nt.set_defaults(func=_cmd_new_trams)

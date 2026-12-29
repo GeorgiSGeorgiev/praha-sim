@@ -10,7 +10,6 @@ import shapely
 from ..geom import polygonal
 from .roofs import MIN_FACE_M2, ROOF_ID, classify, face_stats
 
-
 EAVE_SHARE = 0.25  # of the roof's plan area lies at or below the main eave
 
 

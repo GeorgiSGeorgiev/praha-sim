@@ -72,6 +72,7 @@ DEPENDS = [
     "11_demand_assignment",
     "12_flood",
     "16_plots",  # (what lies on the plots: pack/dtm_ground.py)
+    "13_use",
 ]
 
 
@@ -120,6 +121,7 @@ def run(ctx: Context) -> StageReport:
         era.drop(columns=["ku", "floors", "footprint_m2", "roof_shape"]), on="building_id", how="left"
     )
     ctx.log.info(
+    bld["what"] = meta.what_it_is(ctx.paths.build("13_use") / "use.csv", bld["building_id"])
         "[%s] %s: %d buildings, %d roof faces prepared", ctx.area.name, STAGE, len(prep.b), len(prep.faces)
     )
 

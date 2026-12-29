@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -169,6 +170,7 @@ ATTR_FIELDS = [
     "zsj", "osm", "wikidata", "heritage", "architect", "startDate", "osmBuilding", "pois",
     "yearPeriod", "era", "eraLikely", "variant", "typology", "confidence", "evidence", "structureEra",
     "infill", "roofMod", "renovation", "notable", "wdQid", "landmark",
+    "what",
 ]  # fmt: skip
 
 
@@ -188,6 +190,14 @@ def _clean(v):
     return v
 
 
+def what_it_is(use_csv: Path, ids: pd.Series) -> list[list]:
+    """[class, kind, how sure 0-2, estimated 0/1, reasons] per building (13_use), for the panel."""
+    use = pd.read_csv(use_csv, keep_default_na=False).set_index("building_id")
+    sure = {"low": 0, "medium": 1, "high": 2}
+    cols = [use[c].to_dict() for c in ("class", "kind", "confidence", "estimated", "reasons")]
+    return [[c[i], k[i], sure[s[i]], int(e[i]), r[i]] for i in ids for c, k, s, e, r in [cols]]
+
+
 def attrs_rows(bld: pd.DataFrame, pop: pd.DataFrame, pois_by_building: dict) -> dict[int, list]:
     """building_id -> attribute row (ATTR_FIELDS order)."""
     p = pop.set_index("building_id")
@@ -205,7 +215,7 @@ def attrs_rows(bld: pd.DataFrame, pop: pd.DataFrame, pois_by_building: dict) -> 
         "typology": "typology", "confidence": "confidence", "evidence": "evidence",
         "structureEra": "structure_era", "infill": "infill", "roofMod": "roof_mod",
         "renovation": "renovation",
-        "notable": "notable_id", "wdQid": "wd_qid", "landmark": "landmark_id",
+        "notable": "notable_id", "wdQid": "wd_qid", "landmark": "landmark_id", "what": "what",
     }  # fmt: skip
     data = {k: bld[c].to_numpy(dtype=object) if c in bld else [None] * len(bld) for k, c in cols.items()}
     ids = bld["building_id"].to_numpy(dtype=np.int64)

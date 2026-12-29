@@ -2,6 +2,7 @@
 // the OpenStreetMap tag, its flats and residents, and the places inside. "Flats, shops and offices", "Church",
 // "Garages". The registry's "another building" (code 19) says nothing and is not repeated to the player.
 import type { BuildingAttrs } from '../data/catalog';
+import { guessedUse, isNoHouse, whatOf } from './what';
 
 /** RÚIAN's "another building". */
 export const VAGUE_USE = 19;
@@ -96,7 +97,8 @@ export function usesOf(rec: BuildingAttrs): string[] {
   const code = typeof rec.use === 'number' ? rec.use : 0;
   const tag = typeof rec.osmBuilding === 'string' ? BY_TAG.get(rec.osmBuilding.toLowerCase()) : undefined;
   const num = (v: unknown) => (typeof v === 'number' ? v : 0);
-  const homes = num(rec.flats) > 0 || num(rec.population) > 0 || code === 3 || code === 6;
+  const homes =
+    num(rec.flats) > 0 || (num(rec.population) > 0 && !isNoHouse(rec)) || code === 3 || code === 6;
   const own = BY_CODE[code] ?? tag;
   const count = new Map<string, number>();
   for (const [, cat, kind] of (rec.pois as Place[] | undefined) ?? []) {
@@ -126,6 +128,8 @@ export function usesOf(rec: BuildingAttrs): string[] {
       return [num(rec.flats) < 3 ? 'fewFlats' : 'flats', 'rest'];
   }
   if (!out.length) add(PUBLIC.has(code) ? 'public' : undefined);
+  const what = whatOf(rec);
+  if (!out.length && what) add(guessedUse(what));
   if (!out.length) add(num(rec.footprint) <= SHED_M2 && num(rec.floors) <= 1 ? 'shed' : 'none');
   return out;
 }
@@ -134,7 +138,16 @@ export function usesOf(rec: BuildingAttrs): string[] {
 const PUBLIC = new Set([5, 15]);
 
 /** Whole houses that are no ordinary address: the caretaker's or the ambassador's flat makes no home of them. */
-const INSTITUTION = new Set(['school', 'health', 'police', 'fire', 'ambulance', 'authority', 'worship', 'culture']);
+const INSTITUTION = new Set([
+  'school',
+  'health',
+  'police',
+  'fire',
+  'ambulance',
+  'authority',
+  'worship',
+  'culture',
+]);
 const ENVOY = /velvyslan|residenc[ie] of|rezidence velv|embassy|ambassador|konzul|nunciatur/i;
 /** With this many flats people live there whatever else is in the house. */
 const HOUSE_OF_FLATS = 3;
@@ -145,6 +158,7 @@ const HOUSE_OF_FLATS = 3;
 export function isHome(rec: BuildingAttrs): boolean {
   const num = (v: unknown) => (typeof v === 'number' ? v : 0);
   if (num(rec.population) <= 0 && num(rec.flats) <= 0) return false;
+  if (isNoHouse(rec)) return false;
   if (typeof rec.name === 'string' && ENVOY.test(rec.name)) return false;
   if (num(rec.flats) >= HOUSE_OF_FLATS) return true;
   if (rec.landmark) return false;

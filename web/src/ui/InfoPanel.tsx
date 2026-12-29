@@ -14,6 +14,7 @@ import { BuildingData, fmt, useText, type Codes } from './BuildingData';
 import { DistrictCard } from './DistrictCard';
 import { DistrictHappiness, HomeMood, type AskSim } from './HomeMood';
 import { isHome } from './building-use';
+import { isNoHouse, whatOf } from './what';
 import { Icon } from './icons';
 import { PlaceInfo } from './PlaceInfo';
 import type { ProjectStore } from '../projects/store';
@@ -134,8 +135,12 @@ export function InfoPanel(props: Props) {
   if (rec && isBuilding) {
     const year = yearText(rec);
     const era = eraName(rec.era);
-    if (!built && (year || era)) facts.push((year ?? era)!);
-    if (typeof rec.floors === 'number') facts.push(t('inspector.floors').replace('{n}', fmt(rec.floors)));
+    // (a tank has no era of houses and no floors; where the use is uncertain, the era is only what it is drawn as)
+    const house = !isNoHouse(rec);
+    const styled = house && whatOf(rec)?.is !== 'uncertain';
+    if (!built && (year || (styled && era))) facts.push((year ?? era)!);
+    if (house && typeof rec.floors === 'number')
+      facts.push(t('inspector.floors').replace('{n}', fmt(rec.floors)));
     if (!first?.height && typeof rec.ridge === 'number')
       facts.push(t('inspector.height').replace('{h}', fmt(rec.ridge))); // to the top of the roof
   }

@@ -1,0 +1,11 @@
+# What a building is, corrected by hand: wins over every rule (pipeline usage/rules.py) and survives new data.
+# class: home, technical, outbuilding, other or uncertain. kind (technical only): tank, silo, chimney, hall,
+# substation, tower or structure. location: any point inside the building. Example:
+# - id: use-my-house
+#   name: { cs: Dům, en: House }
+#   class: home
+#   location: { lat: 50.0875, lon: 14.4212 }
+#   why: seen in the street
+#   sources: [{ url: "https://www.openstreetmap.org/way/1", title: OpenStreetMap }]
+#   verified: 2026-12-29
+[]

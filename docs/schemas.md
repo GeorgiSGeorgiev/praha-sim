@@ -268,6 +268,16 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 | 27 | u8 | LOD0 kit bits (`facade/params.py` `KIT`): 1 cornice, 2 string course, 4 window surround, 8 sill, 16 iron balcony, 32 loggia / continuous balcony, 64 pediment, 128 pilaster |
 | 28 | u32 | seed (crc32 of `facade:<building_id>`) |
 
+**13_use** (after 03, 07, 08; before 05, 09, 14; `usage/`) says what each building is: `use.csv` with building_id, `class`
+(home, technical, outbuilding, other, uncertain), `kind` (tank, silo, chimney, hall, substation, tower, structure),
+`look` (`blank`, `hall`, `shed`, or empty = the era's walls), `confidence`, `estimated`, `home_score`, `tech_families`,
+`reasons` (`;`-separated signs, worded in the web as `why.*`), x, z. The building's own record or tag decides; without one it
+is technical only if signs of two independent families (site, form, size, tag) agree and nothing speaks strongly for a
+home. Corrections by hand in `data/curated/building_use.yaml` win. `test1.json`: the recorded uses hidden and guessed again.
+`pp use --at=x,z` lists buildings with class and reasons, `pp use --sheets DIR` draws them on the orthophoto.
+The attribute field `what` is [class, kind, how sure 0-2, estimated 0/1, reasons]. Window ids 12 `gates` (halls: gates below,
+a strip of windows high up) and 13 `door` (garages, sheds) follow the look.
+
 **05_facade_params** writes, in `data/build/<area>/05_facade_params/`:
 - `facade.csv`: building_id, floors, floors_raised, ground_h, storey_h, bay_w (m), ground_floor, corner, ornament, roof_material, dormers, attic, window, kit_bits, kit_extra, their record ids, prominent (fronts a main road or square), wall, trim (#RRGGBB; era × district palettes, estimates), roof (#RRGGBB) and `roof_source` (`orthophoto`: the median of the clear pixels inside the roof, without shadow, trees and edges; `palette`: an estimate). The photo's class (red, grey, copper, plants) also decides the roof material.
 - `edges.csv`: one row per footprint edge in EPSG:5514 (building_id, ring, edge, x0, y0, x1, y1, length, role, bays, corner). 14_pack maps each packed (possibly simplified) edge to the nearest original edge of the same building, and recomputes bays from the packed length and the building's bay width.

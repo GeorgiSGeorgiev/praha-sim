@@ -2,6 +2,7 @@
 // estimate rests on, the layering flags, and the reminder that facades follow era rules.
 import { t, type I18nKey } from '../i18n';
 import type { BuildingAttrs } from '../data/catalog';
+import { isNoHouse, whatOf } from './what';
 
 const ERA_ID: Record<string, number> = Object.fromEntries(
   Array.from({ length: 15 }, (_, i) => [`E${String(i + 1).padStart(2, '0')}`, i + 1]),
@@ -40,7 +41,7 @@ const RECON_FROM = 1990;
 
 export function EraInfo({ rec }: { rec: BuildingAttrs }) {
   const name = eraName(rec.era);
-  if (!name) return null;
+  if (!name || isNoHouse(rec)) return null;
   const conf = typeof rec.confidence === 'number' ? rec.confidence : 0;
   const evidence = typeof rec.evidence === 'string' ? rec.evidence.split(';').filter(Boolean) : [];
   const checked = rec.notable != null || evidence.some((e) => DIRECT.has(e));
@@ -51,6 +52,7 @@ export function EraInfo({ rec }: { rec: BuildingAttrs }) {
   return (
     <div class="era-info" data-testid="era-info">
       <p class="era-line">
+        {whatOf(rec)?.is === 'uncertain' && `${t('info.drawnAs')} `}
         <strong>{name}</strong>
         {typology && ` · ${typology}`}{' '}
         <span class="estimate" title={t('info.eraEstimate')}>

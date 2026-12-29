@@ -188,6 +188,12 @@ def check_landmark_models(rec: dict) -> list[str]:
     return check_record(rec)
 
 
+def check_building_use(rec: dict) -> list[str]:
+    from .usage.corrections import check
+
+    return check(rec)
+
+
 CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "district_style_priors.yaml": check_district_style_priors,
     "era_params.yaml": check_era_params,
@@ -196,6 +202,7 @@ CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "notable_buildings.yaml": check_notable_buildings,
     "era_labels.yaml": check_era_labels,
     "landmark_models.yaml": check_landmark_models,
+    "building_use.yaml": check_building_use,
 }
 
 

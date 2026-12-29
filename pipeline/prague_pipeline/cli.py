@@ -244,6 +244,15 @@ def _cmd_gardens(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_use(args: argparse.Namespace) -> int:
+    from .usage import probe
+
+    if args.sheets:
+        return probe.sheets(_ctx(args), args.which, args.sample, args.seed, args.sheets)
+    x, z = (float(v) for v in args.at.split(","))
+    return probe.near(_ctx(args), x, z, args.radius)
+
+
 def _cmd_animals(args: argparse.Namespace) -> int:
     from .content.animals import report
 
@@ -493,6 +502,15 @@ def main(argv: list[str] | None = None) -> int:
     ga.add_argument("--report", action="store_true", help="what the last build made, in numbers")
     ga.add_argument("--publish", action="store_true", help="only the gardens into the published data")
     ga.set_defaults(func=_cmd_gardens)
+    us = sub.add_parser("use", help="what each building near a place is (home, technical, ...) and why")
+    us.add_argument("--area", choices=areas, default="pilot")
+    us.add_argument("--at", default="0,0", help='scene point "x,z"')
+    us.add_argument("--sheets", type=Path, help="write orthophoto sheets of a sample here, to check by eye")
+    us.add_argument("--which", default="unknown", help="unknown, or an estimated class")
+    us.add_argument("--sample", type=int, default=200)
+    us.add_argument("--seed", type=int, default=2026)
+    us.add_argument("--radius", type=float, default=100.0)
+    us.set_defaults(func=_cmd_use)
     zo = sub.add_parser("zoo", help="Prague Zoo: what OSM has there, the enclosures and their checks")
     zo.add_argument("--area", choices=areas, default="pilot")
     zo.add_argument("--survey", nargs="?", const=".", help="list what OSM has mapped (a pattern on the tags)")

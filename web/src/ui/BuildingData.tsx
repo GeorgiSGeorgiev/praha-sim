@@ -5,6 +5,7 @@ import { usesOf, VAGUE_USE } from './building-use';
 import type { BuildingAttrs } from '../data/catalog';
 import { EraInfo, yearText } from './EraInfo';
 import { Estimate } from './Estimate';
+import { isNoHouse, whatOf } from './what';
 
 export type Codes = Record<'use' | 'construction' | 'heating', Record<string, string>>;
 
@@ -44,6 +45,8 @@ export function BuildingData({ rec, useClass, codes, place }: Props) {
   const code = (list: keyof Codes, v: unknown) =>
     v === null || v === undefined ? '–' : (codes?.[list][String(v)] ?? String(v));
   const osm = osmUrl(rec.osm);
+  const what = whatOf(rec);
+  const house = !isNoHouse(rec);
   return (
     <>
       <EraInfo rec={rec} />
@@ -55,17 +58,27 @@ export function BuildingData({ rec, useClass, codes, place }: Props) {
             <span class="cz"> ({code('use', rec.use)})</span>
           )}
         </Row>
+        {what && (what.estimated || what.is === 'uncertain') && what.why.length > 0 && (
+          <Row label="info.whatWhy">
+            {what.why.map((w) => t(`why.${w}` as I18nKey)).join(', ')} (
+            {t(`info.sure.${what.sure}` as I18nKey)})
+          </Row>
+        )}
         <Row label="info.height">
           {t('info.heightValue').replace('{eave}', fmt(rec.eave, 1)).replace('{ridge}', fmt(rec.ridge, 1))}{' '}
           {rec.estimate === true && <Estimate why="info.heightEstimate" />}
         </Row>
-        <Row label="info.floors">{fmt(rec.floors)}</Row>
+        {house && <Row label="info.floors">{fmt(rec.floors)}</Row>}
         <Row label="info.roof">{t(`roof.${ROOFS.indexOf(String(rec.roof))}` as I18nKey)}</Row>
         <Row label="info.year">{yearText(rec) ?? t('info.notRecorded')}</Row>
-        <Row label="info.flats">{fmt(rec.flats)}</Row>
-        <Row label="info.residents">
-          {fmt(rec.population)} <Estimate why="info.residentsEstimate" />
-        </Row>
+        {house && (
+          <>
+            <Row label="info.flats">{fmt(rec.flats)}</Row>
+            <Row label="info.residents">
+              {fmt(rec.population)} <Estimate why="info.residentsEstimate" />
+            </Row>
+          </>
+        )}
         <Row label="info.construction">{code('construction', rec.construction)}</Row>
         <Row label="info.heating">{code('heating', rec.heating)}</Row>
         <Row label="info.footprint">{fmt(rec.footprint)} m²</Row>

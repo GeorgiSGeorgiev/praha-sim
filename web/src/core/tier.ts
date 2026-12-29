@@ -8,6 +8,8 @@ export interface Tier {
   shadowMapSize: number; // 0 = no shadows
   shadowExtent: number; // metres around the view target covered by the shadow map
   lod0Distance: number; // metres; tiles nearer than this load LOD 0
+  /** ... and nearer than this LOD 1; beyond, a house's roof is a pixel or two high and no tree is drawn (LOD 2). */
+  lod1Distance: number;
   /**
    * LOD0 kit radii in metres (3D) from the camera, per band: [far (cornices, dormers, chimneys, shop
    * fascias), mid (balconies, loggias), near (sills, hoods, pilasters)]; 0 turns a band off.
@@ -41,6 +43,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowMapSize: 0,
     shadowExtent: 0,
     lod0Distance: 700,
+    lod1Distance: 2200,
     kitRadius: [260, 130, 0],
     treeRadius: 1500,
     antialias: false,
@@ -56,6 +59,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowMapSize: 2048,
     shadowExtent: 600,
     lod0Distance: 1000,
+    lod1Distance: 2600,
     kitRadius: [500, 280, 140],
     treeRadius: 2500,
     antialias: false,
@@ -71,6 +75,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowMapSize: 4096,
     shadowExtent: 1000,
     lod0Distance: 1600,
+    lod1Distance: 5000,
     kitRadius: [800, 450, 250],
     treeRadius: 4000,
     antialias: true,

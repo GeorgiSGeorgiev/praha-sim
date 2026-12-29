@@ -86,6 +86,15 @@ function protester(i: number): Dress {
   return { ...d, pose: r < 0.6 ? POSE.cheer : r < 0.67 ? POSE.photo : POSE.stand };
 }
 
+/** Somebody on the way to a match: most in the club's colours, a few with a flag of them (no emblem). */
+function fan(i: number, top: number, club: number): Dress {
+  const d = plain(i);
+  const r = hash(i, 42);
+  if (r > 0.65) return hash(i, 44) < 0.3 ? child(d) : d;
+  const f = { ...d, top, free: false, pose: hash(i, 46) < 0.3 ? POSE.cheer : POSE.stand };
+  return r < 0.06 ? hold(f, HOLD.up, 'banner', club) : f;
+}
+
 const LOOKS: Record<StreetTheme, (i: number) => Dress> = {
   space(i) {
     const d = plain(i);
@@ -216,6 +225,18 @@ const LOOKS: Record<StreetTheme, (i: number) => Dress> = {
     const d = plain(i, BRIGHT);
     return hash(i, 42) < 0.3 ? hold(d, HOLD.chest, 'branch') : d;
   },
+  party(i) {
+    const d = plain(i, hash(i, 45) < 0.4 ? BRIGHT : EVERYDAY);
+    const r = hash(i, 42);
+    if (r < 0.12) return hold(child(d), HOLD.up, 'balloon', pick(BRIGHT, i, 43));
+    return r < 0.25 ? child(d) : d;
+  },
+  remembrance(i) {
+    const d = plain(i, MUTED);
+    return hash(i, 42) < 0.12 ? hold(d, HOLD.chest, 'branch') : d;
+  },
+  fansRed: (i) => fan(i, i % 2 ? RED! : CREAM!, RED!),
+  fansGreen: (i) => fan(i, i % 2 ? GREEN! : CREAM!, GREEN!),
   // ---- the actors of a film scene
   fog(i) {
     return clad(plain(i), pick([18, 12, 11], i, 43), COAT);

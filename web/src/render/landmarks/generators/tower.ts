@@ -9,7 +9,7 @@ import { frame, Geom, shade, shifted, type Frame } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import { clocks } from './clocks';
-import { cross, sideDormers } from './tops';
+import { cross, sideDormers, tank } from './tops';
 import { archedBody, battlements } from './gate';
 import { GOLD as GILT, paintTiers, type Tier } from './tiers';
 import type { Wall } from './wall';
@@ -261,6 +261,7 @@ export function tower(
   const h = heights(lm, p);
   const { y0, top } = h;
   if (p.roof === 'cross') return cross(g, f, y0, top, look.roof);
+  if (p.roof === 'orb' && p.extra?.legs) return tank(g, f, p.w, p.extra.legs, y0, h.body, top, look);
   // staged towers: the body ends where the first stage starts; the last stage carries the roof
   const st = p.stages ?? [];
   const body = st.length ? Math.max(y0 + 1, lm.ground + st[0]![2]) : h.body;

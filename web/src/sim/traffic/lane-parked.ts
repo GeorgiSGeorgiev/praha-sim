@@ -1,7 +1,7 @@
 // Parking spaces that lie in a lane of another street (M9): a side street meeting its neighbour at a flat angle, a
 // dual carriageway drawn close together. The kerb of one is the lane of the other there, so nobody parks on it (a
 // parked car stood 1.6 m deep in the traffic at (873, -3357) for the whole run).
-import type { NetworkData } from '../data/network';
+import { EDGE_BRIDGE, EDGE_TUNNEL, type NetworkData } from '../data/network';
 import { type PedData, WALK } from '../data/peds';
 import type { SimWorld } from '../world';
 import { heightOf, LANE_W, linkPoint } from './link-geometry';
@@ -39,6 +39,7 @@ function inLanes(
   const pt = new Float64Array(6);
   for (let l = 0; l < L.n; l++) {
     if (!L.valid[l]) continue;
+    const raised = net.edgeFlags[l >> 1]! & (EDGE_BRIDGE | EDGE_TUNNEL);
     for (let lane = 0; lane < L.lanes[l]!; lane++) {
       const lat = L.offset0[l]! + lane * LANE_W;
       for (let s = 0; s <= L.length[l]!; s += STEP_M) {
@@ -52,7 +53,9 @@ function inLanes(
           const h = at[4 * k + 3]!;
           if (Math.abs(dx * Math.cos(h) + dz * Math.sin(h)) > NEAR_LONG) continue;
           if (Math.abs(dz * Math.cos(h) - dx * Math.sin(h)) > NEAR_SIDE) continue;
-          if (Math.abs(heightOf(pt) - at[4 * k + 2]!) > LEVEL_M) continue;
+          // (0 = on the ground. A street that eases into a bridge has heights and lies on the ground all the same.)
+          const [here, there] = [at[4 * k + 2]!, heightOf(pt)];
+          if (here && there ? Math.abs(there - here) > LEVEL_M : here || (there && raised)) continue;
           bad[k] = 1;
         }
       }

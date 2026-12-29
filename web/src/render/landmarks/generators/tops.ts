@@ -1,5 +1,6 @@
 // What stands on the very top of some churches: a free cross, and a ribbed copper ball under one (the
 // Sacred Heart church). Plain shapes in the proportions seen in photos.
+import type { Look } from './roofs';
 import { shade, type Frame, type Geom, type Rgb } from '../geom';
 
 /** A cross with widened ends from y0 to y1, its arms along the front of the frame. */
@@ -30,6 +31,41 @@ export function orb(g: Geom, f: Frame, w: number, y0: number, y1: number, col: R
       g.quad(at(i + 1, k), at(i, k), at(i, k + 1), at(i + 1, k + 1), shade(col, i % 2 ? 0.9 : 1.05));
       if (i % 2 === 0) g.beam(at(i, k, 1.01), at(i, k + 1, 1.01), 0.05 * w, shade(col, 0.7));
     }
+}
+
+/** A riveted steel sphere from y1 to y2 on `n` legs that stand under its widest ring (the Libeň gasholder). */
+export function tank(
+  g: Geom,
+  f: Frame,
+  w: number,
+  n: number,
+  y0: number,
+  y1: number,
+  y2: number,
+  look: Look,
+): void {
+  const [r, h, cy] = [w / 2, (y2 - y1) / 2, (y1 + y2) / 2];
+  const [sides, rings] = [32, 16];
+  const at = (i: number, k: number, grow = 0) => {
+    const [a, t] = [(2 * Math.PI * i) / sides, (Math.PI * k) / rings];
+    const s = (r + grow) * Math.sin(t);
+    return { x: f.x + s * Math.cos(a), y: cy - (h + grow) * Math.cos(t), z: f.z + s * Math.sin(a) };
+  };
+  for (let k = 0; k < rings; k++)
+    for (let i = 0; i < sides; i++) {
+      // (plates laid like bricks: a hair lighter and darker)
+      const c = shade(look.roof, 0.96 + 0.04 * (((i >> 1) + k) % 3));
+      if (k === 0) g.tri(at(0, 0), at(i, 1), at(i + 1, 1), c);
+      else if (k === rings - 1) g.tri(at(i + 1, k), at(i, k), at(0, rings), c);
+      else g.quad(at(i + 1, k), at(i, k), at(i, k + 1), at(i + 1, k + 1), c);
+      if (k % 4 === 0 && k) g.beam(at(i, k, 0.03), at(i + 1, k, 0.03), 0.12, shade(look.trim, 0.8));
+    }
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * (i + 0.5)) / n;
+    const [x, z] = [f.x + 0.93 * r * Math.cos(a), f.z + 0.93 * r * Math.sin(a)];
+    const top = cy - h * Math.sqrt(1 - 0.93 ** 2) + 0.4;
+    g.lathe({ ...f, x, z }, 6, 1.1, 1.1, [[1.5, y0 - 0.5], [1.5, y0 + 0.5], [1, y0 + 0.9], [1, top]], look.wall); // prettier-ignore
+  }
 }
 
 /** A ridge turret: a flaring foot, an open lantern of eight posts behind a small balustrade, an onion and

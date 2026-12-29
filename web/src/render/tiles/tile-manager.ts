@@ -11,6 +11,8 @@ import type { MeshPool } from './mesh-pool';
 import { ROAD_LIFT } from '../surface';
 import { TileView, type GroundPalette } from './tile-view';
 
+/** Until the city can be used, tiles come in LOD 1 only this near (m); the rest is refined after. */
+const START_LOD1_M = 1500;
 const UPDATE_MS = 250;
 const FADE_MS = 700;
 
@@ -64,12 +66,13 @@ export class TileManager {
     private readonly palette: GroundPalette,
     private readonly shadows: boolean,
     lod0Distance: number,
+    private readonly lod1Distance: number,
     private readonly shadowExtent = 0,
     private readonly kitRadius: readonly number[] = [0, 0, 0],
     private readonly treeRadius = 2500,
   ) {
     const T = catalog.index.tileSize;
-    this.limits = [lod0Distance, catalog.index.lodDistances[1]];
+    this.limits = [lod0Distance, Math.min(lod1Distance, START_LOD1_M)];
     // low walls are only in LOD 0 tiles: gone well before the LOD boundary, grown in nearer
     WALL_BAND.value.set(lod0Distance * 0.5, lod0Distance * 0.78);
     this.root.name = 'tiles';
@@ -97,6 +100,11 @@ export class TileManager {
         dist: Infinity,
       });
     }
+  }
+
+  /** The first picture stands: from now on to the full distance. */
+  refine(): void {
+    this.limits = [this.limits[0], this.lod1Distance];
   }
 
   private nearTrees(p: THREE.Vector3): void {

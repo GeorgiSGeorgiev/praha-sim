@@ -24,7 +24,7 @@ describe.skipIf(!hasPilot)('happiness on the pilot', () => {
     expect(v.at(-1)!).toBeLessThan(95);
     expect(v[Math.floor(v.length * 0.95)]! - v[Math.floor(v.length * 0.05)]!).toBeGreaterThan(8);
     const districts = mood.districts() as DistrictMood[];
-    expect(districts.length).toBe(7);
+    expect(districts.length).toBe(10); // (the municipal districts the area reaches into)
     for (const d of districts) expect(d.reasons.length, d.name).toBeGreaterThanOrEqual(3);
 
     const near = mood.around(500, 700, 250).value;

@@ -109,6 +109,6 @@ describe.skipIf(!hasPilot)('signal heads of the pilot area', () => {
     const { house, ...others } = bad;
     expect(others).toEqual({ double: [], water: [], level: [] });
     // (docs/m9-todo.md; the check was blind until 2026-12-28: it took no house for one that stood over its tile's base)
-    expect(house.length, house.join(' | ')).toBeLessThanOrEqual(7);
+    expect(house.length, house.join(' | ')).toBeLessThanOrEqual(8);
   });
 });

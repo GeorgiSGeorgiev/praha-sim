@@ -170,6 +170,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     palette,
     tier.shadowMapSize > 0,
     tier.lod0Distance,
+    tier.lod1Distance,
     (env.shadows?.reach ?? 0) * 1.05,
     tier.kitRadius,
     tier.treeRadius,
@@ -633,6 +634,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     flyover.drawn();
     if (!ready && tiles.idle) {
       ready = true;
+      tiles.refine();
       document.documentElement.dataset.ready = '1';
     }
     for (const cb of frameCbs) cb();

@@ -1,26 +1,91 @@
 # Sights by district, in three categories
 
-Written 2026-12-28 for ring 1 of milestone 9, at the user's wish. **Every new ring starts with such a list**, so that photos can be collected while it is built.
-It holds the sights of today's game and of the first ring. Places, names and districts come from OpenStreetMap and the city's district borders; the choice and the
-category are ours, so please move, add or strike whatever you like.
+Everything the game shows today: the old area and the first ring (all live). Updated 2026-12-29. **Every new ring starts with such a list**, so that photos can be collected while it is built.
+Places, names and districts come from our sourced facts, OpenStreetMap and the city's district borders; the choice and the category are ours, so please move, add or strike whatever you like.
 
-- **1. Crucial:** needs a model of its own. At most ten in each district.
-- **2. Important:** good to have; may wait if time is short.
-- **3. Curiosities:** a model is welcome; without one the building keeps its shape from the city data.
+- **Must-have:** needs a model of its own. At most ten in each district.
+- **Good to have:** a model is worth it; may wait if time is short.
+- **Optional:** a model is welcome; without one the building keeps its shape from the city data.
 
 "Model: no" does not mean the building is missing: it stands with its real outline, height and roof, but with a front made up by the era rules.
-**(new)** marks what comes with the first ring; its coordinates work in the search field once that part is live. Coordinates are scene metres (x, z).
+Type the coordinates (x, z in scene metres) into the game's search field to fly there.
+
+| District | Must-have | Good to have | Optional |
+|---|---|---|---|
+| Praha 1 | 10 | 40 | 28 |
+| Praha 2 | 9 | 17 | 8 |
+| Praha 3 | 4 | 7 | 10 |
+| Praha 4 | 6 | 9 | 13 |
+| Praha 5 | 6 | 12 | 15 |
+| Praha 6 | 10 | 22 | 18 |
+| Praha 7 | 8 | 12 | 8 |
+| Praha 8 | 8 | 13 | 8 |
+| Praha 9 | 2 | 2 | 2 |
+| Praha 10 | 6 | 10 | 6 |
+| Praha-Troja | 5 | 4 | 5 |
+| **All** | **74** | **148** | **121** |
+
+A row may hold several small buildings of one kind.
 
 ## How to send photos
 - Your own photos are best, or links to Wikimedia Commons. Please no screenshots of Google Maps, Street View or Mapy.cz: their terms limit copying.
-- Useful for each building: the main front straight on, one corner with two sides, the roof or towers.
+- Useful for each building: the main front straight on, one corner with two sides, the roof or towers. Three photos are plenty.
 - Attach them in the chat, or put them into `inbox/photos/`, named after the sight (`muller-villa-front.jpg`). They are only looked at, never published.
-- **Best order:** category 1 with "**no**" in the column Model.
 - Private houses: only from public ground, please, and without people or number plates.
+
+## Send these first: must-have, no model yet (17)
+
+| Sight | District | x, z | Photos of |
+|---|---|---|---|
+| Prague Castle: Old Royal Palace and New Palace | Praha 1 | -1398, -343 | south side with the Vladislav Hall windows; long south front; first courtyard |
+| Cubist houses under Vyšehrad (Kovařovic Villa) | Praha 2 | -397, 2307 | angular fronts, garden fence; the weakest view in many reviews |
+| Nusle Bridge (shared with Praha 4) | Praha 2 | 667, 2434 | from below with pillars; from the side; the railing on top |
+| Dvorecký Bridge (shared with Praha 5) | Praha 4 | -633, 4142 | angular pillars from the river; lamps; the end at each bank |
+| Baba estate (functionalist villas) | Praha 6 | -2571, -2955 | five to eight villas, street and garden side |
+| National Technical Museum | Praha 7 | 259, -1116 | front to Letná |
+| St Anthony of Padua | Praha 7 | 994, -1249 | front with the two towers |
+| Holešovice Market | Praha 7 | 1769, -1272 | gate with the two bulls, main hall |
+| Sparta stadium, Letná | Praha 7 | -377, -1369 | main stand from the street |
+| Electric Company building, Bubenská | Praha 7 | 1085, -1239 | whole white building |
+| Libeň Bridge (shared with Praha 7) | Praha 8 | 2758, -1763 | arches; its state after the rebuilding |
+| O2 universum | Praha 9 | 5168, -1822 | front |
+| Strašnice Crematorium | Praha 10 | 4543, 1262 | main hall from the front |
+| Troja Bridge | Praha-Troja | 1068, -2780 | the arch from the river |
+| Zoo: Indonesian Jungle | Praha-Troja | -788, -3343 | the domed roof |
+| Zoo: Valley of the Elephants | Praha-Troja | -1117, -3524 | house and enclosure |
+| Fata Morgana greenhouse | Praha-Troja | -513, -3850 | curved glass house on the slope |
+
+## Then these: must-have, model stands but most sizes are guessed (21)
+
+| Sight | District | x, z | Photos of |
+|---|---|---|---|
+| Congress Centre | Praha 4 | 525, 2826 | side to the valley; front; roof |
+| Podolí Waterworks | Praha 4 | -97, 3448 | arched halls from the river and from the hill |
+| Podolí Swimming Stadium | Praha 4 | -252, 4012 | the curved stand, from the pools |
+| City Tower, Pankrác | Praha 4 | 1071, 4130 | whole tower from two sides |
+| V Tower, Pankrác | Praha 4 | 1056, 4259 | whole tower, the V from the front |
+| Zlatý Anděl | Praha 5 | -1213, 1845 | glass corner with the angel; reviewers could not recognise it |
+| Winternitz Villa (Adolf Loos) | Praha 5 | -2340, 2241 | street side and garden side |
+| Bertramka | Praha 5 | -1869, 1889 | house and courtyard |
+| Smíchov Station and its new terminal | Praha 5 | -946, 2951 | station front; what is finished of the new building |
+| ČSOB headquarters, Radlice | Praha 5 | -2455, 3236 | both buildings, green roofs |
+| Břevnov Monastery with St Margaret | Praha 6 | -4636, 305 | church from the front and side; gate; prelature |
+| Müller Villa | Praha 6 | -3059, -566 | street side, valley side |
+| National Technical Library | Praha 6 | -2186, -1828 | whole glass building, one near photo of the skin |
+| Hotel International | Praha 6 | -2005, -2431 | whole front; the star tower |
+| Great Strahov Stadium | Praha 6 | -2396, 780 | outer stands; from above if you have it |
+| General Staff building, Vítězné náměstí | Praha 6 | -1965, -1376 | front to the round square |
+| Bílek Villa | Praha 6 | -917, -857 | brick front, columns like ears of corn |
+| Public Transport Museum, Střešovice | Praha 6 | -2328, -718 | halls with gates |
+| Old Wastewater Plant, Bubeneč | Praha 6 | -1361, -2515 | brick hall with its two chimneys |
+| Governor's Summer Palace, Stromovka | Praha 7 | -502, -1904 | whole building |
+| Troja Château | Praha-Troja | -596, -3215 | garden front with the staircase; gate side |
+
+After that: every "no" under "Good to have", in any order.
 
 ## Praha 1
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -35,7 +100,7 @@ category are ours, so please move, add or strike whatever you like.
 | Municipal House | 467, -22 | yes | only if something looks wrong |
 | Rudolfinum | -408, -271 | yes | roof, statues, side fronts |
 
-**2. Important (good to have)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -69,8 +134,18 @@ category are ours, so please move, add or strike whatever you like.
 | St Giles (sv. Jiljí) | -184, 277 | no | front with the two towers |
 | Bethlehem Chapel | -265, 350 | no | front with the two gables |
 | Thun-Hohenstein and Morzin Palace | -1451, -72 | no | portals with eagles and with Moors |
+| Rosenberg Palace, Prague Castle | -1247, -409 | no | front to Jiřská |
+| Lobkowicz Palace, Prague Castle | -1171, -454 | no | front and the side over the slope |
+| Liechtenstein Palace, Malostranské náměstí | -1391, -64 | no | long front |
+| Petřín Mirror Maze | -1787, 442 | no | small castle gate with towers |
+| Štefánik Observatory, Petřín | -1668, 689 | no | domes from the garden |
+| Hunger Wall, Petřín | -1980, 457 | no | battlements, one gate |
+| Storch House, Old Town Square | 65, 46 | no | painted front |
+| Wiehl House, Wenceslas Square | 336, 625 | no | painted corner, gable |
+| Fairmont Golden Prague (former InterContinental) | -167, -489 | no | front to Pařížská and to the river |
+| Palladium | 604, -215 | no | pink front to náměstí Republiky |
 
-**3. Curiosities (nice, but fine without)**
+**Optional**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -90,10 +165,22 @@ category are ours, so please move, add or strike whatever you like.
 | St Ursula, Národní | -379, 684 | no | long front to Národní |
 | St Castulus, St Simon and Jude | 228, -424 | no | one front each |
 | Kramář Villa | -768, -653 | no | side to the river |
+| Baťa store, Wenceslas Square | 182, 438 | no | glass front |
+| Hotel Jalta | 525, 695 | no | front |
+| Alfa Palace | 271, 569 | no | front |
+| Topič House, Národní | -409, 642 | no | front |
+| Diamant House, Spálená | -90, 907 | no | cubist front, arch beside the church |
+| Myslbek; Florentinum | 278, 166 | no | one front each |
+| Pařížská 20 and 26 | -134, -277 | no | one front each |
+| Smiřický and Bretfeld Palace | -1237, -141 | no | one front each |
+| House at the Two Suns; at the Golden Horseshoe, Nerudova | -1718, -94 | no | fronts and house signs |
+| Rotating Head of Franz Kafka | -26, 649 | no | only a photo of the place around it: the work itself is protected |
+| Cubist lamp post | 180, 462 | no | whole lamp |
+| Memorial to the Victims of Communism | -1233, 705 | no | only the stairs: the work itself is protected |
 
 ## Praha 2
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -107,7 +194,7 @@ category are ours, so please move, add or strike whatever you like.
 | Cubist houses under Vyšehrad (Kovařovic Villa) | -397, 2307 | **no** | angular fronts, garden fence; the weakest view in many reviews |
 | Nusle Bridge (shared with Praha 4) | 667, 2434 | **no** | from below with pillars; from the side; the railing on top |
 
-**2. Important (good to have)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -126,8 +213,10 @@ category are ours, so please move, add or strike whatever you like.
 | Vila Amerika (Dvořák Museum) | 409, 1536 | no | front and roof |
 | Faust House | -158, 1597 | no | front to Karlovo náměstí |
 | Grébovka: Gröbe Villa and Grotto | 1701, 2030 | no | villa front, vineyard pavilion, grotto |
+| Cubist triple house, Rašínovo nábřeží | -389, 2533 | no | whole front, gable |
+| Cubist house, Neklanova 30 | -15, 2354 | no | the corner from below |
 
-**3. Curiosities (nice, but fine without)**
+**Optional**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -136,85 +225,96 @@ category are ours, so please move, add or strike whatever you like.
 | Vinohrady Market Hall | 1513, 1211 | no | front to Vinohradská |
 | Radiopalác, Orbis Palace | 1331, 1152 | no | fronts to Vinohradská |
 | Slavín, Vyšehrad Cemetery | -173, 2544 | no | the tomb with its figure from a distance |
+| Former Vyšehrad railway station | -78, 2202 | no | what stands today |
+| Folimanka: painted shelter vent | 767, 2114 | no | the vent |
+| Vinohrady railway tunnels | 858, 1312 | no | portals seen from the station side |
 
 ## Praha 3
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | Žižkov TV Tower | 2137, 720 | yes | only if something looks wrong |
-| National Memorial on Vítkov with Jan Žižka (new) | 2075, -115 | yes | only if something looks wrong |
+| National Memorial on Vítkov with Jan Žižka | 2075, -115 | yes | only if something looks wrong |
 | Church of the Sacred Heart | 2113, 1054 | yes | only if something looks wrong |
-| Žižkov Freight Station (new) | 3960, 271 | yes | long concrete halls, front building to Olšanská |
+| Žižkov Freight Station | 3960, 271 | yes | long concrete halls, front building to Olšanská |
 
-**2. Important (good to have)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | St Procopius | 2103, 378 | yes | towers |
-| House of Trade Unions (former Pension Institute), nám. W. Churchilla | 1430, 323 | no | cross-shaped tower, tiled front |
-| Olšany: Orthodox Church of the Dormition (new) | 3892, 664 | no | front with the domes |
-| Olšany: St Roch (new) | 2778, 568 | no | round church |
-| New Jewish Cemetery: ceremonial hall (new) | 3726, 905 | no | front at the gate |
-| Olšany: new ceremonial hall (new) | 3645, 950 | no | front |
-| Vítkov: Army Museum (new) | 1706, 6 | no | front after its rebuilding |
+| House of Trade Unions (former Pension Institute), nám. W. Churchilla | 1504, 329 | no | cross-shaped tower, tiled front |
+| Olšany: Orthodox Church of the Dormition | 3892, 664 | no | front with the domes |
+| Olšany: St Roch | 2778, 568 | no | round church |
+| New Jewish Cemetery: ceremonial hall | 3726, 905 | no | front at the gate |
+| Olšany: new ceremonial hall | 3645, 950 | no | front |
+| Vítkov: Army Museum | 1706, 6 | no | front after its rebuilding |
 
-**3. Curiosities (nice, but fine without)**
+**Optional**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | Palác Akropolis | 1980, 574 | no | corner |
 | Žižkov congregation house (Žižkův sbor) | 2848, -45 | no | front |
-| Crystal office building (new) | 3504, 1073 | no | whole building |
-| Hotel Don Giovanni (new) | 3888, 979 | no | front |
-| Flora waterworks (new) | 2963, 1245 | no | front |
-| Na Pražačce school (new) | 3913, -550 | no | front |
+| Crystal office building | 3504, 1073 | no | whole building |
+| Hotel Don Giovanni | 3888, 979 | no | front |
+| Flora waterworks | 2963, 1245 | no | front |
+| Na Pražačce school | 3913, -550 | no | front |
 | Viktoria Žižkov stadium | 1670, 396 | no | main stand |
-| Parukářka shelter (new) | 2718, 332 | no | entrance |
+| Parukářka shelter | 2718, 332 | no | entrance |
+| Old Jewish Cemetery, Žižkov | 2119, 657 | no | wall and gate |
+| Jaroslav Hašek monument | 2250, 109 | no | only the square around it: the work itself is protected |
 
 ## Praha 4
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Congress Centre (new) | 525, 2826 | yes (most sizes guessed) | side to the valley; front; roof |
-| Podolí Waterworks (new) | -97, 3448 | yes (most sizes guessed) | arched halls from the river and from the hill |
-| Podolí Swimming Stadium (new) | -252, 4012 | yes (most sizes guessed) | the curved stand, from the pools |
+| Congress Centre | 525, 2826 | yes (most sizes guessed) | side to the valley; front; roof |
+| Podolí Waterworks | -97, 3448 | yes (most sizes guessed) | arched halls from the river and from the hill |
+| Podolí Swimming Stadium | -252, 4012 | yes (most sizes guessed) | the curved stand, from the pools |
 | Dvorecký Bridge (shared with Praha 5) | -633, 4142 | **no** | angular pillars from the river; lamps; the end at each bank |
-| City Tower, Pankrác (new) | 1071, 4130 | yes (most sizes guessed) | whole tower from two sides |
-| V Tower, Pankrác (new) | 1056, 4259 | yes (most sizes guessed) | whole tower, the V from the front |
+| City Tower, Pankrác | 1071, 4130 | yes (most sizes guessed) | whole tower from two sides |
+| V Tower, Pankrác | 1056, 4259 | yes (most sizes guessed) | whole tower, the V from the front |
 
-**2. Important (good to have)**
-
-| Sight | x, z | Model | What photos help |
-|---|---|---|---|
-| Nusle Town Hall (new) | 1358, 2786 | yes (most sizes guessed) | front |
-| St Wenceslas, Nusle (new) | 1525, 2892 | no | front and tower |
-| St Pancras (new) | 715, 3298 | no | whole church |
-| St Michael, Podolí (new) | -26, 3071 | no | whole church |
-| Fidlovačka Theatre (new) | 1041, 2552 | no | front |
-| City Empiria (new) | 1290, 4144 | no | whole tower |
-| Corinthia towers (Grand Hotel Prague Towers) (new) | 777, 2751 | no | whole building |
-| High Court and Pankrác Prison (new) | 1142, 3316 | no | front |
-| Czech Television, Kavčí hory (new) | 272, 4171 | no | main tower |
-
-**3. Curiosities (nice, but fine without)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Jedlička Institute (new) | 252, 3025 | no | front |
-| Centrotex (new) | 902, 3488 | no | whole building |
-| Arkády Pankrác (new) | 1200, 4072 | no | front to the metro |
-| City Green Court, Qubix, Enterprise offices (new) | 992, 4111 | no | one photo each |
-| Vyšehrad metro station with its view (new) | 667, 2706 | no | outside, from the bridge |
-| Langer Villa (new) | 284, 3933 | no | front |
-| Na Jezerce Theatre (new) | 1668, 3290 | no | front |
+| Nusle Town Hall | 1358, 2786 | yes (most sizes guessed) | front |
+| St Wenceslas, Nusle | 1525, 2892 | no | front and tower |
+| St Pancras | 715, 3298 | no | whole church |
+| St Michael, Podolí | -26, 3071 | no | whole church |
+| Fidlovačka Theatre | 1041, 2552 | no | front |
+| City Empiria | 1290, 4144 | no | whole tower |
+| Corinthia towers (Grand Hotel Prague Towers) | 777, 2751 | no | whole building |
+| High Court and Pankrác Prison | 1142, 3316 | no | front |
+| Czech Television, Kavčí hory | 272, 4171 | no | main tower |
+
+**Optional**
+
+| Sight | x, z | Model | What photos help |
+|---|---|---|---|
+| Jedlička Institute | 252, 3025 | no | front |
+| Centrotex | 902, 3488 | no | whole building |
+| Arkády Pankrác | 1200, 4072 | no | front to the metro |
+| City Green Court, Qubix, Enterprise offices | 992, 4111 | no | one photo each |
+| Vyšehrad metro station with its view | 667, 2706 | no | outside, from the bridge |
+| Langer Villa | 284, 3933 | no | front |
+| Na Jezerce Theatre | 1668, 3290 | no | front |
+| Main Point Pankrác | 1137, 4249 | no | whole building |
+| Kavčí hory Office Park; Mayhouse | 680, 3973 | no | one photo each |
+| Nusle Brewery | 1216, 2498 | no | what stands today |
+| Czech Yacht Club boathouse, Podolí | -279, 2926 | no | front to the water |
+| Hoffmann Villa; Bělka Villa; Na Podkovce 12 | 251, 3645 | no | one photo each |
+| Neumanka homestead | -125, 2873 | no | front |
 
 ## Praha 5
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -222,10 +322,10 @@ category are ours, so please move, add or strike whatever you like.
 | Zlatý Anděl | -1213, 1845 | yes (most sizes guessed) | glass corner with the angel; reviewers could not recognise it |
 | Winternitz Villa (Adolf Loos) | -2340, 2241 | yes (most sizes guessed) | street side and garden side |
 | Bertramka | -1869, 1889 | yes (most sizes guessed) | house and courtyard |
-| Smíchov Station and its new terminal (new) | -946, 2951 | yes (most sizes guessed) | station front; what is finished of the new building |
-| ČSOB headquarters, Radlice (new) | -2455, 3236 | yes (most sizes guessed) | both buildings, green roofs |
+| Smíchov Station and its new terminal | -946, 2951 | yes (most sizes guessed) | station front; what is finished of the new building |
+| ČSOB headquarters, Radlice | -2455, 3236 | yes (most sizes guessed) | both buildings, green roofs |
 
-**2. Important (good to have)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -235,85 +335,103 @@ category are ours, so please move, add or strike whatever you like.
 | Portheimka and Smíchov market hall | -1228, 1539 | no | fronts |
 | Smíchov Synagogue | -1294, 1753 | no | front |
 | Staropramen Brewery | -953, 2121 | no | street front, chimney |
-| St John of Nepomuk, Košíře (new) | -3942, 2075 | no | front and tower |
-| Děvín Water Tower (new) | -1563, 3879 | yes (most sizes guessed) | whole tower |
+| St John of Nepomuk, Košíře | -3942, 2075 | no | front and tower |
+| Děvín Water Tower | -1563, 3879 | yes (most sizes guessed) | whole tower |
 | St Philip and St James, Arbes Square area | -2387, 2838 | no | whole church |
 | Smíchov Town Hall | -1261, 1588 | no | front |
+| ČSOB, second building (SHQ) | -2355, 3411 | no | whole building, roof |
+| Nový Smíchov shopping centre | -1363, 1596 | no | front to Plzeňská, roof garden |
 
-**3. Curiosities (nice, but fine without)**
+**Optional**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Cibulka: tower, hermitage, Chinese pavilion (new) | -4769, 2274 | no | one photo each |
-| Klamovka: pavilion, Temple of Night (new) | -3015, 1793 | no | one photo each |
+| Cibulka: tower, hermitage, Chinese pavilion | -4769, 2274 | no | one photo each |
+| Klamovka: pavilion, Temple of Night | -3015, 1793 | no | one photo each |
 | Malostranský Cemetery: Holy Trinity | -1961, 1709 | no | chapel |
-| MeetFactory (new) | -931, 3811 | no | front with the two hanging cars |
-| Homesteads Kotlářka, Šmukýřka, Turbová, Spiritka (new) | -3571, 2582 | no | one photo each |
-| Musoleum (new) | -834, 3935 | no | front |
+| MeetFactory | -931, 3811 | no | front with the two hanging cars |
+| Homesteads Kotlářka, Šmukýřka, Turbová, Spiritka | -3571, 2582 | no | one photo each |
+| Musoleum | -834, 3935 | no | front |
 | Skalka ruin | -1421, 2410 | no | what stands today |
-| St Procopius chapel, Košíře (new) | -3442, 2581 | no | front |
+| St Procopius chapel, Košíře | -3442, 2581 | no | front |
+| Women's Homes (Ženské domovy) | -1318, 2108 | no | front |
+| Lanner Brewery, Na Popelce | -2579, 1980 | no | front |
+| Chapel of St John of Nepomuk, Radlice | -2338, 3168 | no | front |
+| Social Security headquarters, Křížová | -1113, 3330 | no | front |
+| Old substation Na Zatlance | -1544, 1824 | no | front |
+| Homesteads Šalamounka, Klikovka, Pernikářka, Cihlářka, Nikolajka, Santoška, Malvazinka, Koulka | -2773, 2316 | no | one photo each |
+| Villas: Pick, Helenka, Šalda, Beneš, U Tenisu | -2097, 2224 | no | one photo each |
 
 ## Praha 6
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Břevnov Monastery with St Margaret (new) | -4636, 305 | yes (most sizes guessed) | church from the front and side; gate; prelature |
-| Müller Villa (new) | -3059, -566 | yes (most sizes guessed) | street side, valley side |
-| National Technical Library (new) | -2186, -1828 | yes (most sizes guessed) | whole glass building, one near photo of the skin |
-| Hotel International (new) | -2005, -2431 | yes (most sizes guessed) | whole front; the star tower |
-| Great Strahov Stadium (new) | -2396, 780 | yes (most sizes guessed) | outer stands; from above if you have it |
-| General Staff building, Vítězné náměstí (new) | -1965, -1376 | yes (most sizes guessed) | front to the round square |
-| Baba estate (functionalist villas) (new) | -2571, -2955 | **no** | five to eight villas, street and garden side |
-| Bílek Villa (new) | -917, -857 | yes (most sizes guessed) | brick front, columns like ears of corn |
-| Public Transport Museum, Střešovice (new) | -2328, -718 | yes (most sizes guessed) | halls with gates |
-| Old Wastewater Plant, Bubeneč (new) | -1361, -2515 | yes (most sizes guessed) | brick hall with its two chimneys |
+| Břevnov Monastery with St Margaret | -4636, 305 | yes (most sizes guessed) | church from the front and side; gate; prelature |
+| Müller Villa | -3059, -566 | yes (most sizes guessed) | street side, valley side |
+| National Technical Library | -2186, -1828 | yes (most sizes guessed) | whole glass building, one near photo of the skin |
+| Hotel International | -2005, -2431 | yes (most sizes guessed) | whole front; the star tower |
+| Great Strahov Stadium | -2396, 780 | yes (most sizes guessed) | outer stands; from above if you have it |
+| General Staff building, Vítězné náměstí | -1965, -1376 | yes (most sizes guessed) | front to the round square |
+| Baba estate (functionalist villas) | -2571, -2955 | **no** | five to eight villas, street and garden side |
+| Bílek Villa | -917, -857 | yes (most sizes guessed) | brick front, columns like ears of corn |
+| Public Transport Museum, Střešovice | -2328, -718 | yes (most sizes guessed) | halls with gates |
+| Old Wastewater Plant, Bubeneč | -1361, -2515 | yes (most sizes guessed) | brick hall with its two chimneys |
 
-**2. Important (good to have)**
-
-| Sight | x, z | Model | What photos help |
-|---|---|---|---|
-| St Norbert, Střešovice (new) | -3098, -454 | yes (most sizes guessed) | front with towers |
-| St Matthew, Dejvice (new) | -3126, -2864 | no | church and graveyard |
-| St Adalbert, Dejvice (new) | -2472, -1657 | no | front |
-| St Gotthard, Bubeneč (new) | -931, -1844 | no | front and tower |
-| Písek Gate (new) | -1100, -862 | no | both sides |
-| Petschek Villa (new) | -1159, -1419 | no | curved garden front (only from public ground) |
-| Lanna Villa (new) | -1007, -1671 | no | front |
-| Sucharda, Koula and Mucha Villa (new) | -829, -1304 | no | one photo each |
-| Hut congregation house (Husův sbor), Dejvice (new) | -1734, -1125 | no | front |
-| Faculty of Architecture, CTU (new) | -2240, -1951 | no | whole building |
-| University of Chemistry and Technology; CTU halls (new) | -2207, -1671 | no | main fronts |
-| Masaryk College (new) | -2483, -1502 | no | front |
-| Strahov transmitter tower (new) | -3247, 850 | yes (most sizes guessed) | whole tower |
-| Pyramida Hotel (new) | -2954, 182 | no | whole building |
-| Imperial Mill (Císařský mlýn) (new) | -1156, -2380 | no | gate and houses |
-| Glass Palace, Bubeneč (new) | -1588, -1529 | no | front |
-| Rothmayer Villa (new) | -4075, -422 | no | front |
-| Dejvice Station (new) | -1553, -1051 | no | station house; its state after the rebuilding |
-
-**3. Curiosities (nice, but fine without)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Větrník windmill (new) | -5005, -70 | no | as it stands today |
-| Ruin of Baba (new) | -2184, -3483 | no | whole ruin |
-| Kajetánka, Ladronka (new) | -4633, 995 | no | fronts |
-| Šiška lookout, Petřiny (new) | -4600, 943 | no | whole tower |
-| Our Lady of the Angels; pilgrims' chapels to Hájek (new) | -3101, -108 | no | one photo each |
-| Vojtěška well and Josefka gazebo (new) | -4393, 167 | no | whole pavilion |
-| Jenerálka Château (new) | -4991, -2065 | no | front |
-| Bell tower, Střešovice (new) | -3409, -577 | no | whole tower |
-| Linhart Villa, Burian Villa, Kafka Villa, Špála Villa (new) | -3748, -1731 | no | one photo each |
-| Strahov dormitories (new) | -2195, 839 | no | one block |
-| Spejbl and Hurvínek Theatre (new) | -1597, -1279 | no | front |
-| Tram T3 diner, tram T6 (new) | -2619, 194 | no | whole tram |
-| Bruska waterworks (new) | -1979, -947 | no | front |
+| St Norbert, Střešovice | -3098, -454 | yes (most sizes guessed) | front with towers |
+| St Matthew, Dejvice | -3126, -2864 | no | church and graveyard |
+| St Adalbert, Dejvice | -2472, -1657 | no | front |
+| St Gotthard, Bubeneč | -931, -1844 | no | front and tower |
+| Písek Gate | -1100, -862 | no | both sides |
+| Petschek Villa | -1159, -1419 | no | curved garden front (only from public ground) |
+| Lanna Villa | -1007, -1671 | no | front |
+| Sucharda, Koula and Mucha Villa | -829, -1304 | no | one photo each |
+| Hut congregation house (Husův sbor), Dejvice | -1734, -1125 | no | front |
+| Faculty of Architecture, CTU | -2240, -1951 | no | whole building |
+| University of Chemistry and Technology; CTU halls | -2207, -1671 | no | main fronts |
+| Masaryk College | -2483, -1502 | no | front |
+| Strahov transmitter tower | -3247, 850 | yes (most sizes guessed) | whole tower |
+| Pyramida Hotel | -2954, 182 | no | whole building |
+| Imperial Mill (Císařský mlýn) | -1156, -2380 | no | gate and houses |
+| Glass Palace, Bubeneč | -1588, -1529 | no | front |
+| Rothmayer Villa | -4075, -422 | no | front |
+| Dejvice Station | -1553, -1051 | no | station house; its state after the rebuilding |
+| CIIRC, CTU | -1909, -1799 | no | the bubbled front |
+| Hanspaulka Château | -3065, -2075 | no | front |
+| Evangelical Church, Střešovice | -3420, -395 | no | front |
+| Baba, house by house: Palička, Glücklich, Janák, Zaorálek, Balling, Suk, Herain | -2498, -3039 | no | one photo each, from the street |
+
+**Optional**
+
+| Sight | x, z | Model | What photos help |
+|---|---|---|---|
+| Větrník windmill | -5005, -70 | no | as it stands today |
+| Ruin of Baba | -2184, -3483 | no | whole ruin |
+| Kajetánka, Ladronka | -4633, 995 | no | fronts |
+| Šiška lookout, Petřiny | -4600, 943 | no | whole tower |
+| Our Lady of the Angels; pilgrims' chapels to Hájek | -3101, -108 | no | one photo each |
+| Vojtěška well and Josefka gazebo | -4393, 167 | no | whole pavilion |
+| Jenerálka Château | -4991, -2065 | no | front |
+| Bell tower, Střešovice | -3409, -577 | no | whole tower |
+| Linhart Villa, Burian Villa, Kafka Villa, Špála Villa | -3748, -1731 | no | one photo each |
+| Strahov dormitories | -2195, 839 | no | one block |
+| Spejbl and Hurvínek Theatre | -1597, -1279 | no | front |
+| Tram T3 diner, tram T6 | -2619, 194 | no | whole tram |
+| Bruska waterworks | -1979, -947 | no | front |
+| The Blox | -2167, -1357 | no | front |
+| Gočár's villa, Tychonova 4 | -1231, -803 | no | front |
+| Villas: Pellé, Koula, Mucha, Štockar, Náhlovský, Gibian, Fišer, Vondrák | -959, -1281 | no | one photo each |
+| Former Bubeneč Station | -1197, -2205 | no | front |
+| Tycho Brahe and Johannes Kepler statue | -2382, -54 | no | whole group |
 
 ## Praha 7
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -326,7 +444,7 @@ category are ours, so please move, add or strike whatever you like.
 | Sparta stadium, Letná | -377, -1369 | **no** | main stand from the street |
 | Electric Company building, Bubenská | 1085, -1239 | **no** | whole white building |
 
-**2. Important (good to have)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -339,10 +457,11 @@ category are ours, so please move, add or strike whatever you like.
 | Expo 58 Pavilion | 618, -1000 | no | curved front |
 | Šlechta Restaurant, Stromovka | -271, -1914 | no | its state after the rebuilding |
 | Lapidarium | 735, -2004 | no | front |
-| Troja footbridge (new) | -325, -2989 | no | whole bridge |
+| Troja footbridge | -325, -2989 | no | whole bridge |
 | Štvanice footbridge | 1747, -1038 | no | whole bridge |
+| Křižík Light Fountain | 567, -2217 | no | the basin and what is around it |
 
-**3. Curiosities (nice, but fine without)**
+**Optional**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -353,10 +472,11 @@ category are ours, so please move, add or strike whatever you like.
 | Bubny Station | 1340, -1419 | no | its state today |
 | Well house, Stromovka | -923, -1934 | no | whole house |
 | Lighthouse office tower | 2553, -1708 | no | whole tower |
+| Rudolf's water tunnel, Stromovka end | -114, -1871 | no | the entrance |
 
 ## Praha 8
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
@@ -364,130 +484,134 @@ category are ours, so please move, add or strike whatever you like.
 | Karlín Musical Theatre | 1434, -292 | yes | main front |
 | Invalidovna | 2889, -828 | yes | front, courtyard |
 | Prague City Museum | 1238, -275 | yes | front and roof |
-| Libeň Château (new) | 3577, -2237 | yes | front, chapel tower |
-| Libeň Gasholder (new) | 3883, -1485 | yes | whole ball with its supports |
-| St Adalbert, Libeň (new) | 3570, -2377 | yes | front with the turret |
+| Libeň Château | 3577, -2237 | yes | front, chapel tower |
+| Libeň Gasholder | 3883, -1485 | yes | whole ball with its supports |
+| St Adalbert, Libeň | 3570, -2377 | yes | front with the turret |
 | Libeň Bridge (shared with Praha 7) | 2758, -1763 | as every bridge | arches; its state after the rebuilding |
 
-**2. Important (good to have)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | Negrelli Viaduct | 1503, -453 | no | arches near and far |
-| New Synagogue, Libeň (new) | 3780, -1848 | no | front |
-| Palác Svět (new) | 3642, -2105 | no | corner; its state today |
-| Grabova Villa (new) | 3395, -2555 | no | front |
-| Libeň Water Tower (Mazanka) (new) | 3697, -4115 | no | whole tower |
-| Theatre pod Palmovkou (new) | 3713, -2000 | no | front |
-| Libeň Sokol Hall (new) | 3611, -2334 | no | front |
-| Faculty of Mathematics and Physics, Troja (new) | 2046, -3148 | no | whole group |
+| New Synagogue, Libeň | 3780, -1848 | no | front |
+| Palác Svět | 3642, -2105 | no | corner; its state today |
+| Grabova Villa | 3395, -2555 | no | front |
+| Libeň Water Tower (Mazanka) | 3697, -4115 | no | whole tower |
+| Theatre pod Palmovkou | 3713, -2000 | no | front |
+| Libeň Sokol Hall | 3611, -2334 | no | front |
+| Faculty of Mathematics and Physics, Troja | 2046, -3148 | no | whole group |
 | Main Point Karlín | 1642, -664 | no | whole tower |
-| Olympik Hotel (new) | 3383, -1203 | no | whole tower |
-| Holešovice railway bridge and Barricade Bridge (new) | 2124, -2919 | no | from the river |
+| Olympik Hotel | 3383, -1203 | no | whole tower |
+| Holešovice railway bridge and Barricade Bridge | 2124, -2919 | no | from the river |
+| Forum Karlín; Corso Karlín | 2407, -480 | no | one front each |
+| Karlín Barracks | 1654, -329 | no | front and courtyard |
 
-**3. Curiosities (nice, but fine without)**
+**Optional**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | Lyčkovo náměstí school | 2660, -615 | yes | only if something looks wrong |
 | Karlín Synagogue | 1678, -462 | no | front |
-| Löwit Mill (new) | 3433, -2227 | no | whole mill |
-| Rokoska, Jablůňka homesteads (new) | 3053, -3220 | no | fronts |
-| Industrial water pumping station (new) | 2553, -2767 | no | whole building |
+| Löwit Mill | 3433, -2227 | no | whole mill |
+| Rokoska, Jablůňka homesteads | 3053, -3220 | no | fronts |
+| Industrial water pumping station | 2553, -2767 | no | whole building |
 | Danube House, Rustonka offices | 1584, -760 | no | corner |
-| Proton Therapy Centre (new) | 3093, -3313 | no | front |
+| Proton Therapy Centre | 3093, -3313 | no | front |
+| Operation Anthropoid Memorial | 3145, -3376 | no | the place around it |
 
 ## Praha 9 (part in Libeň)
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| O2 arena (new) | 5181, -1922 | yes | whole hall from two sides, roof |
-| O2 universum (new) | 5168, -1822 | **no** | front |
+| O2 arena | 5181, -1922 | yes | whole hall from two sides, roof |
+| O2 universum | 5168, -1822 | **no** | front |
 
-**2. Important (good to have)**
-
-| Sight | x, z | Model | What photos help |
-|---|---|---|---|
-| Arena Sparta, Podvinný mlýn (new) | 4702, -2326 | no | front |
-| Galerie Harfa (new) | 4987, -1870 | no | front, roof garden with the dinosaurs |
-
-**3. Curiosities (nice, but fine without)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Gong Theatre (new) | 4810, -2180 | no | front |
-| Railway control centre (CDP) (new) | 4295, -1686 | no | whole building |
+| Arena Sparta, Podvinný mlýn | 4702, -2326 | no | front |
+| Galerie Harfa | 4987, -1870 | no | front, roof garden with the dinosaurs |
+
+**Optional**
+
+| Sight | x, z | Model | What photos help |
+|---|---|---|---|
+| Gong Theatre | 4810, -2180 | no | front |
+| Railway control centre (CDP) | 4295, -1686 | no | whole building |
 
 ## Praha 10
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| St Wenceslas, Vršovice (new) | 2726, 2031 | yes | stepped nave, slender tower |
-| Hus Congregation House, Vinohrady (new) | 1977, 1455 | yes | front with the tower and chalice |
-| Vinohrady Water Tower (new) | 1997, 1367 | yes | only if something looks wrong |
-| Strašnice Crematorium (new) | 4543, 1262 | **no** | main hall from the front |
-| Slavia stadium, Eden (new) | 3598, 2227 | yes | two sides from outside |
-| Vršovice Château (Rangherka) (new) | 2234, 1956 | yes | front |
+| St Wenceslas, Vršovice | 2726, 2031 | yes | stepped nave, slender tower |
+| Hus Congregation House, Vinohrady | 1977, 1455 | yes | front with the tower and chalice |
+| Vinohrady Water Tower | 1997, 1367 | yes | only if something looks wrong |
+| Strašnice Crematorium | 4543, 1262 | **no** | main hall from the front |
+| Slavia stadium, Eden | 3598, 2227 | yes | two sides from outside |
+| Vršovice Château (Rangherka) | 2234, 1956 | yes | front |
 
-**2. Important (good to have)**
-
-| Sight | x, z | Model | What photos help |
-|---|---|---|---|
-| St Nicholas, Vršovice (new) | 2196, 2021 | no | front and tower |
-| Kotěra's own villa (new) | 2087, 1588 | no | front |
-| Šaloun's studio (new) | 2024, 1663 | no | front |
-| Čapek brothers' twin house (new) | 3293, 1397 | no | front |
-| Waldes KOH-I-NOOR factory (new) | 2853, 2184 | no | long front |
-| Vršovice Station (new) | 1840, 2538 | no | station house |
-| Vzlet culture house (new) | 2407, 1937 | no | front |
-| Bohemians stadium, Ďolíček (new) | 2358, 2281 | no | main stand |
-| Hus Congregation House, Vršovice (new) | 2342, 2074 | no | front |
-| Vršovice savings bank (new) | 2137, 1991 | no | front |
-
-**3. Curiosities (nice, but fine without)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Ministry of the Environment (new) | 3330, 1978 | no | front |
-| Eden ice rink and Eden culture house (new) | 4188, 2079 | no | front |
-| Vršovice open-air railway museum (new) | 2252, 2153 | no | what stands there |
-| Villa Jitřenka (new) | 2194, 2185 | no | front |
+| St Nicholas, Vršovice | 2196, 2021 | no | front and tower |
+| Kotěra's own villa | 2087, 1588 | no | front |
+| Šaloun's studio | 2024, 1663 | no | front |
+| Čapek brothers' twin house | 3293, 1397 | no | front |
+| Waldes KOH-I-NOOR factory | 2853, 2184 | no | long front |
+| Vršovice Station | 1840, 2538 | no | station house |
+| Vzlet culture house | 2407, 1937 | no | front |
+| Bohemians stadium, Ďolíček | 2358, 2281 | no | main stand |
+| Hus Congregation House, Vršovice | 2342, 2074 | no | front |
+| Vršovice savings bank | 2137, 1991 | no | front |
+
+**Optional**
+
+| Sight | x, z | Model | What photos help |
+|---|---|---|---|
+| Ministry of the Environment | 3330, 1978 | no | front |
+| Eden ice rink and Eden culture house | 4188, 2079 | no | front |
+| Vršovice open-air railway museum | 2252, 2153 | no | what stands there |
+| Villa Jitřenka | 2194, 2185 | no | front |
 | Radio Free Europe headquarters | 4102, 951 | no | whole building |
-| Makuch's footbridge (new) | 2320, 2497 | no | whole bridge |
+| Makuch's footbridge | 2320, 2497 | no | whole bridge |
 
 ## Praha-Troja (a district of its own)
 
-**1. Crucial (a model of its own is a must)**
+**Must-have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Troja Château (new) | -596, -3215 | yes (most sizes guessed) | garden front with the staircase; gate side |
-| Troja Bridge (new) | 1068, -2780 | **no** | the arch from the river |
-| Zoo: Indonesian Jungle (new) | -788, -3343 | **no** | the domed roof |
-| Zoo: Valley of the Elephants (new) | -1117, -3524 | **no** | house and enclosure |
-| Fata Morgana greenhouse (new) | -513, -3850 | **no** | curved glass house on the slope |
+| Troja Château | -596, -3215 | yes (most sizes guessed) | garden front with the staircase; gate side |
+| Troja Bridge | 1068, -2780 | **no** | the arch from the river |
+| Zoo: Indonesian Jungle | -788, -3343 | **no** | the domed roof |
+| Zoo: Valley of the Elephants | -1117, -3524 | **no** | house and enclosure |
+| Fata Morgana greenhouse | -513, -3850 | **no** | curved glass house on the slope |
 
-**2. Important (good to have)**
-
-| Sight | x, z | Model | What photos help |
-|---|---|---|---|
-| St Clare's Chapel and vineyard (new) | -502, -3391 | no | chapel above the vines |
-| Zoo: Rákos Pavilion, giant salamander house (new) | -878, -3291 | no | one photo each |
-| Zoo: entrance, chairlift (new) | -1139, -3392 | no | gate; one chair and a pillar |
-| Zoo: African house, gorilla house (Dja Reserve) (new) | -1247, -3693 | no | one photo each |
-
-**3. Curiosities (nice, but fine without)**
+**Good to have**
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| Zoo lookout tower (new) | -321, -3686 | no | whole timber tower |
-| Children's tram, Zoo (new) | -1051, -3160 | no | whole tram |
-| Homesteads Kazanka, Sklenářka (new) | -1327, -3795 | no | one photo each |
-| Chapel of St Wenceslas (new) | -1339, -4093 | no | front |
+| St Clare's Chapel and vineyard | -502, -3391 | no | chapel above the vines |
+| Zoo: Rákos Pavilion, giant salamander house | -878, -3291 | no | one photo each |
+| Zoo: entrance, chairlift | -1139, -3392 | no | gate; one chair and a pillar |
+| Zoo: African house, gorilla house (Dja Reserve) | -1247, -3693 | no | one photo each |
+
+**Optional**
+
+| Sight | x, z | Model | What photos help |
+|---|---|---|---|
+| Zoo lookout tower | -321, -3686 | no | whole timber tower |
+| Children's tram, Zoo | -1051, -3160 | no | whole tram |
+| Homesteads Kazanka, Sklenářka | -1327, -3795 | no | one photo each |
+| Chapel of St Wenceslas | -1339, -4093 | no | front |
+| Salabka and Popelářka homesteads | -779, -3701 | no | fronts |
 
 ## Sounds: what the new districts need
 Checked 2026-12-28 against what the game can play (70 recordings and the computed sounds). 5.5 of our own limit of 6 MB are used; files load only when heard,

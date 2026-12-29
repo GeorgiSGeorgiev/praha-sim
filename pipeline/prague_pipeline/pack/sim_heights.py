@@ -51,6 +51,9 @@ def to_u16(y: np.ndarray) -> np.ndarray:
 MOUTH_M = 40.0  # a bus goes underground this near to where a tunnel meets the open road
 STREET_ALONG_M = 12.0  # ... and is on a street over the tunnel when one runs along its way this near
 STREET_AHEAD_M = 15.0  # (as near this far ahead and behind too: a street that only crosses is not)
+# a bus in a tunnel with no height of its own there: this far under the ground, going down at this grade
+UNDER_COVER_M, UNDER_GRADE = 4.0, 0.09
+DRIVE_ON_M = 400.0  # a tunnel lost on the way goes on this far at most to its mouth
 STRETCH_GAP_M = 150.0  # stretches underground this near to each other are one
 
 
@@ -96,6 +99,7 @@ class HeightModel:
         self.mouths = shapely.multipoints(inner[np.unique(met)]) if len(met) else None
         # stretches not at mouths: [x, z, metres, share with a street along, kept on it]
         self.stretches: list = []
+        self.driven_on = 0  # vertices of buses underground beside or beyond the mapped tube
         self.kept_on_street = 0  # vertices of buses on a street over a tunnel they never drove into
         # rail tunnels by the mode that runs in them: a tram crossing over the metro tube under
         # Malostranská took the tube's height and vanished for a moment (user 2026-12-09)
@@ -250,27 +254,52 @@ class HeightModel:
         s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(xz, axis=0).T))]
         on_street = self._street_along(xz)
         first, last = d[::2], d[1::2] - 1  # under[first:last + 1]
-        new = np.flatnonzero(np.r_[True, s[first[1:]] - s[last[:-1]] > STRETCH_GAP_M])
+        apart = s[first[1:]] - s[last[:-1]] > STRETCH_GAP_M
+        # ... and however far apart, where no mouth and no street along the way let it come up between them:
+        # the shapes run between the two tubes of Blanka, and buses drove through Stromovka and the Vltava
+        for k in np.flatnonzero(apart):
+            a, b = int(last[k]), int(first[k + 1])
+            apart[k] = self._near_mouth(xz[a : b + 1]) or on_street[a + 1 : b].mean() >= 0.5
+        new = np.flatnonzero(np.r_[True, apart])
         for a, b in zip(first[new], last[np.r_[new[1:] - 1, len(last) - 1]], strict=True):
             run = under[a : b + 1]
-            if not any(
-                0 <= i
-                and j < len(xz)
-                and (
-                    self.mouths is None
-                    or shapely.distance(shapely.LineString(xz[[i, j]]), self.mouths) > MOUTH_M
-                )
+            lost = [
+                0 <= i and j < len(xz) and not self._near_mouth(xz[[i, j]])
                 for i, j in ((a - 1, a), (b, b + 1))
-            ):
-                continue
-            share = float(on_street[a : b + 1][run].mean())
-            keep = share >= 0.5
-            at = xz[(a + b) // 2]
-            self.stretches.append([int(at[0]), int(at[1]), int(s[b] - s[a]), round(share, 2), keep])
-            if keep:
-                out[a : b + 1] = False
-                self.kept_on_street += int(run.sum())
+            ]
+            if any(lost):
+                share = float(on_street[a : b + 1][run].mean())
+                keep = share >= 0.5
+                at = xz[(a + b) // 2]
+                self.stretches.append([int(at[0]), int(at[1]), int(s[b] - s[a]), round(share, 2), keep])
+                if keep:
+                    out[a : b + 1] = False
+                    self.kept_on_street += int(run.sum())
+                    continue
+            # it is in the tunnel all the way between, and on from a lost end to the mouth or a street
+            out[a : b + 1] = True
+            if lost[0]:
+                self._drive_on(out, xz, s, on_street, a, -1)
+            if lost[1]:
+                self._drive_on(out, xz, s, on_street, b, 1)
+        self.driven_on += int((out & ~under).sum())
         return out
+
+    def _near_mouth(self, line: np.ndarray) -> bool:
+        if self.mouths is None:
+            return False
+        return bool(shapely.distance(shapely.LineString(line), self.mouths) <= MOUTH_M)
+
+    def _drive_on(self, out: np.ndarray, xz: np.ndarray, s: np.ndarray, street, at: int, step: int) -> None:
+        """On underground from vertex `at` until a mouth, a street along the way or DRIVE_ON_M; without
+        one of the first two in reach the end stays where it is."""
+        k = at + step
+        while 0 <= k < len(xz) and abs(s[k] - s[at]) <= DRIVE_ON_M:
+            if street[k] or self._near_mouth(xz[sorted((k - step, k))]):
+                out[min(at, k) : max(at, k) + 1] = True
+                out[k] = False
+                return
+            k += step
 
     def ground(self, xz: np.ndarray) -> np.ndarray:
         return sample_dem(self.dem, xz[:, 0], xz[:, 1])
@@ -401,13 +430,36 @@ def annotate(
         yt, under = hm.tunnel_heights(xz, tk)
         under &= ~on
         if k == ln.KIND_ROAD and road_edge_bridge is None and getattr(road_gate, "tunnel", None):
-            under = hm.driven_in(xz, under & road_gate.tunnel(xz))
+            under = hm.driven_in(xz, under & road_gate.tunnel(xz)) & ~on
+            yt = _between(xz, yt, under, hm)
         y[under] = yt[under]
         flags[under] |= V_UNDER
     fill_deck_gaps(hm, xz, y, flags)
     hm.dips_filled += fill_deck_dips(hm, xz, y, flags)
     out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
     return out, flags
+
+
+def _between(xz: np.ndarray, y: np.ndarray, under: np.ndarray, hm: HeightModel) -> np.ndarray:
+    """Heights of the underground vertices the tube's axis gave none: evenly between those that have one and
+    the ground where the stretch comes up, and with the tunnel's cover over them."""
+    miss = under & ~np.isfinite(y)
+    if not miss.any():
+        return y
+    s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(xz, axis=0).T))]
+    g = hm.ground(xz)
+    d = np.flatnonzero(np.diff(np.r_[False, under, False].astype(int)))
+    out = y.copy()
+    for a, b in zip(d[::2], d[1::2], strict=True):  # under[a:b]
+        k = np.arange(max(a - 1, 0), min(b + 1, len(xz)))
+        level = np.where(under[k], y[k], g[k])
+        have, need = np.isfinite(level), np.isfinite(g[k]) & miss[k]
+        if not need.any() or not (have & under[k]).any():
+            continue
+        way = np.minimum(s[k] - s[a - 1] if a else np.inf, s[b] - s[k] if b < len(xz) else np.inf)
+        cover = np.minimum(UNDER_COVER_M, UNDER_GRADE * way)
+        out[k[need]] = np.minimum(np.interp(s[k], s[k][have], level[have]), g[k] - cover)[need]
+    return out
 
 
 def mark_high(hm: HeightModel, xz: np.ndarray, y: np.ndarray, flags: np.ndarray) -> np.ndarray:

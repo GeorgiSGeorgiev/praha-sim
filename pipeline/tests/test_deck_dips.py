@@ -210,8 +210,10 @@ def test_a_bus_goes_underground_only_through_a_mouth():
     lost = np.column_stack([x, np.full(len(x), -8.0)])[8:-8]
     under = np.ones(len(lost), bool)
     under[[0, 6, -1]] = False  # (a gap: a street crosses above)
+    whole = under.copy()
+    whole[6] = True  # ... all the way: it cannot come up where there is no mouth
     hm.open[ln.KIND_ROAD] = None
-    assert (hm.driven_in(lost, under) == under).all()
+    assert (hm.driven_in(lost, under) == whole).all()
     # ... also where streets of the blocks above only cross it
     cross = _lines(
         [
@@ -220,4 +222,30 @@ def test_a_bus_goes_underground_only_through_a_mouth():
         ]
     )
     hm.open[ln.KIND_ROAD] = shapely.STRtree(cross["geometry"].to_numpy())
-    assert (hm.driven_in(lost, under) == under).all()
+    assert (hm.driven_in(lost, under) == whole).all()
+
+
+def test_a_bus_between_the_tubes_stays_in_the_tunnel():
+    # the timetable's line through Blanka runs between the two tubes for hundreds of metres: buses came up
+    # there and drove through Stromovka and the Vltava (user 2026-12-29)
+    from types import SimpleNamespace
+
+    x0 = 800.0
+    tube = [(-x0, 0.0), (-300.0, 0.0), (-200.0, 20.0), (200.0, 20.0), (300.0, 0.0), (x0, 0.0)]
+    df = _lines(
+        [
+            (tube, ln.KIND_ROAD_TUNNEL, 4, 8.0, False, -1),
+            ([(-x0 - 200, 0.0), (-x0, 0.0)], ln.KIND_ROAD, 4, 8.0, False, 0),
+            ([(x0, 0.0), (x0 + 200, 0.0)], ln.KIND_ROAD, 4, 8.0, False, 0),
+        ]
+    )
+    grid = _dem(lambda x, z: np.full(np.shape(x), 195.0))
+    th = SimpleNamespace(heights=lambda r, xz: np.full(len(xz), 180.0))
+    hm = sh.HeightModel(df, ln.bridge_heights(df, grid), th, grid)
+    gate = sh.road_bridge_gate(df["geometry"].to_numpy(), np.zeros(3, bool), np.array([True, False, False]))
+    x = np.arange(-x0 - 100, x0 + 101, 20.0)
+    y, f = sh.annotate(hm, np.column_stack([x, np.zeros(len(x))]), "road", road_gate=gate)
+    inside = np.abs(x) < x0 - 20
+    assert (f[inside] & sh.V_UNDER).all() and not (f[np.abs(x) > x0 + 20] & sh.V_UNDER).any()
+    assert (np.abs(y[inside] / 100 + sh.H_OFFSET_M - 180.0) < 0.1).all()
+    assert hm.driven_on > 15

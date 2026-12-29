@@ -10,7 +10,7 @@ import shapely
 
 from ..context import Context
 from ..io import read_json, read_layer
-from . import new_trams
+from . import new_trams, off_road
 from . import sim_heights as sh
 from . import sim_transit_shapes as ts
 from . import under as un
@@ -114,6 +114,7 @@ def _shapes(
     out, scale = [], np.ones(len(polys))
     deck_v = tunnel_v = high_v = 0
     steep: list = []
+    astray: dict = {}
     under_counts: dict = {}
     for k, (p, mode) in enumerate(zip(polys, modes, strict=True)):
         mode = int(mode)
@@ -135,6 +136,8 @@ def _shapes(
             high_v += int((f & sh.V_HIGH).astype(bool).sum())
             un.add_counts(under_counts, st)
             _steep(steep, mode, p2, y, f, hm)
+            if m == "road":
+                off_road.add(astray, hm, p2, f)
         scale[k] = float(np.hypot(*np.diff(p, axis=0).T).sum()) / max(float(len_5514[k]), 1e-9)
         seg = np.hypot(*np.diff(p2, axis=0).T)
         u = ((f[:-1] & sh.V_UNDER) > 0) & ((f[1:] & sh.V_UNDER) > 0)
@@ -152,6 +155,8 @@ def _shapes(
     counts["bus_stretches_over_tunnels_x_z_m_share_kept"] = [
         list(t) for t in sorted({tuple(t) for t in hm.stretches}, key=lambda t: t[3])
     ]
+    counts["bus_vertices_underground_beside_the_tube"] = hm.driven_on
+    counts["buses_away_from_any_road"] = off_road.report(astray)
     counts["tram_vertices_kept_off_road_decks"] = hm.tram_kept_off_road_decks
     counts["tram_kept_cells_x_z"] = sorted(hm.tram_kept_at)[:80]
     counts["network_and_transit_vertices_dips_filled"] = hm.dips_filled

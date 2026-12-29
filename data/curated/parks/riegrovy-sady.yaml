@@ -1,0 +1,142 @@
+# Park character: Riegrovy sady. Researched 2026-12-29.
+# SCHEMA: see the comment at the top of parks/letna.yaml.
+# NOT FOUND: where each species grows; tree counts; bench, lamp and railing look; water features (none
+# mentioned by any source); observed flowering dates; elevation (the prague.eu figure of 127-170 m looks
+# wrong for Vinohrady and is not used).
+
+- id: park-riegrovy-sady
+  type: park
+  name: { cs: "Riegrovy sady", en: "Rieger Gardens" }
+  location: { lat: 50.0801793, lon: 14.4412364, osm: "relation/7455148" }
+  refs: [seasonal-beer-garden-riegrovy-sady, animal-red-squirrel, aq-station-riegrovy-sady, noise-riegrovy-sady]
+  summary: { en: "English-style park of 1904-1908 on a former vineyard slope: big open lawns falling to the west, wooded corners, and the city panorama." }
+  sources:
+    - &eu { url: "https://prague.eu/cs/objevujte/riegrovy-sady/", title: "prague.eu: Riegrovy sady", accessed: 2026-12-29 }
+    - &osm { url: "https://www.openstreetmap.org/copyright", title: "OpenStreetMap via Overpass (ODbL)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Area not recorded: prague.eu says 11 ha, another article about 27 ha."
+
+- id: riegrovy-trees
+  type: planting
+  name: { cs: "Stromy parku", en: "Park trees" }
+  taxa: ["Platanus × hispanica", "Ginkgo biloba", "Tilia", "Quercus", "Aesculus hippocastanum"]
+  form: group
+  summary: { en: "Mature planes, limes, oaks and horse chestnuts, with ginkgos that turn gold in autumn." }
+  sources:
+    - &sz { url: "https://www.seznamzpravy.cz/clanek/magazin-cestovani-park-spjaty-s-historii-vinohrad-i-spartakiad-cim-vsim-lakaji-riegrovy-sady-263586", title: "Seznam Zprávy: history of Riegrovy sady", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: riegrovy-tree-hungarian-oak
+  type: tree
+  name: { cs: "Dub uherský u Italské ulice", en: "Hungarian oak by Italská street" }
+  location: { lat: 50.0807569, lon: 14.4374181, osm: "node/14375176622" }
+  taxon: "Quercus frainetto"
+  registry: "104335"
+  summary: { en: "Protected Hungarian oak at the park's western side." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_pam%C3%A1tn%C3%BDch_strom%C5%AF_v_Praze", title: "List of protected trees in Prague (AOPK codes)", accessed: 2026-12-29 }
+    - *osm
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: riegrovy-view
+  type: view
+  name: { cs: "Vyhlídka na Hrad", en: "Castle viewpoint" }
+  location: { lat: 50.0796654, lon: 14.4402075, osm: "node/597577083" }
+  summary: { en: "From the upper slope and the Mlíkárna terrace: Prague Castle and the historic centre." }
+  sources: [*sz, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: riegrovy-mlikarna
+  type: structure
+  name: { cs: "Mlíkárna", en: "Mlíkárna pavilion" }
+  location: { lat: 50.0801353, lon: 14.4404128, osm: "node/13441856882" }
+  summary: { en: "Classicist pavilion with a viewing terrace from the 1820s, now a café, with the popular beer garden beside it." }
+  sources: [*sz, *eu, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: riegrovy-sokol
+  type: structure
+  name: { cs: "Sokolovna Královské Vinohrady", en: "Vinohrady Sokol hall" }
+  location: { lat: 50.0789873, lon: 14.4422124, osm: "way/28000623" }
+  summary: { en: "Functionalist gymnasium of 1938-1941 with pool and tennis courts, cutting into the south of the park." }
+  sources: [*sz, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: riegrovy-rieger-memorial
+  type: structure
+  name: { cs: "Pomník F. L. Riegra", en: "Rieger memorial" }
+  location: { lat: 50.0794494, lon: 14.4379776, osm: "node/1379067729" }
+  summary: { en: "Memorial to the politician the park is named after." }
+  sources: [*sz, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: riegrovy-obelisk
+  type: structure
+  name: { cs: "Ptačí obelisk", en: "Bird obelisk" }
+  location: { lat: 50.0814794, lon: 14.4417216, osm: "node/3920031809" }
+  summary: { en: "Three-sided sandstone obelisk of about 1840 with a relief of a bird and its chicks." }
+  sources: [*eu, *osm]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: riegrovy-girl-with-hoop
+  type: structure
+  name: { cs: "Dívka s obručí (Radostné mládí)", en: "Girl with a hoop" }
+  location: { lat: 50.0795741, lon: 14.4435706, osm: "node/3939571926" }
+  summary: { en: "Bronze gymnast with a hoop by Ladislav Kovařík, recalling the first Spartakiad." }
+  sources: [*sz, *osm]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: riegrovy-u-draka
+  type: furniture
+  name: { cs: "Dětské hřiště U Draka", en: "U Draka playground" }
+  location: { lat: 50.0807714, lon: 14.4433628, osm: "node/14092801301" }
+  summary: { en: "Central playground; Prague 2 announced in September 2025 that its reconstruction would start that October." }
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/regiony-zpravy-praha-z-riegrovych-sadu-se-stava-cirkus-casti-mistnich-vadi-ledove-sochy-i-mirai-273255", title: "Seznam Zprávy: events in Riegrovy sady (search summary)", accessed: 2026-12-29 }
+    - *osm
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Whether the works are finished was not found."
+
+- id: riegrovy-life
+  type: life
+  name: { cs: "Život v parku", en: "Use of the park" }
+  summary: { en: "Sunset sitting on the slope lawns, picnics, ball games, running, outdoor gym, beer garden, summer concerts and films at a 1960s amphitheatre." }
+  sources: [*sz, *eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Sunset sitting is the common reputation of the west slope; the sources confirm the view and lawns only."
+
+- id: riegrovy-flowering
+  type: season
+  name: { cs: "Kvetení", en: "Flowering" }
+  flowering:
+    - { taxon: "spring bulbs", months: [3, 4] }
+    - { taxon: "Aesculus hippocastanum", months: [5] }
+    - { taxon: "Tilia", months: [6, 7] }
+  summary: { en: "25,000 bulbs were planted in 2024; chestnut and lime flowering follow." }
+  sources: [*sz]
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Months are general phenology, not observed here."

@@ -1,0 +1,313 @@
+# Stromovka (Královská obora): curated facts for the park simulation.
+#
+# SCHEMA (one mapping, not the flat record list of the other curated files;
+# `pp validate-curated` and `check-coords` only read data/curated/*.yaml, so this
+# file in parks/ is NOT machine-checked):
+#   park        one record for the park
+#   sources     map key -> {url, title, accessed}; records cite keys in `src: [..]`
+#   defaults    verified / confidence applying to any record without its own
+#   trees       single trees: id, taxon (Latin), name {cs,en}, location {lat,lon,osm},
+#               height_m, girth_cm (null = not published), in_park: yes|no|edge
+#   tree_context  stand-level facts (no positions)
+#   ponds       name, osm, centre lat/lon (OSM), area_m2, volume_m3, depth_m,
+#               banks [..], island, pier
+#   bridges / piers / places / playgrounds / buildings / wildlife / gaps
+# location.lat/lon are OSM centroids unless `position_from` says otherwise.
+# `estimate: true` marks derived values. null = not found (never guessed).
+#
+# LICENCES
+# - OpenStreetMap: ODbL, attribution "(c) OpenStreetMap contributors".
+# - AOPK ČR map service (memorial trees): CC BY 4.0, attribution "(c) AOPK ČR".
+# - praha-priroda.cz: footer only says "2026 (c) Hlavní město Praha"; no open licence
+#   or reuse terms found. Its important-trees map / sign maps were NOT copied:
+#   no tree position or species list here comes from it. Only a few single facts
+#   (pond areas, banks, birds, park history) are cited from it, in own words.
+# - No tree inventory with taxon for this park was found as open data (see gaps).
+
+park:
+  id: park-stromovka
+  name: { cs: "Královská obora (Stromovka)", en: "Stromovka (Royal Game Preserve)" }
+  location: { lat: 50.10677, lon: 14.41766, osm: "relation/7835590" }
+  district: "Praha 7"
+  area_ha: { value: 88.7, note: "Sources differ: 86.4 (2014 leaflet), 88.7 (city restoration text), 96.7 (praha-priroda page)." }
+  elevation_m: [185, 220]
+  cadastre: "Bubeneč"
+  src: [osm, leaflet, restoration]
+
+defaults: { verified: 2026-12-29, confidence: medium }
+
+sources:
+  osm: { url: "https://www.openstreetmap.org/relation/7835590", title: "OpenStreetMap, queried through Overpass API (ODbL)", accessed: 2026-12-29 }
+  aopk: { url: "https://gis.nature.cz/arcgis/rest/services/Aplikace/Opendata/MapServer/30", title: "AOPK ČR open data: memorial trees (CC BY 4.0)", accessed: 2026-12-29 }
+  memlist: { url: "https://praha.eu/web/portalzp/w/list_of_memorial_trees_in_prague_1742153", title: "Prague environment portal: list of memorial trees", accessed: 2026-12-29 }
+  leaflet: { url: "https://www.praha-priroda.cz/priloha/5a02d94da5e77/nahled-stromovka-5a02e29952e4f.pdf", title: "City leaflet 'V Praze za přírodou 2: Královská obora Stromovka' (2014 edition)", accessed: 2026-12-29 }
+  ponds: { url: "https://www.praha-priroda.cz/vodni-plochy-a-potoky/vodni-plochy-dle-katastru/bubenec/stromovka-rybniky/", title: "praha-priroda.cz: Stromovka ponds", accessed: 2026-12-29 }
+  restoration: { url: "https://praha.eu/documents/d/portalzp/Stromovka_obnova_centralprostoru_pruvtext_pdf_3033259", title: "Prague City Hall: restoration of the central area of Stromovka (PDF, 2019)", accessed: 2026-12-29 }
+  labels: { url: "https://www.praha7.cz/stromy-ve-stromovce-maji-nove-jmenovky/", title: "Praha 7: new tree labels in Stromovka (2020-09-01)", accessed: 2026-12-29 }
+
+trees:
+  - id: tree-stromovka-jinan
+    taxon: "Ginkgo biloba"
+    name: { cs: "jinan dvoulaločný (památný strom)", en: "ginkgo (memorial tree)" }
+    location: { lat: 50.104444, lon: 14.412804, osm: "node/14381360862" }
+    height_m: 22
+    girth_cm: 350
+    in_park: "yes"
+    note: "In the former nursery by the summer palace. Height and girth from the city list; measurement date not given."
+    confidence: high
+    src: [aopk, osm, memlist, leaflet]
+  - id: tree-cisarsky-ostrov-dub
+    taxon: "Quercus robur"
+    name: { cs: "Velký dub letní na Císařském ostrově (památný strom)", en: "large pedunculate oak on Císařský Island (memorial tree)" }
+    location: { lat: 50.111299, lon: 14.413770, osm: "node/14381310981" }
+    height_m: 18
+    girth_cm: 410
+    in_park: "no"
+    note: "Across the Malá říčka from the park. City list: 410 cm / 18 m; another city trail leaflet (seen only as a search summary) gives 482 cm at 30 cm above ground / 22 m."
+    src: [aopk, osm, memlist, leaflet]
+  - id: tree-stromovka-sequoiadendron
+    taxon: "Sequoiadendron giganteum"
+    name: { cs: "sekvojovec obrovský", en: "giant sequoia" }
+    location: { lat: 50.105883, lon: 14.427809, osm: "node/4813352828" }
+    height_m: null
+    girth_cm: null
+    in_park: edge
+    note: "Near the Planetarium. OSM carries only the Czech name in species:cs; Latin name derived from it."
+    src: [osm]
+  - id: tree-stromovka-platan-1
+    taxon: "Platanus × acerifolia"
+    name: { cs: "platan javorolistý", en: "London plane" }
+    location: { lat: 50.108580, lon: 14.425210, osm: "node/14306772031" }
+    height_m: null
+    girth_cm: null
+    in_park: edge
+    src: [osm]
+  - id: tree-stromovka-platan-2
+    taxon: "Platanus × acerifolia"
+    name: { cs: "platan javorolistý", en: "London plane" }
+    location: { lat: 50.108645, lon: 14.425128, osm: "node/14306772032" }
+    height_m: null
+    girth_cm: null
+    in_park: edge
+    src: [osm]
+  - id: tree-stromovka-platan-3
+    taxon: "Platanus × acerifolia"
+    name: { cs: "platan javorolistý", en: "London plane" }
+    location: { lat: 50.108515, lon: 14.425290, osm: "node/14306772033" }
+    height_m: null
+    girth_cm: null
+    in_park: edge
+    src: [osm]
+
+tree_context:
+  taxa_in_park: { broadleaf: 203, conifer: 44, oak_species: 18, note: "Species and cultivars.", src: [labels] }
+  name_labels: { count: 134, taxa: 94, area: "central part", year: 2020, src: [labels] }
+  osm_coverage:
+    bbox: [50.103, 14.402, 50.110, 14.430]
+    tree_nodes: 150
+    tree_rows: 12
+    note: "Only a handful of nodes carry species/genus; positions can be read from the OSM extract."
+    src: [osm]
+  layout:
+    - "Wooded north-facing slopes above the floodplain, with sight lines to the park and the Troja basin."
+    - "The bed of the drained Rudolf pond holds mostly collection (exotic and cultivated) taxa; 250 new trees were planted there in the 2015-2018 works."
+    - "The ring path on the old pond dam is lined with avenues of mainly native species."
+    - "A tree-lined gravel promenade runs on the axis between Výstaviště and Šlechtova restaurace."
+  layout_src: [restoration]
+  ground:
+    - "Surfaces differ by use: intensively mown lawns, less mown meadow and understorey, a sown flower meadow and wet meadows left to develop naturally."
+    - "Central-area paths were changed from asphalt to compacted gravel (mlat) in 2017-2018; the dam ring path too."
+  ground_src: [restoration]
+
+ponds:
+  total_water_m2: 29922
+  total_volume_m3: 24208
+  depth_note: "No current depth published. The 1882 ponds were about 0.7 m deep."
+  bloom_note: "After the restoration the ponds were planted with water lilies; yellow flag, yellow loosestrife, bur-reed, white willow and alder are also named."
+  list:
+    - id: pond-rudolfuv
+      name: "Rudolfův rybník"
+      location: { lat: 50.106838, lon: 14.421005, osm: "way/55966400" }
+      area_m2: 8285
+      volume_m3: 6058
+      depth_m: null
+      built: 1882
+      banks: ["concrete wall faced with basalt (most of it)", "stone terrace, about 30 m on the north side"]
+      island: false
+      pier: "restored wooden pier with duck figures, by the playground"
+      src: [osm, ponds, restoration]
+    - id: pond-sestacek
+      name: "Šestáček"
+      location: { lat: 50.106321, lon: 14.419755, osm: "way/1112260784" }
+      area_m2: 1317
+      volume_m3: 1438
+      depth_m: null
+      built: 1882
+      banks: null
+      island: null
+      src: [osm, ponds]
+    - id: pond-zeleny
+      name: "Zelený rybník"
+      location: { lat: 50.105690, lon: 14.418871, osm: "relation/65329" }
+      area_m2: 5130
+      volume_m3: 5252
+      depth_m: null
+      built: 1882
+      banks: ["stone paving or terraces where use is heaviest", "coconut mats planted with wetland plants elsewhere", "gravel bottom"]
+      island: null
+      src: [osm, ponds]
+    - id: pond-rozinek
+      name: "Rozinek (Rozinka)"
+      location: { lat: 50.105651, lon: 14.420004, osm: "way/55966399" }
+      area_m2: 1737
+      volume_m3: 931
+      depth_m: null
+      built: 1882
+      banks: null
+      island: null
+      src: [osm, ponds]
+    - id: pond-srpecek
+      name: "Srpeček"
+      location: { lat: 50.106321, lon: 14.417708, osm: "relation/9204470" }
+      area_m2: 9207
+      volume_m3: 7009
+      depth_m: null
+      built: { value: [2015, 2018], note: "Part of the post-flood restoration; exact year not given." }
+      banks: ["heavy boulder riprap along busy paths", "wetland plants on quiet shores"]
+      island: null
+      pier: "two wooden piers, steel frame, oak deck, no railings (also crossings)"
+      src: [osm, ponds, restoration]
+    - id: pond-slunecnice
+      name: "Slunečnice"
+      location: { lat: 50.106627, lon: 14.417109, osm: "relation/14873578" }
+      area_m2: 4246
+      volume_m3: 3520
+      depth_m: null
+      built: { value: [2015, 2018], note: "Part of the post-flood restoration; exact year not given." }
+      banks: ["stone terraces on the south-west shore (wading spot)", "wetland plants on quiet shores"]
+      island: { value: true, confidence: low, note: "The source ties the pond's name to sunflowers on an island; which island is not stated clearly." }
+      src: [osm, ponds]
+  other_water:
+    - { id: water-mala-ricka, name: "Malá říčka", note: "Cut-off arm of the Vltava at the north edge.", location: { lat: 50.108747, lon: 14.411609, osm: "way/55966393" }, src: [osm, leaflet] }
+    - { id: water-fountain-palace, name: "fountain basin by the summer palace", location: { lat: 50.105838, lon: 14.414024, osm: "way/949629837" }, src: [osm] }
+
+bridges:
+  note: >-
+    Which bridge is the wooden one with large curved handrails is NOT established.
+    The city restored the bridges and viewpoints with their historic railings (2015-2016).
+    The western wooden bridges over the small watercourse are the candidates to check on site.
+  note_src: [restoration]
+  list:
+    - { id: br-w-74172109, location: { lat: 50.106243, lon: 14.411597, osm: "way/74172109" }, surface: wood, src: [osm] }
+    - { id: br-w-74172111, location: { lat: 50.105860, lon: 14.412178, osm: "way/74172111" }, surface: wood, src: [osm] }
+    - { id: br-w-104895217, location: { lat: 50.105312, lon: 14.414173, osm: "way/104895217" }, surface: wood, src: [osm] }
+    - { id: br-bw-180216050, location: { lat: 50.104937, lon: 14.414293, osm: "way/180216050" }, surface: wood, type: boardwalk, src: [osm] }
+    - { id: br-bw-445462203, location: { lat: 50.105763, lon: 14.416925, osm: "way/445462203" }, surface: wood, type: "beam boardwalk, 4 m wide, no handrail", src: [osm] }
+    - { id: br-bw-445462126, location: { lat: 50.106191, lon: 14.418237, osm: "way/445462126" }, surface: wood, type: "beam boardwalk", src: [osm] }
+    - { id: br-bw-932407533, location: { lat: 50.106674, lon: 14.417837, osm: "way/932407533" }, surface: compacted, type: "beam boardwalk", src: [osm] }
+    - { id: br-a-1157677718, location: { lat: 50.105389, lon: 14.417218, osm: "way/1157677718" }, surface: paving_stones, type: arch, src: [osm] }
+    - { id: br-a-29917734, location: { lat: 50.106132, lon: 14.419543, osm: "way/29917734" }, surface: compacted, type: arch, src: [osm] }
+    - { id: br-a-548739735, location: { lat: 50.107087, lon: 14.418498, osm: "way/548739735" }, surface: compacted, type: arch, src: [osm] }
+
+piers:
+  - { id: pier-495528152, location: { lat: 50.106435, lon: 14.416957, osm: "way/495528152" }, src: [osm] }
+  - { id: pier-495528153, location: { lat: 50.106352, lon: 14.416633, osm: "way/495528153" }, src: [osm] }
+  - { id: pier-816300084, location: { lat: 50.107203, lon: 14.421905, osm: "way/816300084" }, note: "Position fits the restored pier on Rudolfův rybník.", src: [osm, restoration] }
+
+playgrounds:
+  # names matched from leaflet GPS to OSM outlines
+  - { id: pg-konicek, name: "Koníček", location: { lat: 50.104576, lon: 14.420938, osm: "way/50914021" }, src: [osm, leaflet] }
+  - { id: pg-kastanek, name: "Kaštánek", location: { lat: 50.102979, lon: 14.421939, osm: "way/108791701" }, src: [osm, leaflet] }
+  - { id: pg-u-platanu, name: "U Platanu", location: { lat: 50.107967, lon: 14.417800, osm: "way/1018486001" }, src: [osm, leaflet] }
+  - { id: pg-u-male-ricky, name: "U Malé říčky", location: { lat: 50.108072, lon: 14.413305, osm: "way/121795034" }, src: [osm, leaflet] }
+  - { id: pg-tramvaj, name: "Tramvaj", location: { lat: 50.105242, lon: 14.423088, osm: "way/86528959" }, confidence: low, note: "Name match: leaflet point is about 60 m west.", src: [osm, leaflet] }
+  - { id: pg-u-psi-louky, name: "U Psí louky", location: { lat: 50.105497, lon: 14.409737 }, position_from: leaflet, confidence: low, note: "2014 leaflet only; no OSM outline found.", src: [leaflet] }
+  - { id: pg-pod-slechtovou, name: "pod Šlechtovou restaurací", location: { lat: 50.106059, lon: 14.416186 }, position_from: leaflet, confidence: low, note: "2014 leaflet only; no OSM outline found.", src: [leaflet] }
+  - { id: pg-826263696, name: null, location: { lat: 50.108150, lon: 14.425300, osm: "way/826263696" }, src: [osm] }
+  - { id: pg-1046824281, name: null, location: { lat: 50.106841, lon: 14.427933, osm: "way/1046824281" }, src: [osm] }
+  - { id: pg-1537563173, name: null, location: { lat: 50.109382, lon: 14.410710, osm: "way/1537563173" }, src: [osm] }
+
+places:
+  - { id: psi-louka, kind: dog_meadow, name: "Psí louka", location: { lat: 50.105698, lon: 14.409537, osm: "node/812292956" }, note: "OSM dog park point in the west meadow (former orchard), matching the leaflet map.", src: [osm, leaflet] }
+  - { id: dubovy-pahorek, kind: hill, name: "Dubový pahorek", location: null, note: "Low round hill with old oaks, the former island of the big Rudolf pond (islet of 1689), now framed by the new ponds; carries new oak-wood objects. No OSM name or coordinate.", src: [ponds, restoration] }
+  - { id: spring-stromovka, kind: spring, name: "Studánka Stromovka", location: { lat: 50.103353, lon: 14.427637, osm: "node/1008702307" }, note: "South wall by the railway, matches leaflet description.", src: [osm, leaflet] }
+  - { id: spring-kralovska-obora, kind: spring, name: "Studánka V Královské oboře", location: null, note: "In a small neo-classical temple at the south-west edge, below the old Bubeneč school, about 100 m west of the gamekeeper's house at the Gotthardská entrance.", src: [leaflet] }
+  - { id: rudolf-portal, kind: tunnel_portal, name: "portál Rudolfovy štoly", location: { lat: 50.104560, lon: 14.419269 }, position_from: leaflet, note: "See curiosities id rudolf-tunnel-stromovka.", src: [leaflet] }
+  - { id: viewpoint-navalny, kind: viewpoint, name: "vyhlídka Alexeje Navalného", location: { lat: 50.104597, lon: 14.414734, osm: "node/3198557322" }, src: [osm] }
+  - { id: citarna, kind: reading_corner, name: "Čítárna", location: null, note: "Rest spot with a small library on the old pond bed, playground next to it.", src: [restoration, labels] }
+  - { id: milenci, kind: sculpture, name: "Milenci (Eva Krsková)", location: null, note: "Restored sculpture group returned to the central area; do not reproduce, placeholder only.", src: [restoration] }
+  - { id: gazebo-cast-iron, kind: gazebo, name: "litinový altán", location: null, note: "Historic cast-iron gazebo and a clipped chestnut grid (Kaštanka) west of Šlechtova restaurace were planned in 2019; not confirmed as built.", confidence: low, src: [restoration] }
+  - { id: picnic-6909296625, kind: picnic_site, location: { lat: 50.109213, lon: 14.416512, osm: "node/6909296625" }, src: [osm] }
+  - { id: picnic-826263694, kind: picnic_site, location: { lat: 50.107753, lon: 14.424735, osm: "way/826263694" }, src: [osm] }
+  - { id: picnic-826263695, kind: picnic_site, location: { lat: 50.107897, lon: 14.424516, osm: "way/826263695" }, src: [osm] }
+  - { id: restaurant-vozovna, kind: restaurant, name: "Vozovna Stromovka", location: { lat: 50.105096, lon: 14.422188, osm: "node/13970697367" }, note: "Has public toilets (2014).", src: [osm, leaflet] }
+  - { id: cafe-8643008735, kind: cafe, name: null, location: { lat: 50.104648, lon: 14.417955, osm: "node/8643008735" }, src: [osm] }
+  - { id: kiosk-3813448045, kind: fast_food, name: null, location: { lat: 50.105037, lon: 14.421997, osm: "node/3813448045" }, src: [osm] }
+  - { id: water-3812775562, kind: drinking_water, location: { lat: 50.105153, lon: 14.409881, osm: "node/3812775562" }, src: [osm] }
+  - { id: water-4349048321, kind: drinking_water, location: { lat: 50.105435, lon: 14.421333, osm: "node/4349048321" }, src: [osm] }
+  - { id: water-14138129771, kind: drinking_water, location: { lat: 50.107041, lon: 14.422162, osm: "node/14138129771" }, src: [osm] }
+  - { id: water-14138127050, kind: drinking_water, location: { lat: 50.107881, lon: 14.424494, osm: "node/14138127050" }, src: [osm] }
+  - { id: water-14138134813, kind: drinking_water, location: { lat: 50.108145, lon: 14.424381, osm: "node/14138134813" }, src: [osm] }
+  - { id: water-14138153136, kind: drinking_water, location: { lat: 50.107730, lon: 14.424762, osm: "node/14138153136" }, src: [osm] }
+  - { id: water-11177200127, kind: drinking_water, location: { lat: 50.108462, lon: 14.424105, osm: "node/11177200127" }, src: [osm] }
+
+furniture_osm_counts:
+  bbox: [50.103, 14.402, 50.110, 14.430]
+  bench: 199
+  waste_basket: 13
+  street_lamp: 59
+  note: "Read positions from the OSM extract. Benches include typical ones and long wave-shaped ones (vlnovec) in the central area."
+  src: [osm, restoration]
+
+buildings:
+  # full records exist in landmarks / landmark_models / constructions / curiosities
+  - id: governors-summer-palace
+    location: { lat: 50.104625, lon: 14.414176, osm: "way/28549931", wikidata: "Q12039260" }
+    levels: 2
+    height_m: 12
+    facade: "sand / pale ochre, neo-Gothic, corner turrets"
+    roof: { value: "reddish-brown", confidence: low, note: "Seen in the leaflet photo only." }
+    src: [osm, leaflet]
+  - id: slechta-restaurant
+    location: { lat: 50.104706, lon: 14.417413, osm: "way/30025202", wikidata: "Q10407935" }
+    levels: 1
+    height_m: 5
+    facade: "sand"
+    roof: "flat (OSM)"
+    confidence: low
+    note: "Under restoration (constructions id con-slechtova-restaurace); OSM levels, height and flat roof look doubtful, check the orthophoto or surface model."
+    src: [osm]
+  - id: planetarium
+    location: { lat: 50.105520, lon: 14.427511, osm: "way/22634016", wikidata: "Q18198103" }
+    levels: null
+    height_m: { value: 8, note: "OSM tag; probably not the dome top, take from the surface model." }
+    facade: "warm ochre (#DFC69A in OSM), columned portico"
+    roof: "grey dome on a round drum"
+    src: [osm, leaflet]
+  - id: railway
+    note: "Two lines bound or cross the park: the Prague-Dresden line (1840s) and the Buštěhrad line along the south (1867). Geometry from OSM."
+    src: [leaflet]
+
+wildlife:
+  note: "Species named for the ponds by the city page; no monthly abundance given. See also data/curated/animals and birds files."
+  birds:
+    - { taxon: "Botaurus stellaris", cs: "bukač velký", en: "great bittern" }
+    - { taxon: "Spatula clypeata", cs: "lžičák pestrý", en: "northern shoveler" }
+    - { taxon: "Mergus merganser", cs: "morčák velký", en: "goosander", season: winter }
+    - { taxon: "Aythya nyroca", cs: "polák malý", en: "ferruginous duck" }
+    - { taxon: "Mareca penelope", cs: "hvízdák eurasijský", en: "Eurasian wigeon" }
+    - { taxon: "Mareca strepera", cs: "kopřivka obecná", en: "gadwall" }
+    - { taxon: "Bucephala clangula", cs: "hohol severní", en: "common goldeneye" }
+    - { taxon: "Alopochen aegyptiaca", cs: "husice nilská", en: "Egyptian goose" }
+    - { taxon: "Alcedo atthis", cs: "ledňáček říční", en: "kingfisher" }
+    - { taxon: "Nycticorax nycticorax", cs: "kvakoš noční", en: "black-crowned night heron" }
+    - { taxon: "Strix aluco", cs: "puštík obecný", en: "tawny owl" }
+  other:
+    - "Common toad, green toad and marsh frog; bats (noctule, Daubenton's, long-eared); dragonflies; red-eared slider turtles (released pets) in Malá říčka and Rozinek."
+  src: [ponds]
+  note2: "These are mostly notable or protected visitors, not the everyday birds; do not use them as frequency weights. Mallards and swans were not listed by any source used here."
+
+gaps:
+  - "No open tree inventory with taxon for Stromovka. IPR 'sdílená data o zeleni' defines Strom points with Taxon_rod/druh/kultivar, but no public service with that layer was found (the geoportal says only management areas are in the pilot; gs-pub.praha.eu could not be listed)."
+  - "Weeping willows, the tall conifer by the pond and other special trees have no openly licensed position."
+  - "Pond depths, design of the curved-handrail bridge, and bloom months of lilies, irises and reeds: not sourced."

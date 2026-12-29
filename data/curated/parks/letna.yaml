@@ -1,0 +1,131 @@
+# Park character: Letenské sady (Letná). Researched 2026-12-29.
+# SCHEMA (same in all data/curated/parks/*.yaml): a list of records. Every record: id, type, name{cs,en},
+#   summary{en}, sources[{url,title,accessed}], verified, confidence: high|medium|low, estimate: bool.
+# type: park | planting | tree | ground | water | structure | view | furniture | life | season
+#   park: location, area_ha, refs [ids of records elsewhere in data/curated, not repeated here]
+#   planting: taxa [Latin], form: alley|orchard|wood|solitary|group|bed, location (only if known)
+#   tree: taxon, registry (protected-tree code from the cs.wikipedia list, AOPK data), location
+#   season: flowering [{taxon, months[1-12]}]; estimate: true = general phenology, not observed here
+# location: {lat, lon, osm} = OSM node position or way/relation centre. No location = position not found.
+# NOT FOUND: exact line of the plane avenue; positions of the leaflet's notable trees; tree counts per
+# species; official bench/lamp models; an OSM id for Letenský zámeček; site-observed flowering dates.
+# No protected tree found inside the park (the nearest on the city leaflet's map is off Slavíčkova).
+
+- id: park-letna
+  type: park
+  name: { cs: "Letenské sady", en: "Letná Park" }
+  location: { lat: 50.09503, lon: 14.41895 }
+  area_ha: 46.5
+  refs: [letna-metronome, hanavsky-pavilon, protest-letenska-plan, animal-red-squirrel, bird-blue-tit]
+  summary: { en: "Promenade park on the rim of a steep slope over the Vltava, with the wide open Letná plain to the north. 192-230 m above sea level." }
+  sources:
+    - &leaf { url: "https://praha.eu/documents/d/portalzp/infomaterial_parkyazahrady1kat_c3_Letna_PDF_vyd4_122017_2583856", title: "City of Prague leaflet: Letenské sady (2017)", accessed: 2026-12-29 }
+    - &portal { url: "https://praha.eu/web/portalzp/w/letna_orchards_letenske_sady_1_1742202", title: "praha.eu: Letná Orchards (gives about 52 ha)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Area is 46.5 ha in the leaflet, about 52 ha on praha.eu. Park point is a red-squirrel observation inside the park, not a centroid."
+
+- id: letna-plane-avenue
+  type: planting
+  name: { cs: "Platanová alej", en: "Plane avenue" }
+  taxa: ["Platanus × hispanica"]
+  form: alley
+  summary: { en: "A long avenue of large old London planes is the park's best-known planting." }
+  sources: [&eu { url: "https://prague.eu/cs/objevujte/letenske-sady/", title: "prague.eu: Letenské sady", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: letna-mixed-trees
+  type: planting
+  name: { cs: "Zajímavé dřeviny Letné", en: "Notable trees and shrubs" }
+  taxa: ["Corylus colurna", "Cotinus coggygria", "Gleditsia triacanthos", "Aesculus × carnea", "Platanus × hispanica", "Quercus robur", "Fagus sylvatica", "Tilia tomentosa", "Malus (ornamental)", "Populus", "Salix", "Prunus", "Picea"]
+  form: group
+  summary: { en: "Scattered specimens include Turkish hazel, smoke bush, honey locust, red horse chestnut, oak, beech and silver lime; poplars, willows, plums and spruces also grow here." }
+  sources: [*leaf, *eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: letna-2003-planting
+  type: planting
+  name: { cs: "Výsadba 2003: buková alej a okrasné jabloně", en: "2003 planting: beech avenue and ornamental apples" }
+  taxa: ["Fagus sylvatica", "Malus"]
+  form: alley
+  summary: { en: "About 70 trees went in during April 2003, among them a beech avenue and ornamental apples." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: letna-slope-rock
+  type: ground
+  name: { cs: "Letenský profil a svah", en: "Letná rock section and slope" }
+  summary: { en: "Steep south slope with Ordovician rock outcrops (natural monument) under the Hanavský pavilion and along Chotkova, carrying sparse rock-steppe plants. Once vineyards and small quarries. Above it: flat lawns and the open plain." }
+  sources: [*leaf]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: letna-kramarova-vila
+  type: view
+  name: { cs: "Kramářova vila", en: "Kramář Villa" }
+  location: { lat: 50.0933691, lon: 14.4104716, osm: "way/61973096" }
+  summary: { en: "Neo-Baroque villa with Art Nouveau touches, a dominant of the Letná skyline; the prime minister's residence, closed to the public." }
+  sources: [*leaf, &osm { url: "https://www.openstreetmap.org/copyright", title: "OpenStreetMap via Overpass (ODbL)", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: letna-expo58
+  type: structure
+  name: { cs: "Pavilon Expo 58", en: "Expo 58 pavilion" }
+  location: { lat: 50.0964879, lon: 14.4298406, osm: "way/39481040" }
+  summary: { en: "Round glazed restaurant pavilion from the Brussels world fair, rebuilt on the slope; now privately used." }
+  sources: [*leaf, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: letna-carousel
+  type: structure
+  name: { cs: "Letenský kolotoč", en: "Letná carousel" }
+  location: { lat: 50.0966565, lon: 14.4251797, osm: "way/26427946" }
+  summary: { en: "Wooden pavilion with a carousel of wooden horses from the 1890s, opposite the National Technical Museum; restored and reopened in 2022." }
+  sources: [*leaf, *eu, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: letna-furniture
+  type: furniture
+  name: { cs: "Mobiliář a cesty", en: "Paths and furniture" }
+  summary: { en: "Newer paths are red asphalt with cobbled areas; a wide in-line skating track. Benches in OSM are mostly wood, with some metal and stone ones. A leaflet photo shows brown slatted benches on dark metal frames." }
+  sources: [*portal, *leaf, *osm]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Red surfacing dates to the 2002-2005 works. Bench look is read from one photo."
+
+- id: letna-life
+  type: life
+  name: { cs: "Využití parku", en: "Use of the park" }
+  summary: { en: "In-line skating, skateboarding by the metronome, pétanque, slackline, outdoor gym, several playgrounds, a dog field, picnics, kite festivals on the plain, restaurant gardens. Dogs on leads outside marked areas." }
+  sources: [*eu, *leaf]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: letna-flowering
+  type: season
+  name: { cs: "Kvetení", en: "Flowering" }
+  flowering:
+    - { taxon: "Malus (ornamental)", months: [4, 5] }
+    - { taxon: "Aesculus × carnea", months: [5] }
+  summary: { en: "Spring blossom from ornamental apples and horse chestnuts; a perennial bed in Kostelní street is designed to change through the whole year." }
+  sources: [*leaf]
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Months are general Central European phenology, not from a source about Letná."

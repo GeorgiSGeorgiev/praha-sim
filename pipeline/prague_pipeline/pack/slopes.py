@@ -5,7 +5,7 @@ restaurants" (the cafe on its edge) and got the colour of paving, in streaks whe
 (user 2026-12-23). A slope is no yard. Unbuilt ground of the built-up classes whose DEM climbs more than
 STEEP over SPAN_M, in patches of PATCH_M2 and more, is painted as a garden; and because nobody mows
 such a slope and the city's tree survey stops at private gardens, bushes and small trees are set on it
-(an estimate: tree flag 2), clear of houses, ways, walls and mapped trees.
+(an estimate, and flagged so), clear of houses, ways, walls and mapped trees.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from __future__ import annotations
 import numpy as np
 import shapely
 
+from .. import tree_kinds
 from ..landuse import CLASS_ID
 from ..terrain import Grid
 from .grading_base import sample_dem
@@ -29,7 +30,7 @@ BUSH_HOUSE_M = 3.0
 BUSH_WAY_M = 1.5
 BUSH_TREE_M = 3.5
 BUSH_H_M = (2.2, 6.5)
-ESTIMATE = 2  # tree flag
+BUSH = tree_kinds.ID["shrub"] | tree_kinds.ESTIMATED  # tree flags
 
 
 def steep(dem: Grid, x: np.ndarray, z: np.ndarray) -> np.ndarray:
@@ -63,7 +64,7 @@ def patches(geoms: np.ndarray, classes: np.ndarray, dem: Grid, footprints: np.nd
 
 
 def bushes(slopes: np.ndarray, footprints: np.ndarray, ways: np.ndarray, trees: np.ndarray) -> np.ndarray:
-    """(n, 4) tree rows x, z, height, flags on the slopes; the same ones on every build."""
+    """(n, 5) tree rows x, z, height, flags, crown on the slopes; the same ones on every build."""
     rows = []
     lo, hi = BUSH_H_M
     for p in slopes:
@@ -81,9 +82,9 @@ def bushes(slopes: np.ndarray, footprints: np.ndarray, ways: np.ndarray, trees: 
         z = (j + 0.15 + 0.7 * noise(39.346, 11.135)) * BUSH_GRID_M
         ok = (noise(73.156, 52.235) < BUSH_SHARE) & shapely.contains_xy(p, x, z)
         h = lo + (hi - lo) * noise(26.651, 94.673) ** 2
-        rows.append(np.column_stack([x, z, h, np.full(len(x), ESTIMATE)])[ok])
+        rows.append(np.column_stack([x, z, h, np.full(len(x), BUSH), 1.25 * h])[ok])
     if not rows:
-        return np.empty((0, 4))
+        return np.empty((0, 5))
     out = np.concatenate(rows)
     pts = shapely.points(out[:, 0], out[:, 1])
     keep = np.ones(len(out), dtype=bool)

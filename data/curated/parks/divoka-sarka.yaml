@@ -1,0 +1,140 @@
+# Park character: Divoká Šárka. Researched 2026-12-29.
+# SCHEMA: see the comment at the top of parks/letna.yaml.
+# NOT FOUND: species by stand or slope (only shares for the whole forest); orchard species; official
+# railing or signpost look; vineyards today (none; historical only); bloom dates from a primary source.
+- id: park-divoka-sarka
+  type: park
+  name: { cs: "Divoká Šárka", en: "Divoká Šárka" }
+  location: { lat: 50.0993184, lon: 14.3203784, osm: "relation/2327531" }
+  area_ha: 253.4
+  forest_ha: 223.5
+  refs: [divoka-sarka-swimming-pool, bird-nightingale]
+  summary: { en: "Wild valley of the Šárecký stream cutting two gorges through dark lydite rock: forest, rocky steppe, meadows and pasture." }
+  sources:
+    - &bro { url: "https://praha.eu/documents/d/portalzp/brozura_c_12_divoka_sarka_pdf_2017_2536480", title: "City of Prague leaflet 12: Divoká Šárka (2017)", accessed: 2026-12-29 }
+    - &osm { url: "https://www.openstreetmap.org/copyright", title: "OpenStreetMap via Overpass (ODbL)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  note: "253.4 ha is the leaflet's forest-park unit, not the smaller nature reserve."
+- id: sarka-forest
+  type: planting
+  name: { cs: "Šárecké lesy", en: "Šárka forest" }
+  taxa: ["Quercus", "Pinus sylvestris", "Larix decidua", "Robinia pseudoacacia", "Quercus rubra", "Pinus nigra", "Fraxinus excelsior", "Fagus sylvatica", "Tilia cordata", "Picea abies", "Prunus avium", "Acer pseudoplatanus", "Carpinus betulus"]
+  form: wood
+  share_pct: [28, 10, 8, 6, 6, 5, 5, 5, 4, 4, 3, 3, 2]
+  summary: { en: "Mostly 80-100 year old planted forest led by oak and Scots pine; the other 11% is mixed. Pine, locust, red oak and spruce plantings are slowly being replaced." }
+  sources: [*bro]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-rock-and-valley-plants
+  type: planting
+  name: { cs: "Porosty skal a údolí", en: "Rock and valley growth" }
+  taxa: ["Quercus", "Betula pendula", "Sorbus aucuparia", "Carpinus betulus", "Alnus glutinosa", "Crataegus", "Rosa"]
+  form: group
+  summary: { en: "Stunted oaks, birch and rowan on the rocks; oak-hornbeam groves on the plateau edges; remnants of alder along the stream; hawthorn and rose scrub on the steppes." }
+  sources: [*bro, &let { url: "https://praha.eu/documents/d/portalzp/letak_pp_sarka_pdf_1727153", title: "City leaflet: natural park Šárka-Lysolaje", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-steppe
+  type: ground
+  name: { cs: "Skalní step, louky a pastva", en: "Rock steppe, meadows and grazing" }
+  summary: { en: "Sunny south-facing walls and plateaus carry rock steppe and heath, kept open by sheep and goats; an orchard lies under Kozákova rock; valley meadows are partly overgrown or reedy." }
+  sources: [*bro, *let]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-divci-skok
+  type: view
+  name: { cs: "Dívčí skok", en: "Maiden's Leap" }
+  location: { lat: 50.1007463, lon: 14.3222261, osm: "node/1453150481" }
+  summary: { en: "Tall rock with the classic view down to the Džbán gorge; tied to the legend of the warrior maiden Šárka." }
+  sources: [*bro, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-kozakova-skala
+  type: ground
+  name: { cs: "Kozákova skála", en: "Kozák's Rock" }
+  location: { lat: 50.0956235, lon: 14.3201664, osm: "way/32903294" }
+  summary: { en: "One wall of the Džbán gorge, site of an early medieval Slavic stronghold." }
+  sources: [*bro, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-sestakova-skala
+  type: ground
+  name: { cs: "Šestákova skála", en: "Šesták's Rock" }
+  location: { lat: 50.0946333, lon: 14.3197235, osm: "way/32903293" }
+  summary: { en: "The other wall of the Džbán gorge." }
+  sources: [*bro, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-dzban-reservoir
+  type: water
+  name: { cs: "Vodní nádrž Džbán", en: "Džbán reservoir" }
+  location: { lat: 50.0955602, lon: 14.3307350, osm: "way/51200502" }
+  area_ha: 18
+  summary: { en: "Reservoir of 1966-1971, nearly 1 km long, with a swimming beach and angling." }
+  sources: [*bro, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-stream
+  type: water
+  name: { cs: "Šárecký potok", en: "Šárka stream" }
+  location: { lat: 50.0941761, lon: 14.3242165, osm: "way/26377899" }
+  summary: { en: "Rocky stream with small cascades in the gorge and natural meanders below it." }
+  sources: [*bro, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-tree-libocky-oak
+  type: tree
+  name: { cs: "Dub na hrázi Libockého rybníka", en: "Liboc pond dam oak" }
+  location: { lat: 50.0888686, lon: 14.3321615, osm: "node/4423295357" }
+  taxon: "Quercus robur"
+  registry: "104832"
+  summary: { en: "Protected pedunculate oak on the pond dam at the Liboc end of the valley, outside the reserve." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_pam%C3%A1tn%C3%BDch_strom%C5%AF_v_Praze", title: "List of protected trees in Prague (AOPK codes)", accessed: 2026-12-29 }
+    - *osm
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: sarka-furniture
+  type: furniture
+  name: { cs: "Vybavení lesa", en: "Forest fittings" }
+  summary: { en: "Gazebos, benches, a picnic place with a public fire pit, fitness elements and playgrounds. A leaflet photo shows timber climbing towers and a plain wooden bench." }
+  sources: [*bro]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Look is read from one photo."
+- id: sarka-life
+  type: life
+  name: { cs: "Život v Šárce", en: "Use and animals" }
+  summary: { en: "Hiking the red trail, cycling, summer swimming, fishing, picnics, rock climbing; grazing sheep and goats; barred warbler, wheatear, nightingale and many steppe insects. Over 1.2 million visits a year." }
+  sources:
+    - *bro
+    - { url: "https://www.cumbres.cz/site_media/images/lezeni/skaly/prazske-skalky-2013/Pruvodce-Divoka-Sarka.pdf", title: "Cumbres climbing guide to Divoká Šárka (title only)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+- id: sarka-flowering
+  type: season
+  name: { cs: "Kvetení", en: "Flowering" }
+  flowering:
+    - { taxon: "Pulsatilla pratensis", months: [3, 4] }
+    - { taxon: "Aurinia saxatilis", months: [4, 5] }
+  summary: { en: "Yellow cushions of golden alyssum on the gorge rocks in late April are the signature sight, with dark pasque flowers on the steppe." }
+  sources:
+    - *let
+    - { url: "https://www.plantarium.ru/lang/en/page/image/id/4164.html", title: "Plantarium: Aurinia saxatilis photo from Šárka, 29 April 2008 (search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Species from the city leaflet; months from one photo date and general phenology."

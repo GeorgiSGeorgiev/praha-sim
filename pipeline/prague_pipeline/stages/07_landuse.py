@@ -9,11 +9,10 @@ from __future__ import annotations
 
 import geopandas as gpd
 import numpy as np
-import pandas as pd
 import pyogrio
 import shapely
 
-from .. import osm, trees
+from .. import osm, tree_layer
 from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
 from ..crs import gdf_to_5514
@@ -26,7 +25,6 @@ from ..landuse import CLASS_ID, OSM_WHERE, ipr_class, osm_classes
 
 STAGE = "07_landuse"
 DEPENDS = ["01_boundaries", "03_buildings", "06_roads"]
-BRIDGE_RAIL_W = 8.0  # m: rail bridge deck width (OSM rarely tags it)
 GPKG = "landuse.gpkg"
 CLIP_BUFFER = 100.0
 ACCESS = {
@@ -50,19 +48,6 @@ def fetch(ctx: Context) -> dict:
             ctx, "ipr_trees", ipr_trees(area_bbox(ctx, CLIP_BUFFER)), transport=paged_transport
         ),
     }
-
-
-def bridge_decks(ctx: Context) -> np.ndarray:
-    """Polygons of road and rail bridge decks from 06_roads (lines buffered by half their width)."""
-    g = ctx.paths.build("06_roads") / "roads.gpkg"
-    ways = pyogrio.read_dataframe(g, layer="ways", columns=["bridge", "width_m"])
-    ways = ways[ways["bridge"].fillna(False).astype(bool)]
-    rail = pyogrio.read_dataframe(g, layer="rail", columns=["bridge"])
-    rail = rail[rail["bridge"].fillna(False).astype(bool)]
-    road_w = pd.to_numeric(ways["width_m"], errors="coerce").fillna(6.0).to_numpy()
-    w = np.concatenate([road_w, np.full(len(rail), BRIDGE_RAIL_W)])
-    lines = np.concatenate([ways.geometry.to_numpy(), rail.geometry.to_numpy()])
-    return shapely.buffer(lines, w / 2.0, cap_style="flat") if len(lines) else np.empty(0, dtype=object)
 
 
 def _clip(gdf: gpd.GeoDataFrame, poly) -> gpd.GeoDataFrame:
@@ -124,46 +109,7 @@ def run(ctx: Context) -> StageReport:
     o["area_m2"] = o.geometry.area.round(1)
     o = o.sort_values("osm_id").reset_index(drop=True)
 
-    bbox = area_bbox(ctx, CLIP_BUFFER)
-    pts = osm.read(got["osm"], "points", bbox, where="natural = 'tree'")
-    pts = pts[shapely.within(pts.geometry.to_numpy(), clip)]
-    rows = osm.read(got["osm"], "lines", bbox, where="natural = 'tree_row'")
-    rows = rows[shapely.intersects(rows.geometry.to_numpy(), clip)]
-    rows = rows.assign(geometry=shapely.intersection(rows.geometry.to_numpy(), clip))
-    ipr_pts = gpd.read_file(got["ipr_trees"]) if got.get("ipr_trees") else gpd.GeoDataFrame()
-    if len(ipr_pts):
-        ipr_pts = gdf_to_5514(ipr_pts.set_crs("EPSG:4326", allow_override=True))
-        ipr_pts = ipr_pts.assign(geometry=shapely.centroid(ipr_pts.geometry.to_numpy()))
-        ipr_pts = ipr_pts[shapely.within(ipr_pts.geometry.to_numpy(), clip)]
-    mapped = trees.merge_ipr(trees.from_ipr(ipr_pts), trees.from_osm(pts, rows))
-    ground_ipr = ipr[ipr["ground"] & ipr["class_id"].isin(trees.WOOD_CLASSES)]
-    taken = mapped[["x", "y"]].to_numpy() if len(mapped) else np.empty((0, 2))
-    fill = trees.wood_fill(shapely.get_parts(ground_ipr.geometry.to_numpy()), taken)
-    # parks mapped as leisure=park in OSM only: IPR's park class also covers paved squares (Old Town
-    # Square got a grove), while OSM parks are the green ones, including district parks the tree
-    # inventory misses (Mahlerovy sady by the TV tower)
-    parks = shapely.get_parts(o.loc[o["tag"] == "leisure=park"].geometry.to_numpy())
-    graves = shapely.get_parts(o.loc[o["tag"].isin(["landuse=cemetery"])].geometry.to_numpy())
-    parks = np.concatenate([parks, graves[shapely.area(graves) >= trees.CEMETERY_MIN_HA * 1e4]])
-    taken_all = np.vstack([taken, fill[["x", "y"]].to_numpy()]) if len(fill) else taken
-    pfill = trees.park_fill(parks, taken_all)
-    named = o[(o["class_id"] == trees.PARK_CLASS) & o["name"].notna()]
-    hits = shapely.STRtree(named.geometry.to_numpy()).query(
-        shapely.points(pfill[["x", "y"]].to_numpy()) if len(pfill) else np.empty(0, dtype=object),
-        predicate="within",
-    )
-    park_fill_named = named["name"].iloc[hits[1]].value_counts().head(15).to_dict() if len(pfill) else {}
-    fill = pd.concat([fill, pfill], ignore_index=True) if len(pfill) else fill
-    fp = pyogrio.read_dataframe(
-        ctx.paths.build("03_buildings") / "buildings.gpkg", layer="buildings", columns=[]
-    ).geometry.to_numpy()
-    # bridge decks count as obstacles too: trees on islands and banks stood through Charles and
-    # Hlávka Bridge (decks: road and rail bridge lines buffered by half their width)
-    decks = bridge_decks(ctx)
-    cleared, clear_counts = trees.clear_buildings(
-        pd.concat([mapped, fill], ignore_index=True), np.concatenate([fp, decks])
-    )
-    tr = trees.to_frame(cleared)
+    tr, tree_counts = tree_layer.collect(ctx, got["osm"], got["ipr_trees"], ipr[ipr["ground"]], clip)
 
     rep = StageReport()
     rep.outputs[f"{GPKG}:trees"] = write_layer(tr, out / GPKG, "trees")
@@ -173,8 +119,7 @@ def run(ctx: Context) -> StageReport:
     covered = shapely.area(shapely.intersection(shapely.union_all(ground.geometry.to_numpy()), poly))
     by_class = ground.assign(km2=ground.geometry.area / 1e6).groupby("kind")["km2"].sum().sort_values()
     rep.counts = {
-        "trees_clear_of_buildings": clear_counts,
-        "park_fill_named_parks": park_fill_named,
+        "trees": tree_counts,
         "ipr_polygons": len(ipr),
         "ipr_overlay_polygons": int((~ipr["ground"]).sum()),
         "ipr_unknown_class": int((ipr["kind"] == "unknown").sum()),
@@ -183,7 +128,5 @@ def run(ctx: Context) -> StageReport:
         "osm_polygons": len(o),
         "osm_by_class": o["kind"].value_counts().sort_index().to_dict(),
         "osm_named": int(o["name"].notna().sum()),
-        "trees_by_source": tr["source"].value_counts().sort_index().to_dict(),
-        "trees_estimated_height_share": round(float(tr["estimate"].mean()), 3) if len(tr) else 0.0,
     }
     return rep

@@ -1,0 +1,145 @@
+# Trees of the park's sign "Park Královská obora Stromovka – Stromy, které chcete znát" (City of Prague, praha-priroda.cz),
+# read from the user's own copy of a photo of the sign (2026-12-29): only the facts, number, species and place. The
+# sign's drawing is not to scale: places were fitted to the ponds, the summer palace, Šlechtova restaurace and the dog
+# meadow and are about 30 m good, so each tree is given to the nearest measured crown that fits (pipeline tree_special.py).
+# Names of cultivars as on the sign; positions are estimates.
+verified: 2026-12-29
+estimate: true
+within_m: 35
+sources:
+  - { title: "Park sign in Stromovka, City of Prague / praha-priroda.cz (seen on a photo of 2021-07-30)", url: "https://www.praha-priroda.cz/", accessed: 2026-12-29 }
+trees:
+  - { n: 32, taxon: "Fraxinus excelsior 'Diversifolia'", lat: 50.106195, lon: 14.407311 }
+  - { n: 90, taxon: "Tilia platyphyllos", lat: 50.106196, lon: 14.407903 }
+  - { n: 74, taxon: "Quercus robur", lat: 50.105900, lon: 14.407639 }
+  - { n: 75, taxon: "Quercus robur 'Concordia'", lat: 50.105958, lon: 14.407843 }
+  - { n: 64, taxon: "Quercus cerris", lat: 50.106104, lon: 14.409451 }
+  - { n: 70, taxon: "Quercus petraea", lat: 50.106173, lon: 14.410584 }
+  - { n: 31, taxon: "Fraxinus excelsior", lat: 50.105686, lon: 14.407574 }
+  - { n: 77, taxon: "Quercus rubra", lat: 50.105574, lon: 14.408055 }
+  - { n: 36, taxon: "Fraxinus quadrangulata", lat: 50.106044, lon: 14.411251 }
+  - { n: 1, taxon: "Acer campestre", lat: 50.106059, lon: 14.411500 }
+  - { n: 88, taxon: "Tilia cordata", lat: 50.105869, lon: 14.411324 }
+  - { n: 38, taxon: "Ginkgo biloba 'Horizontalis'", lat: 50.105743, lon: 14.411597 }
+  - { n: 62, taxon: "Quercus alba", lat: 50.105279, lon: 14.408539 }
+  - { n: 55, taxon: "Platanus x hispanica", lat: 50.105207, lon: 14.409607 }
+  - { n: 51, taxon: "Picea pungens 'Glauca'", lat: 50.105396, lon: 14.410378 }
+  - { n: 3, taxon: "Acer platanoides", lat: 50.105191, lon: 14.410367 }
+  - { n: 4, taxon: "Acer pseudoplatanus 'Purpurascens'", lat: 50.105026, lon: 14.409437 }
+  - { n: 15, taxon: "Betula papyrifera", lat: 50.105048, lon: 14.410840 }
+  - { n: 35, taxon: "Fraxinus pennsylvanica", lat: 50.105054, lon: 14.411024 }
+  - { n: 5, taxon: "Acer saccharinum", lat: 50.105056, lon: 14.411244 }
+  - { n: 71, taxon: "Quercus petraea 'Cochleata'", lat: 50.105301, lon: 14.411569 }
+  - { n: 64, taxon: "Quercus cerris", lat: 50.105352, lon: 14.411737 }
+  - { n: 89, taxon: "Tilia petiolaris", lat: 50.105146, lon: 14.411677 }
+  - { n: 87, taxon: "Tilia x euchlora", lat: 50.105221, lon: 14.411914 }
+  - { n: 90, taxon: "Tilia platyphyllos", lat: 50.105305, lon: 14.412090 }
+  - { n: 91, taxon: "Tilia platyphyllos 'Laciniata'", lat: 50.105389, lon: 14.412266 }
+  - { n: 74, taxon: "Quercus robur", lat: 50.106190, lon: 14.411794 }
+  - { n: 19, taxon: "Carya cordiformis", lat: 50.106525, lon: 14.412131 }
+  - { n: 11, taxon: "Aesculus hippocastanum", lat: 50.106425, lon: 14.412368 }
+  - { n: 60, taxon: "Pseudolarix amabilis", lat: 50.106528, lon: 14.412510 }
+  - { n: 79, taxon: "Quercus x turneri 'Pseudoturneri'", lat: 50.106653, lon: 14.412710 }
+  - { n: 78, taxon: "Quercus velutina", lat: 50.106630, lon: 14.412943 }
+  - { n: 49, taxon: "Metasequoia glyptostroboides", lat: 50.106626, lon: 14.413129 }
+  - { n: 25, taxon: "Fagus grandifolia", lat: 50.106239, lon: 14.412279 }
+  - { n: 20, taxon: "Catalpa bignonioides", lat: 50.106351, lon: 14.412921 }
+  - { n: 80, taxon: "Robinia pseudoacacia", lat: 50.106171, lon: 14.412728 }
+  - { n: 10, taxon: "Aesculus glabra 'April Wine'", lat: 50.106242, lon: 14.413155 }
+  - { n: 37, taxon: "Ginkgo biloba", lat: 50.106449, lon: 14.413470 }
+  - { n: 85, taxon: "Taxus baccata", lat: 50.106416, lon: 14.413775 }
+  - { n: 13, taxon: "Betula maximowicziana", lat: 50.106462, lon: 14.414185 }
+  - { n: 14, taxon: "Betula nigra", lat: 50.106429, lon: 14.414346 }
+  - { n: 16, taxon: "Betula pendula", lat: 50.106538, lon: 14.414521 }
+  - { n: 27, taxon: "Fagus sylvatica 'Atropunicea'", lat: 50.106547, lon: 14.415006 }
+  - { n: 77, taxon: "Quercus rubra", lat: 50.106637, lon: 14.413870 }
+  - { n: 55, taxon: "Platanus x hispanica", lat: 50.105935, lon: 14.411999 }
+  - { n: 31, taxon: "Fraxinus excelsior", lat: 50.105768, lon: 14.412141 }
+  - { n: 28, taxon: "Fagus sylvatica 'Pendula'", lat: 50.105724, lon: 14.412453 }
+  - { n: 26, taxon: "Fagus sylvatica", lat: 50.105784, lon: 14.412696 }
+  - { n: 76, taxon: "Quercus robur 'Fastigiata'", lat: 50.105789, lon: 14.412955 }
+  - { n: 65, taxon: "Quercus frainetto", lat: 50.105970, lon: 14.412992 }
+  - { n: 63, taxon: "Quercus bicolor", lat: 50.105981, lon: 14.413238 }
+  - { n: 45, taxon: "Juglans cinerea", lat: 50.106229, lon: 14.413705 }
+  - { n: 21, taxon: "Cerasus avium", lat: 50.106190, lon: 14.413952 }
+  - { n: 43, taxon: "Chamaecyparis pisifera 'Filifera'", lat: 50.106373, lon: 14.414715 }
+  - { n: 44, taxon: "Chamaecyparis pisifera 'Plumosa'", lat: 50.106240, lon: 14.414627 }
+  - { n: 86, taxon: "Thuja plicata", lat: 50.106190, lon: 14.414812 }
+  - { n: 83, taxon: "Sophora japonica", lat: 50.105919, lon: 14.413925 }
+  - { n: 39, taxon: "Gleditsia triacanthos", lat: 50.106037, lon: 14.414274 }
+  - { n: 81, taxon: "Robinia pseudoacacia 'Tortuosa'", lat: 50.105897, lon: 14.414412 }
+  - { n: 2, taxon: "Acer cappadocicum", lat: 50.105613, lon: 14.412330 }
+  - { n: 22, taxon: "Cladrastis kentukea", lat: 50.105514, lon: 14.412734 }
+  - { n: 67, taxon: "Quercus macrocarpa", lat: 50.105628, lon: 14.413249 }
+  - { n: 17, taxon: "Carpinus betulus", lat: 50.105420, lon: 14.413607 }
+  - { n: 12, taxon: "Alnus glutinosa", lat: 50.105290, lon: 14.413555 }
+  - { n: 94, taxon: "Zelkova serrata", lat: 50.105365, lon: 14.413970 }
+  - { n: 47, taxon: "Liriodendron chinensis x tulipifera", lat: 50.105521, lon: 14.414710 }
+  - { n: 95, taxon: "Zelkova carpinifolia", lat: 50.105429, lon: 14.414902 }
+  - { n: 6, taxon: "Acer saccharinum 'Wieri'", lat: 50.105722, lon: 14.414876 }
+  - { n: 84, taxon: "Taxodium distichum", lat: 50.105230, lon: 14.414413 }
+  - { n: 93, taxon: "Ulmus laevis", lat: 50.105195, lon: 14.414670 }
+  - { n: 23, taxon: "Cornus mas 'Variegata'", lat: 50.105180, lon: 14.414978 }
+  - { n: 40, taxon: "Gymnocladus dioicus", lat: 50.105290, lon: 14.415125 }
+  - { n: 9, taxon: "Aesculus glabra", lat: 50.105256, lon: 14.415319 }
+  - { n: 48, taxon: "Magnolia x soulangeana", lat: 50.105081, lon: 14.415496 }
+  - { n: 3, taxon: "Acer platanoides", lat: 50.107194, lon: 14.414789 }
+  - { n: 85, taxon: "Taxus baccata", lat: 50.107234, lon: 14.414973 }
+  - { n: 41, taxon: "Chamaecyparis lawsoniana", lat: 50.107121, lon: 14.414955 }
+  - { n: 42, taxon: "Chamaecyparis pisifera", lat: 50.107192, lon: 14.415637 }
+  - { n: 52, taxon: "Pinus cembra", lat: 50.107099, lon: 14.415758 }
+  - { n: 93, taxon: "Ulmus laevis", lat: 50.107031, lon: 14.415964 }
+  - { n: 61, taxon: "Pyrus elaeagrifolia", lat: 50.107155, lon: 14.416176 }
+  - { n: 92, taxon: "Tsuga heterophylla", lat: 50.106937, lon: 14.415646 }
+  - { n: 62, taxon: "Quercus alba", lat: 50.107191, lon: 14.416642 }
+  - { n: 54, taxon: "Pinus sylvestris", lat: 50.106621, lon: 14.415849 }
+  - { n: 69, taxon: "Quercus palustris", lat: 50.106730, lon: 14.416067 }
+  - { n: 82, taxon: "Salix x sepulcralis", lat: 50.106547, lon: 14.416247 }
+  - { n: 49, taxon: "Metasequoia glyptostroboides", lat: 50.106314, lon: 14.415927 }
+  - { n: 55, taxon: "Platanus x hispanica", lat: 50.107729, lon: 14.416997 }
+  - { n: 67, taxon: "Quercus macrocarpa", lat: 50.107193, lon: 14.417268 }
+  - { n: 62, taxon: "Quercus alba", lat: 50.107040, lon: 14.417813 }
+  - { n: 72, taxon: "Quercus petraea 'Mespilifolia'", lat: 50.106988, lon: 14.418055 }
+  - { n: 69, taxon: "Quercus palustris", lat: 50.106709, lon: 14.417746 }
+  - { n: 18, taxon: "Carpinus betulus 'Pendula'", lat: 50.108377, lon: 14.419186 }
+  - { n: 34, taxon: "Fraxinus chinensis var. rhynchophylla", lat: 50.108485, lon: 14.420033 }
+  - { n: 93, taxon: "Ulmus laevis", lat: 50.108510, lon: 14.420238 }
+  - { n: 80, taxon: "Robinia pseudoacacia", lat: 50.108880, lon: 14.421066 }
+  - { n: 31, taxon: "Fraxinus excelsior", lat: 50.108898, lon: 14.421637 }
+  - { n: 96, taxon: "Carya illinoinensis", lat: 50.108670, lon: 14.421892 }
+  - { n: 68, taxon: "Quercus michauxii", lat: 50.108551, lon: 14.421479 }
+  - { n: 63, taxon: "Quercus bicolor", lat: 50.108501, lon: 14.421740 }
+  - { n: 24, taxon: "Corylus colurna", lat: 50.108608, lon: 14.422798 }
+  - { n: 74, taxon: "Quercus robur", lat: 50.108218, lon: 14.422620 }
+  - { n: 76, taxon: "Quercus robur 'Fastigiata'", lat: 50.107966, lon: 14.422453 }
+  - { n: 76, taxon: "Quercus robur 'Fastigiata'", lat: 50.108089, lon: 14.423531 }
+  - { n: 50, taxon: "Nyssa sylvatica", lat: 50.107919, lon: 14.423366 }
+  - { n: 57, taxon: "Populus alba", lat: 50.107783, lon: 14.421501 }
+  - { n: 63, taxon: "Quercus bicolor", lat: 50.107463, lon: 14.418826 }
+  - { n: 70, taxon: "Quercus petraea", lat: 50.107276, lon: 14.418760 }
+  - { n: 53, taxon: "Pinus nigra", lat: 50.107345, lon: 14.419888 }
+  - { n: 66, taxon: "Quercus imbricaria", lat: 50.107177, lon: 14.420066 }
+  - { n: 73, taxon: "Quercus petraea 'Purpurea'", lat: 50.107209, lon: 14.420906 }
+  - { n: 82, taxon: "Salix x sepulcralis", lat: 50.107244, lon: 14.421291 }
+  - { n: 56, taxon: "Platanus x hispanica 'Suttneri'", lat: 50.107428, lon: 14.421806 }
+  - { n: 17, taxon: "Carpinus betulus", lat: 50.107402, lon: 14.423830 }
+  - { n: 57, taxon: "Populus alba", lat: 50.106796, lon: 14.422836 }
+  - { n: 59, taxon: "Populus lasiocarpa", lat: 50.106676, lon: 14.422147 }
+  - { n: 88, taxon: "Tilia cordata", lat: 50.106655, lon: 14.421798 }
+  - { n: 22, taxon: "Cladrastis kentukea", lat: 50.106377, lon: 14.420915 }
+  - { n: 12, taxon: "Alnus glutinosa", lat: 50.106216, lon: 14.421609 }
+  - { n: 77, taxon: "Quercus rubra", lat: 50.106210, lon: 14.422347 }
+  - { n: 93, taxon: "Ulmus laevis", lat: 50.106274, lon: 14.422680 }
+  - { n: 56, taxon: "Platanus x hispanica 'Suttneri'", lat: 50.106321, lon: 14.419322 }
+  - { n: 69, taxon: "Quercus palustris", lat: 50.106145, lon: 14.418979 }
+  - { n: 33, taxon: "Fraxinus excelsior 'Pendula'", lat: 50.105938, lon: 14.419747 }
+  - { n: 46, taxon: "Liquidambar styraciflua", lat: 50.105809, lon: 14.419658 }
+  - { n: 94, taxon: "Zelkova serrata", lat: 50.105858, lon: 14.420499 }
+  - { n: 58, taxon: "Populus alba 'Pendula'", lat: 50.105632, lon: 14.419477 }
+  - { n: 84, taxon: "Taxodium distichum", lat: 50.105407, lon: 14.419195 }
+  - { n: 3, taxon: "Acer platanoides", lat: 50.105309, lon: 14.419446 }
+  - { n: 67, taxon: "Quercus macrocarpa", lat: 50.105311, lon: 14.418525 }
+  - { n: 29, taxon: "Fraxinus americana 'Autumn Purple'", lat: 50.105183, lon: 14.418081 }
+  - { n: 30, taxon: "Fraxinus angustifolia 'Raywood'", lat: 50.105237, lon: 14.417804 }
+  - { n: 35, taxon: "Fraxinus pennsylvanica", lat: 50.105454, lon: 14.415988 }
+  - { n: 77, taxon: "Quercus rubra", lat: 50.107747, lon: 14.418573 }

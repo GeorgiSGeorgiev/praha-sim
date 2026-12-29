@@ -1,0 +1,149 @@
+# Park character: Petřín gardens with Seminářská zahrada, Kinského zahrada and Růžový sad. Researched 2026-12-29.
+# SCHEMA: see the comment at the top of parks/letna.yaml.
+# NOT FOUND: species shares in the slope woods; single fruit trees; lamp and railing materials; observed bloom dates;
+# rose count (sources disagree: ~8,000 bushes vs ~12,000 beds); praha-priroda.cz and the PP Petrin care plan gave 404.
+- id: park-petrin
+  type: park
+  name: { cs: "Petřínské sady", en: "Petřín gardens" }
+  location: { lat: 50.0784723, lon: 14.3981931, osm: "relation/10507680" }
+  refs: [petrin-lookout-tower, petrin-mirror-maze, stefanik-observatory-petrin, hunger-wall-petrin, kinsky-summer-palace, funicular-petrin, yearly-may-day-petrin, animal-red-squirrel]
+  summary: { en: "A hill of separate walled gardens, orchards, woods and rock, split by the Hunger Wall (about 8 m high, 1,178 m long)." }
+  sources:
+    - &portal { url: "https://praha.eu/web/portalzp/w/premises_of_gardens_on_the_petrin_hill_2_1742207", title: "praha.eu: gardens on Petřín Hill", accessed: 2026-12-29 }
+    - &osm { url: "https://www.openstreetmap.org/copyright", title: "OpenStreetMap via Overpass (ODbL)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  note: "The location is the Kinského zahrada relation, as used by the bird records for Petřín."
+- id: petrin-seminary-orchard
+  type: planting
+  name: { cs: "Seminářská zahrada", en: "Seminary Garden orchard" }
+  location: { lat: 50.0839275, lon: 14.3997521, osm: "relation/14239612" }
+  taxa: ["Malus domestica", "Prunus avium", "Pyrus communis", "Prunus dulcis"]
+  form: orchard
+  area_ha: 13
+  counts: { fruit_trees: 2100, almonds: 800, small_forms: 150 }
+  summary: { en: "Large sloping orchard of old apple, cherry and pear varieties, with many almonds; one old pear is said to date from Jan Neruda's youth." }
+  sources:
+    - &sem { url: "https://prague.eu/en/objevujte/seminary-garden-seminarska-zahrada/", title: "prague.eu: Seminary Garden", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/objevujte/petrinske-sady/", title: "prague.eu: Petřínské sady", accessed: 2026-12-29 }
+    - { url: "https://eba.praha.eu/documents/d/portalzp/prez_zahradyPetrina_Barrychta_18112019_pdf_3052185", title: "City presentation on Petřín gardens, 2019 (search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Unclear whether the almonds are part of the 2,100; the 150 are dwarf trees in Czech and shrubs in English."
+- id: petrin-woods
+  type: planting
+  name: { cs: "Lesní porosty", en: "Slope woods" }
+  taxa: ["Quercus"]
+  form: wood
+  summary: { en: "More natural oak-dominated stands on the Petřín rocks and upper Lobkowicz garden; woods also in the upper gardens between the orchards and the Hunger Wall." }
+  sources: [*portal, { url: "https://envis.praha.eu/planypece_ozchu/PP_Petrin_2023_2032/Plan_pece_PP_Petrin_2013_2023_2032.pdf", title: "PP Petřín care plan (search summary only; link gave 404)", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+- id: petrin-tree-kinsky-plane
+  type: tree
+  name: { cs: "Platan javorolistý v zahradě Kinských", en: "Kinský Garden plane" }
+  location: { lat: 50.0789496, lon: 14.4031999, osm: "node/3666688486" }
+  taxon: "Platanus × hispanica"
+  registry: "104327"
+  summary: { en: "Protected London plane in Kinský Garden." }
+  sources:
+    - &reg { url: "https://cs.wikipedia.org/wiki/Seznam_pam%C3%A1tn%C3%BDch_strom%C5%AF_v_Praze", title: "List of protected trees in Prague (AOPK codes)", accessed: 2026-12-29 }
+    - *osm
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: petrin-tree-seminary-maple
+  type: tree
+  name: { cs: "Babyka v Seminářské zahradě", en: "Seminary Garden field maple" }
+  location: { lat: 50.0839377, lon: 14.3990235, osm: "node/14375176301" }
+  taxon: "Acer campestre"
+  registry: "105426"
+  summary: { en: "Protected field maple in the Seminary Garden." }
+  sources: [*reg, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: petrin-tree-strahov-ash
+  type: tree
+  name: { cs: "Jasan ve Strahovské zahradě", en: "Strahov Garden ash" }
+  location: { lat: 50.0862877, lon: 14.3915449, osm: "node/14381343248" }
+  taxon: "Fraxinus excelsior"
+  summary: { en: "Protected ash in the Great Strahov Garden." }
+  sources: [*reg, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: petrin-rocks
+  type: ground
+  name: { cs: "Skály a svahy Petřína", en: "Rocks and slopes" }
+  location: { lat: 50.0803138, lon: 14.3994180, osm: "way/108855004" }
+  summary: { en: "Sandstone outcrops and small caves in the upper parts, rock faces above Nebozízek, terraced slopes that were once vineyards. The Hunger Wall is built of local stone." }
+  sources: [*portal, *sem, *osm]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+- id: petrin-kinsky-ponds
+  type: water
+  name: { cs: "Jezírka a vodopád v Kinského zahradě", en: "Kinský Garden ponds and waterfall" }
+  location: { lat: 50.0791461, lon: 14.3981707, osm: "node/1200857319" }
+  summary: { en: "Two ponds with a waterfall between them, fed through a tunnel. A sea-lion sculpture (Jan Lauda, 1953) is in the upper pond and a Baroque Hercules (node/1200857327) in the lower." }
+  sources:
+    - &kin { url: "https://prague.eu/cs/objevujte/zahrada-kinskych/", title: "prague.eu: Zahrada Kinských", accessed: 2026-12-29 }
+    - *osm
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  note: "Location is the sea-lion sculpture."
+- id: petrin-kvetnice
+  type: water
+  name: { cs: "Květnice", en: "Flower Garden" }
+  location: { lat: 50.0805462, lon: 14.3984821, osm: "way/333536347" }
+  summary: { en: "Flower garden with over 3,000 perennials and bulbs and a small pond with water-sprite and nymph statues." }
+  sources: [{ url: "https://prague.eu/cs/objevujte/petrinske-sady/", title: "prague.eu: Petřínské sady", accessed: 2026-12-29 }, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: petrin-rose-garden
+  type: planting
+  name: { cs: "Růžový sad", en: "Rose Garden" }
+  location: { lat: 50.0815368, lon: 14.3965176, osm: "relation/14239611" }
+  taxa: ["Rosa", "Carpinus betulus"]
+  form: bed
+  area_ha: 5.6
+  summary: { en: "Formal rose beds on the summit plateau, framed by clipped hornbeam hedges and Baroque fortification walls." }
+  sources: [*portal, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+- id: petrin-kinsky-furniture
+  type: furniture
+  name: { cs: "Mobiliář Kinského zahrady", en: "Kinský Garden furniture" }
+  summary: { en: "Renovated garden: benches set in bays off the paths, litter bins behind the kerbs, new path lighting, a playground with a wooden house above the pond." }
+  sources: [*kin]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+- id: petrin-life
+  type: life
+  name: { cs: "Život na Petříně", en: "Use and animals" }
+  summary: { en: "Couples and families on benches, picnics, walkers with dogs, playgrounds, outdoor gym, funicular riders. Birds are in birds.B1 and squirrels in animals.A1." }
+  sources: [{ url: "https://prague.eu/cs/objevujte/petrinske-sady/", title: "prague.eu: Petřínské sady", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+- id: petrin-flowering
+  type: season
+  name: { cs: "Kvetení", en: "Flowering" }
+  flowering:
+    - { taxon: "Prunus dulcis", months: [3, 4] }
+    - { taxon: "fruit orchards (Prunus, Pyrus, Malus)", months: [4, 5] }
+    - { taxon: "Rosa", months: [6, 7, 8, 9] }
+  summary: { en: "Orchard blossom in spring is the hill's best-known sight; roses follow from June." }
+  sources: [*portal, { url: "https://www.kudyznudy.cz/aktuality/vonava-kvetouci-krasa-jedenacti-ruzovych-zahrad", title: "Kudy z nudy: rose gardens, mid-June peak (search summary)", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Months are general phenology; only the mid-June rose peak comes from a source."

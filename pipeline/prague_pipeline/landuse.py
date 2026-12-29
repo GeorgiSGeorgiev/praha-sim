@@ -42,6 +42,9 @@ CLASSES = {
     # (30 was the canopy of far tiles: now a flag, pack/ground.py CANOPY)
     31: "water_mesh",  # only in the packed ground rasters: under a drawn water piece (pack/ground.py)
     32: "vineyard",  # only in the packed ground rasters: OSM landuse=vineyard over IPR's orchard class
+    33: "meadow",  # only there: OSM's meadows and natural grassland on IPR's green ground: grass left to grow
+    34: "wood_floor",  # only there: green ground under crowns that close (pack/ground.py)
+    35: "garden_paved",  # only there: paved ground inside a plot (pack/dtm_ground.py)
 }
 CLASS_ID = {v: k for k, v in CLASSES.items()}
 

@@ -102,6 +102,18 @@ def _cmd_ground(args: argparse.Namespace) -> int:
     return report(_ctx(args), args.points, args.radius, args.within)
 
 
+def _cmd_trees(args: argparse.Namespace) -> int:
+    from . import tree_probe
+
+    if args.trial:
+        return tree_probe.trial(_ctx(args))
+    if args.crowns:
+        return tree_probe.crowns_near(_ctx(args), args.crowns)
+    if args.near:
+        return tree_probe.near(_ctx(args), args.near, args.radius)
+    return tree_probe.cover(_ctx(args), args.out)
+
+
 def _cmd_faces_near(args: argparse.Namespace) -> int:
     from .pack.building_probe import near
 
@@ -474,6 +486,17 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("--area", choices=areas, default="pilot")
     rs.add_argument("--out", type=Path, help="write rail_signals.json here")
     rs.set_defaults(func=_cmd_rail_signals)
+
+    tr = sub.add_parser(
+        "trees", help="tree cover, real and simulated, and where it differs; trees near a point"
+    )
+    tr.add_argument("--area", choices=areas, default="pilot")
+    tr.add_argument("--near", help='the trees round a scene point "x,z" instead (--near=-10,20)')
+    tr.add_argument("--radius", type=float, default=25.0)
+    tr.add_argument("--crowns", help='only find the crowns in the square of each scene point "x,z;x,z"')
+    tr.add_argument("--trial", action="store_true", help="work the trees out anew and only count them")
+    tr.add_argument("--out", type=Path, help="also write the numbers and the map (.json, .png) here")
+    tr.set_defaults(func=_cmd_trees)
 
     pr = sub.add_parser("prune-raw", help="raw files of areas of before that the last build did not read")
     pr.add_argument("--area", choices=areas, default="pilot")

@@ -1,51 +1,62 @@
-"""Trees for rendering (07_landuse layer `trees`): IPR tree points (CC BY 4.0), OSM (ODbL) or estimated.
+"""Trees for rendering (07_landuse layer `trees`).
 
-Sources, in order:
-1. IPR Praha "Sdílená data o zeleni – vegetační prvky – body", elements coded as a single tree
-   (kod_vp = 71): real positions in parks and streets, maintained by the districts, TSK and the city
-   (data base © IPR Praha, CC BY 4.0). No heights: estimated by leaf type. Forests are not covered.
-2. OSM `natural=tree` nodes not within MERGE_M of an IPR tree. Tag heights are used where present.
-3. OSM `natural=tree_row` lines, sampled every ROW_SPACING m, where IPR has no tree nearby.
-4. A deterministic jittered grid inside wooded land use (IPR ground classes forest/trees, which are
-   not tree surveys), marked `estimate`.
+Where a tree stands comes from, in this order:
+1. IPR Praha "Sdílená data o zeleni – vegetační prvky – body", elements coded as a single tree (kod_vp = 71):
+   real positions in parks and streets, kept by the districts, TSK and the city (data base © IPR Praha, CC
+   BY 4.0), with conifer, broadleaf or fruit tree but no species.
+2. OSM `natural=tree` nodes not within MERGE_M of an IPR tree, with their species where tagged, and
+   `natural=tree_row` lines sampled every ROW_SPACING m (ODbL).
+3. The surface model of ČÚZK (canopy.py): every other crown of the city, in woods, parks and private
+gardens.
 
-Heights are estimated per leaf type with a seeded ±20 % variation. All estimates are flagged.
+Heights and crown widths of all of them are measured in the surface model. A surveyed tree without a crown
+there is a young one (planted since, or too small to be seen from the air): its size is an estimate. The
+species is a survey's or guessed from the place (tree_kinds.py), and flagged so.
 """
 
 from __future__ import annotations
-
-import zlib
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
 
+from . import canopy, tree_kinds
+from .context import Context
+from .fetch import surface
+from .fetch.common import ensure
+from .pack.raster import fill
+
 ROW_SPACING = 8.0
-WOOD_SPACING = 13.0
-WOOD_CLASSES = {16, 17}  # forest, trees
-DEFAULT_H = {"broadleaved": 12.0, "needleleaved": 15.0, None: 11.0}
 KIND = {"broadleaved": 0, "needleleaved": 1}
-SOURCES = ("ipr", "osm_node", "osm_row", "wood_fill", "park_fill")
-PARK_CLASS = 15
-# Parks the city tree inventory does not cover (district-managed parks such as Mahlerovy sady by the
-# TV tower) would read as bare lawn. Estimate: where less than PARK_COVER_MIN of a park lies within
-# PARK_COVER_M of a mapped tree (street rows along its edge do not count as cover for its middle),
-# the uncovered part is filled on a PARK_SPACING grid, keeping PARK_KEEP of the points.
-PARK_MIN_HA = 0.3
-CEMETERY_MIN_HA = 2.0  # Prague's large cemeteries stand under old trees (Olšany); churchyards often do not
-PARK_COVER_M = 12.0
-PARK_COVER_MIN = 0.35
-PARK_EDGE_M = 15.0  # the interior on which cover is measured starts this far in from the edge
-PARK_SPACING = 15.0
-PARK_KEEP = 0.65
-STREET_TREE_FACTOR = 0.7  # estimate: street trees are pruned and younger than park trees
 MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
 IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
-IPR_FRUIT = 3  # kod_drevin 3: fruit trees (blossom in spring in the renderer)
-# crown radius as a share of tree height; keep in sync with web/src/render/worker/trees.ts
-CROWN_R = {0: 0.25, 1: 0.19}  # broadleaf, conifer
-MIN_CLEAR_H = 3.5  # m: a tree squeezed below this next to a wall is dropped
+IPR_FRUIT = 3  # kod_drevin 3: fruit trees
+YOUNG_M = 4.0  # height of a surveyed tree the surface model shows nothing of (estimate)
+HOUSE_M = 1.0  # the surface model smears a house's edge this far
+SHORE_M = 3.0  # crowns hang this far over the water
+VEHICLE_M = 5.5  # what is lower than this on a street or a track is a vehicle, not a tree
+TRUNK_WALL_M = 0.6
+WATER_M = 14.0  # trees of the bank
+PLACE = {
+    16: "wood",
+    17: "wood",
+    15: "park",
+    18: "park",
+    21: "park",
+    22: "park",
+    25: "water",
+    29: "wood",
+    26: "wood",
+    19: "garden",
+    20: "garden",
+    24: "garden",
+    1: "garden",
+    9: "wood",
+}
+VEHICLE_CLASSES = (9, 10, 13)
+# station ground: the roofs over platforms and stops stand in no layer of buildings (main station, 5.5 - 6 m)
+ROOF_CLASSES, ROOF_M = (8, 9), 7.5
 
 
 def _num(v) -> float:
@@ -55,31 +66,39 @@ def _num(v) -> float:
         return float("nan")
 
 
-def _jitter(keys: np.ndarray) -> np.ndarray:
-    """Deterministic factor in [0.8, 1.2] from string keys."""
-    return np.array([0.8 + 0.4 * ((zlib.crc32(k.encode()) % 1000) / 999) for k in keys])
-
-
 def from_osm(points: pd.DataFrame, lines: pd.DataFrame) -> pd.DataFrame:
     """points/lines: OSM rows (EPSG:5514) already filtered to natural=tree / natural=tree_row."""
     rows = []
+
+    def col(name: str) -> np.ndarray:
+        return points[name].to_numpy(dtype=object) if name in points else np.full(len(points), None)
+
+    def cs(name: str) -> np.ndarray:  # the Czech name, where a mapper gave only that
+        got = pd.Series(col("other_tags"), dtype=object).astype(str).str.extract(f'"{name}:cs"=>"([^"]+)"')[0]
+        return got.where(got.notna(), None).to_numpy(dtype=object)
+
     if len(points):
-        h = points["height"].map(_num).to_numpy() if "height" in points else np.full(len(points), np.nan)
-        leaf = points["leaf_type"].where(points["leaf_type"].isin(KIND)) if "leaf_type" in points else None
-        leaf = leaf.to_numpy(dtype=object) if leaf is not None else np.full(len(points), None)
-        est = ~np.isfinite(h) | (h <= 1) | (h > 45)
-        base = np.array([DEFAULT_H.get(x, DEFAULT_H[None]) for x in leaf])
-        keys = points["osm_id"].astype(str).to_numpy()
+        leaf = col("leaf_type")
         rows.append(
             pd.DataFrame(
                 {
                     "x": shapely.get_x(points.geometry.to_numpy()),
                     "y": shapely.get_y(points.geometry.to_numpy()),
-                    "height_m": np.where(est, base * _jitter(keys), h),
-                    "leaf": leaf,
-                    "estimate": est,
+                    "leaf": np.where(np.isin(leaf.astype(str), list(KIND)), leaf, None),
+                    "known": [
+                        tree_kinds.of_name(*n)
+                        for n in zip(
+                            col("taxon"),
+                            col("species"),
+                            col("genus"),
+                            cs("species"),
+                            cs("genus"),
+                            strict=True,
+                        )
+                    ],
+                    "tagged_m": [_num(v) for v in col("height")],
                     "source": "osm_node",
-                    "osm_id": keys,
+                    "osm_id": points["osm_id"].astype(str).to_numpy(),
                 }
             )
         )
@@ -88,15 +107,14 @@ def from_osm(points: pd.DataFrame, lines: pd.DataFrame) -> pd.DataFrame:
             continue
         n = max(int(g.length // ROW_SPACING), 1)
         pts = shapely.line_interpolate_point(g, np.linspace(0, g.length, n + 1))
-        keys = np.array([f"{oid}:{i}" for i in range(len(pts))])
         rows.append(
             pd.DataFrame(
                 {
                     "x": shapely.get_x(pts),
                     "y": shapely.get_y(pts),
-                    "height_m": DEFAULT_H[None] * _jitter(keys),
                     "leaf": None,
-                    "estimate": True,
+                    "known": None,
+                    "tagged_m": np.nan,
                     "source": "osm_row",
                     "osm_id": str(oid),
                 }
@@ -106,26 +124,27 @@ def from_osm(points: pd.DataFrame, lines: pd.DataFrame) -> pd.DataFrame:
 
 
 def from_ipr(points: gpd.GeoDataFrame) -> pd.DataFrame:
-    """IPR tree points (EPSG:5514, columns objectid, kod_drevin): real positions, estimated heights."""
+    """IPR tree points (EPSG:5514, columns objectid, kod_drevin, id_strom): real positions."""
     if not len(points):
         return pd.DataFrame()
-    code = pd.to_numeric(points.get("kod_drevin"), errors="coerce") if "kod_drevin" in points else None
-    leaf = code.map(IPR_LEAF).to_numpy(dtype=object) if code is not None else np.full(len(points), None)
-    keys = ("ipr" + points["objectid"].astype(str)).to_numpy()
-    base = np.array([DEFAULT_H.get(x, DEFAULT_H[None]) for x in leaf])
-    # trees with a street-row id (id_strom) stand in streets, pruned smaller than park trees (estimate)
-    if "id_strom" in points:
+    n = len(points)
+    code = (
+        pd.to_numeric(points["kod_drevin"], errors="coerce")
+        if "kod_drevin" in points
+        else pd.Series([np.nan] * n)
+    )
+    street = np.zeros(n, bool)
+    if "id_strom" in points:  # (trees with a street-row id stand in streets)
         sid = points["id_strom"]
         street = (sid.notna() & (sid.astype(str).str.len() > 0)).to_numpy()
-        base = np.where(street, base * STREET_TREE_FACTOR, base)
     return pd.DataFrame(
         {
             "x": shapely.get_x(points.geometry.to_numpy()),
             "y": shapely.get_y(points.geometry.to_numpy()),
-            "height_m": base * _jitter(keys),
-            "leaf": leaf,
-            "fruit": (code == IPR_FRUIT).to_numpy() if code is not None else False,
-            "estimate": True,  # the position is surveyed, the height is not
+            "leaf": code.map(IPR_LEAF).to_numpy(dtype=object),
+            "known": np.where(code.to_numpy() == IPR_FRUIT, tree_kinds.ID["fruit"], None),
+            "street": street,
+            "tagged_m": np.nan,
             "source": "ipr",
             "osm_id": None,
         }
@@ -133,123 +152,183 @@ def from_ipr(points: gpd.GeoDataFrame) -> pd.DataFrame:
 
 
 def merge_ipr(ipr: pd.DataFrame, osm_trees: pd.DataFrame) -> pd.DataFrame:
-    """IPR trees plus the OSM trees (nodes, row samples) that are not within MERGE_M of one."""
+    """IPR trees plus the OSM trees (nodes, row samples) that are not within MERGE_M of one. A species that
+    OSM knows goes to the IPR tree at its place."""
     if not len(ipr):
         return osm_trees
     if not len(osm_trees):
         return ipr
     tree = shapely.STRtree(shapely.points(ipr["x"].to_numpy(), ipr["y"].to_numpy()))
     q = shapely.points(osm_trees["x"].to_numpy(), osm_trees["y"].to_numpy())
-    near = tree.query(q, predicate="dwithin", distance=MERGE_M)
+    near = tree.query_nearest(q, max_distance=MERGE_M, all_matches=False)
     keep = np.ones(len(osm_trees), dtype=bool)
-    keep[np.unique(near[0])] = False
-    return pd.concat([ipr, osm_trees[keep]], ignore_index=True)
+    keep[near[0]] = False
+    known = ipr["known"].to_numpy(dtype=object).copy()
+    theirs = osm_trees["known"].to_numpy(dtype=object)
+    for i, j in zip(near[0], near[1], strict=True):
+        if theirs[i] is not None and theirs[i] == theirs[i]:
+            known[j] = theirs[i]
+    return pd.concat([ipr.assign(known=known), osm_trees[keep]], ignore_index=True)
 
 
-def park_fill(parks: np.ndarray, taken: np.ndarray) -> pd.DataFrame:
-    """Estimated trees for the uncovered part of parks the inventory barely covers (PARK_COVER_MIN)."""
-    pts = shapely.points(taken) if len(taken) else np.empty(0, dtype=object)
-    tree = shapely.STRtree(pts) if len(pts) else None
-    bare = []
-    for poly in parks:
-        if poly.area < PARK_MIN_HA * 10000.0:
-            continue
-        # cover is measured on the park's interior: edge rows along the streets do not shade its middle
-        core = poly.buffer(-PARK_EDGE_M)
-        if core.is_empty or core.area < 0.15 * poly.area:
-            continue
-        inside = tree.query(poly, predicate="dwithin", distance=PARK_COVER_M) if tree is not None else []
-        covered = (
-            shapely.intersection(shapely.union_all(shapely.buffer(pts[inside], PARK_COVER_M, 8)), core).area
-            if len(inside)
-            else 0.0
+def _mask(
+    shapes: np.ndarray, tree: shapely.STRtree, west: int, south: int, size: int, pad: int
+) -> np.ndarray:
+    """Cells of a chunk (with its rim) whose middle lies in one of the shapes."""
+    n = size + 2 * pad
+    m = np.zeros((n, n), np.uint8)
+    box = shapely.box(west - pad, south - pad, west + size + pad, south + size + pad)
+    for i in tree.query(box, predicate="intersects"):
+        # (rows run from the north: y turned round)
+        g = shapely.transform(shapes[i], lambda c: np.column_stack([c[:, 0], -c[:, 1]]))
+        fill(m, g, 1, west - pad, -(south + size + pad), 1.0)
+    return m.astype(bool)
+
+
+def heights(ctx: Context, area) -> dict[tuple[int, int], np.ndarray]:
+    """Chunks of the surface model (steps of 0.25 m, bytes) by their south-west corner."""
+    out = {}
+    for w, s in surface.chunks(area):
+        with np.load(ensure(ctx, "surface", surface.remote(w, s), transport=surface.transport)) as z:
+            out[w, s] = z["above"]
+    return out
+
+
+def padded(chunks: dict, west: int, south: int, pad: int) -> np.ndarray:
+    """A chunk with a rim of its neighbours, metres."""
+    size = surface.CHUNK_M
+    out = np.zeros((size + 2 * pad,) * 2, np.uint8)
+    for dw in (-1, 0, 1):
+        for ds in (-1, 0, 1):
+            c = chunks.get((west + dw * size, south + ds * size))
+            if c is None:
+                continue
+            # rows from the north: the northern neighbour is the upper rim
+            rs = {
+                1: (slice(0, pad), slice(size - pad, size)),
+                0: (slice(pad, pad + size), slice(0, size)),
+                -1: (slice(pad + size, None), slice(0, pad)),
+            }[ds]
+            cs = {
+                -1: (slice(0, pad), slice(size - pad, size)),
+                0: (slice(pad, pad + size), slice(0, size)),
+                1: (slice(pad + size, None), slice(0, pad)),
+            }[dw]
+            out[rs[0], cs[0]] = c[rs[1], cs[1]]
+    return out.astype(np.float32) * surface.STEP_M
+
+
+def measure(ctx: Context, area, mapped: pd.DataFrame, solid: np.ndarray, water: np.ndarray) -> tuple:
+    """All trees of the area with height_m and crown_m: the surveyed ones and those found in the surface
+    model. `solid`: houses and decks. Returns (frame, counts)."""
+    chunks = heights(ctx, area)
+    keep_out = np.concatenate([shapely.buffer(solid, HOUSE_M, 2), shapely.buffer(water, -SHORE_M, 2)])
+    keep_out = keep_out[~shapely.is_empty(keep_out)]
+    index = shapely.STRtree(keep_out)
+    known = mapped[["x", "y"]].to_numpy(dtype=float) if len(mapped) else np.empty((0, 2))
+    size, pad = surface.CHUNK_M, canopy.PAD
+    high = np.full(len(mapped), np.nan)
+    wide = np.full(len(mapped), np.nan)
+    found, flat = [], 0
+    for w, s in chunks:
+        h = padded(chunks, w, s, pad)
+        h[_mask(keep_out, index, w, s, size, pad)] = 0.0
+        near = np.flatnonzero(
+            (known[:, 0] > w - pad)
+            & (known[:, 0] < w + size + pad)
+            & (known[:, 1] > s - pad)
+            & (known[:, 1] < s + size + pad)
         )
-        if covered < PARK_COVER_MIN * core.area:
-            gaps = shapely.union_all(shapely.buffer(pts[inside], 8.0, 8)) if len(inside) else None
-            bare.append(poly.difference(gaps) if gaps is not None else poly)
-    if not bare:
-        return pd.DataFrame()
-    df = wood_fill(np.array(bare, dtype=object), taken, PARK_SPACING, "park")
-    if not len(df):
-        return df
-    keys = np.array([f"pk:{x:.0f}:{y:.0f}" for x, y in zip(df["x"], df["y"], strict=True)])
-    keep = (_jitter(keys) - 0.8) / 0.4 < PARK_KEEP
-    df = df[keep].copy()
-    df["source"] = "park_fill"
-    df["height_m"] = 8.0 + 20.0 * (_jitter(np.char.add(keys[keep], "h")) - 0.8)  # 8-16 m, estimate
-    return df.reset_index(drop=True)
-
-
-def wood_fill(
-    woods: np.ndarray, taken: np.ndarray, spacing: float = WOOD_SPACING, tag: str = "wood"
-) -> pd.DataFrame:
-    """Jittered grid points inside wooded polygons, skipping points within 6 m of mapped trees."""
-    out = []
-    tree = shapely.STRtree(shapely.points(taken)) if len(taken) else None
-    for i, poly in enumerate(woods):
-        minx, miny, maxx, maxy = poly.bounds
-        gx, gy = np.meshgrid(np.arange(minx, maxx, spacing), np.arange(miny, maxy, spacing))
-        gx, gy = gx.ravel(), gy.ravel()
-        if not len(gx):
-            continue
-        keys = np.array([f"{tag}{i}:{a:.0f}:{b:.0f}" for a, b in zip(gx, gy, strict=True)])
-        jx = (_jitter(keys) - 1.0) * spacing * 1.2
-        jy = (_jitter(np.char.add(keys, "y")) - 1.0) * spacing * 1.2
-        x, y = gx + jx, gy + jy
-        inside = shapely.contains_xy(poly, x, y)
-        x, y, keys = x[inside], y[inside], keys[inside]
-        if tree is not None and len(x):
-            near = tree.query(shapely.points(x, y), predicate="dwithin", distance=6.0)
-            keep = np.ones(len(x), dtype=bool)
-            keep[np.unique(near[0])] = False
-            x, y, keys = x[keep], y[keep], keys[keep]
-        out.append(
-            pd.DataFrame(
-                {
-                    "x": x,
-                    "y": y,
-                    "height_m": 14.0 * _jitter(keys),
-                    "leaf": None,
-                    "estimate": True,
-                    "source": "wood_fill",
-                    "osm_id": None,
-                }
-            )
-        )
-    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
-
-
-def to_frame(df: pd.DataFrame) -> gpd.GeoDataFrame:
-    df = df.round({"height_m": 1}).sort_values(["source", "x", "y"], kind="stable").reset_index(drop=True)
-    df["kind"] = df["leaf"].map(KIND).fillna(0).astype(int)
-    df["fruit"] = df["fruit"].fillna(False).astype(bool) if "fruit" in df else False
-    geom = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
-    return gpd.GeoDataFrame(
-        df[["height_m", "kind", "fruit", "estimate", "source", "osm_id"]], geometry=geom, crs="EPSG:5514"
+        c = canopy.crowns(h, w - pad, s + size + pad, known[near])
+        inside = (c.x >= w) & (c.x < w + size) & (c.y >= s) & (c.y < s + size)
+        own = inside & (c.seed >= 0)
+        high[near[c.seed[own]]] = c.height[own]
+        wide[near[c.seed[own]]] = c.width[own]
+        new = inside & (c.seed < 0)
+        found.append(np.column_stack([c.x, c.y, c.height, c.width])[new])
+        flat += c.flat
+    f = np.concatenate(found) if found else np.empty((0, 4))
+    f = f[shapely.contains_xy(area, f[:, 0], f[:, 1])]
+    seen = np.isfinite(high)
+    rows = mapped["source"].to_numpy() == "osm_row"
+    young = ~seen & ~rows
+    got = mapped.assign(
+        height_m=np.where(seen, high, np.where(mapped["tagged_m"] > 1, mapped["tagged_m"], YOUNG_M)),
+        crown_m=np.where(seen, wide, 1.8),
+        estimate=young,
+    )[seen | young]
+    new = pd.DataFrame(
+        {
+            "x": f[:, 0],
+            "y": f[:, 1],
+            "height_m": f[:, 2],
+            "crown_m": f[:, 3],
+            "leaf": None,
+            "known": None,
+            "source": "surface",
+            "osm_id": None,
+            "estimate": False,
+        }
     )
+    out = pd.concat([got, new], ignore_index=True)
+    return out, {
+        "surveyed_seen": int(seen.sum()),
+        "surveyed_not_seen": int(young.sum()),
+        "row_samples_dropped": int((~seen & rows).sum()),
+        "found_in_surface": len(new),
+        "flat_things_left_out": flat,
+    }
+
+
+def place_of(df: pd.DataFrame, ground: gpd.GeoDataFrame, water: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(place name, land-use class) of each tree. `ground`: polygons with class_id."""
+    pts = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
+    cls = np.zeros(len(df), int)
+    hit = shapely.STRtree(ground.geometry.to_numpy()).query(pts, predicate="within")
+    cls[hit[0]] = ground["class_id"].to_numpy()[hit[1]]
+    place = np.array([PLACE.get(c, "street") for c in range(64)], dtype=object)[cls]
+    if "street" in df:
+        place[df["street"].fillna(False).astype(bool).to_numpy()] = "street"
+    if len(water):
+        wet = np.unique(shapely.STRtree(water).query(pts, predicate="dwithin", distance=WATER_M)[0])
+        wet = wet[place[wet] != "street"]
+        place[wet] = "water"
+    return place.astype(str), cls
+
+
+def name_kinds(df: pd.DataFrame, place: np.ndarray) -> pd.DataFrame:
+    known = pd.to_numeric(df["known"], errors="coerce").to_numpy(dtype=float)
+    kind = tree_kinds.guess(
+        df["x"].to_numpy(),
+        df["y"].to_numpy(),
+        df["height_m"].to_numpy(dtype=float),
+        df["crown_m"].to_numpy(dtype=float),
+        place,
+        df["leaf"].to_numpy(dtype=object),
+    )
+    sure = np.isfinite(known)
+    kind[sure] = known[sure].astype(int)
+    return df.assign(kind=kind, kind_known=sure)
 
 
 def clear_buildings(df: pd.DataFrame, footprints: np.ndarray) -> tuple[pd.DataFrame, dict]:
-    """Keep crowns out of buildings: trees inside a footprint are dropped, trees whose crown would
-    reach a wall are made smaller (real trees there are pruned or lean away), and the ones that would
-    end up below MIN_CLEAR_H are dropped. `df` needs x, y, height_m, leaf; footprints in EPSG:5514."""
+    """Keep trees out of buildings: a trunk in or at a wall is dropped, a crown that would reach through one
+    is cut narrower (real trees there are pruned or lean away). `df` needs x, y, crown_m; EPSG:5514."""
     if not len(df) or not len(footprints):
-        return df, {"inside": 0, "shrunk": 0, "squeezed_out": 0}
+        return df, {"at_wall": 0, "narrowed": 0}
     pts = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
-    tree = shapely.STRtree(footprints)
-    idx, dist = tree.query_nearest(pts, return_distance=True, all_matches=False)
+    idx, dist = shapely.STRtree(footprints).query_nearest(pts, return_distance=True, all_matches=False)
     d = np.full(len(df), np.inf)
     d[idx[0]] = dist
-    kind = df["leaf"].map(KIND).fillna(0).astype(int).to_numpy()
-    k = np.where(kind == 1, CROWN_R[1], CROWN_R[0])
-    h = df["height_m"].to_numpy(dtype=float)
-    fit = np.minimum(h, d / k)
-    inside = d <= 0.0
-    squeezed = ~inside & (fit < MIN_CLEAR_H)
-    shrunk = ~inside & ~squeezed & (fit < h - 1e-6)
-    out = df.assign(height_m=fit)[~inside & ~squeezed].reset_index(drop=True)
-    return out, {
-        "inside": int(inside.sum()),
-        "shrunk": int(shrunk.sum()),
-        "squeezed_out": int(squeezed.sum()),
-    }
+    crown = df["crown_m"].to_numpy(dtype=float)
+    fit = np.minimum(crown, np.maximum(2.0 * d, 1.5))
+    gone = d < TRUNK_WALL_M
+    out = df.assign(crown_m=fit)[~gone].reset_index(drop=True)
+    return out, {"at_wall": int(gone.sum()), "narrowed": int((~gone & (fit < crown - 0.01)).sum())}
+
+
+def to_frame(df: pd.DataFrame) -> gpd.GeoDataFrame:
+    df = df.round({"height_m": 1, "crown_m": 1}).sort_values(["source", "x", "y"], kind="stable")
+    geom = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
+    cols = ["height_m", "crown_m", "kind", "kind_known", "estimate", "source", "osm_id"]
+    return gpd.GeoDataFrame(df[cols].reset_index(drop=True), geometry=geom, crs="EPSG:5514")

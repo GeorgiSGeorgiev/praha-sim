@@ -1,0 +1,108 @@
+# Park character: Kampa. Researched 2026-12-29.
+# SCHEMA: see the comment at the top of parks/letna.yaml.
+# NOT FOUND: tree positions beyond the protected plane; where the willows or poplars stand (no source
+# confirms any); bench, lamp and railing look; OSM position of the Dobrovský monument; flowering dates.
+
+- id: park-kampa
+  type: park
+  name: { cs: "Park Kampa", en: "Kampa park" }
+  location: { lat: 50.0838661, lon: 14.4079811, osm: "relation/13480459" }
+  area_ha: 2.65
+  refs: [kampa-babies-cerny, kampa-stairs, velkoprevorsky-mlyn-wheel, lennon-wall, certovka-traffic-light, ppo-0002-mala-strana-kampa, bird-mute-swan, yearly-sametove-posviceni, event-xmas-market-kampa, seasonal-carodejnice-kampa]
+  summary: { en: "Flat riverside lawn on an island between the Vltava and the Čertovka channel, merged from old gardens and laid out in English style in 1947-48." }
+  sources:
+    - &eu { url: "https://prague.eu/cs/objevujte/kampa/", title: "prague.eu: Kampa", accessed: 2026-12-29 }
+    - &osm { url: "https://www.openstreetmap.org/copyright", title: "OpenStreetMap via Overpass (ODbL)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: kampa-trees
+  type: planting
+  name: { cs: "Stromy na Kampě", en: "Kampa trees" }
+  taxa: ["Fraxinus excelsior", "Taxus baccata", "Tilia", "Aesculus hippocastanum", "Acer saccharinum", "Robinia pseudoacacia", "Platanus × hispanica"]
+  form: group
+  summary: { en: "Loose scatter of mostly broadleaf trees over lawn; ash is reported as the commonest broadleaf and yew the commonest conifer. Limes, chestnuts, silver maple and black locust also occur." }
+  sources:
+    - { url: "https://theses.cz/id/9da2bl/zaverecna_prace.pdf", title: "Dalíková 2020, woody-plant inventory of Kampa, CZU (search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.praha1.cz/?p=51100", title: "Praha 1: pruning of a black locust on Kampa", accessed: 2026-12-29 }
+    - { url: "https://www.praha1.cz/kaceni-javoru-stribrneho-v-parku-kampa/", title: "Praha 1: silver maple felling, 2023 (search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Inventory seen only in search summaries (they give 244 woody plants, or 186 broadleaves and 5 others). Some named trees have since been felled."
+
+- id: kampa-tree-plane
+  type: tree
+  name: { cs: "Platan javorolistý na Kampě", en: "Kampa plane" }
+  location: { lat: 50.0850434, lon: 14.4084082, osm: "node/1298248093" }
+  taxon: "Platanus × hispanica"
+  registry: "104322"
+  summary: { en: "The big protected London plane of Kampa." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_pam%C3%A1tn%C3%BDch_strom%C5%AF_v_Praze", title: "List of protected trees in Prague (AOPK codes)", accessed: 2026-12-29 }
+    - *osm
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: kampa-certovka
+  type: water
+  name: { cs: "Čertovka", en: "Čertovka channel" }
+  location: { lat: 50.0849003, lon: 14.4094096, osm: "way/26756336" }
+  summary: { en: "Narrow mill channel with house walls rising from the water and large wooden mill wheels." }
+  sources: [*eu, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: kampa-sovovy-mlyny
+  type: view
+  name: { cs: "Sovovy mlýny", en: "Sova's Mills" }
+  location: { lat: 50.0837616, lon: 14.4082338, osm: "way/30286900" }
+  summary: { en: "Former mill on the river side, rebuilt in neo-Gothic style; the building that dominates the middle of the park." }
+  sources: [*eu, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: kampa-werich-villa
+  type: structure
+  name: { cs: "Werichova vila", en: "Werich Villa" }
+  location: { lat: 50.0853920, lon: 14.4079777, osm: "way/30287098" }
+  summary: { en: "House at the north end of the park where Dobrovský, Werich and Holan lived; busts on the facade." }
+  sources: [*eu, *osm]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: kampa-dobrovsky
+  type: structure
+  name: { cs: "Pomník Josefa Dobrovského", en: "Dobrovský monument" }
+  summary: { en: "Marble monument of 1902 by Václav Žďárský, moved into the park in 1949." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: kampa-life
+  type: life
+  name: { cs: "Život na Kampě", en: "Use and animals" }
+  summary: { en: "Picnics and lounging on the lawns, a playground, tourists between Charles Bridge and the park; swans and other water birds off the river side (see birds.B1)." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: kampa-flowering
+  type: season
+  name: { cs: "Kvetení", en: "Flowering" }
+  flowering:
+    - { taxon: "Aesculus hippocastanum", months: [5] }
+    - { taxon: "Tilia", months: [6, 7] }
+  summary: { en: "No flowering display is singled out by the sources; chestnuts and limes bloom in late spring and early summer." }
+  sources: [{ url: "https://www.praha1.cz/?p=51100", title: "Praha 1: trees on Kampa", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Months are general phenology."

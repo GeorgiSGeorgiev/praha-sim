@@ -1,0 +1,128 @@
+# Park character: Vyšehrad (gardens and ramparts). Researched 2026-12-29.
+# SCHEMA: see the comment at the top of parks/letna.yaml.
+# NOT FOUND: tree positions and counts; any protected tree on Vyšehrad; bench, lamp and railing look;
+# dog rules; observed flowering dates.
+
+- id: park-vysehrad
+  type: park
+  name: { cs: "Vyšehradské sady", en: "Vyšehrad gardens" }
+  location: { lat: 50.0642103, lon: 14.4197701, osm: "relation/8001448" }
+  refs: [vysehrad-basilica, vysehrad-cemetery, leopold-gate, devils-column-vysehrad, libusina-lazen-ruin, yearly-st-martin-vysehrad-lanterns]
+  summary: { en: "Walled fortress plateau on a rock above the Vltava: lawns and small gardens among churches, a cemetery and brick ramparts you can walk around." }
+  sources:
+    - &eu { url: "https://prague.eu/cs/objevujte/vysehradske-sady/", title: "prague.eu: Vyšehradské sady", accessed: 2026-12-29 }
+    - &osm { url: "https://www.openstreetmap.org/copyright", title: "OpenStreetMap via Overpass (ODbL)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: vysehrad-karlach-gardens
+  type: planting
+  name: { cs: "Karlachovy sady", en: "Karlach Gardens" }
+  taxa: ["Tilia", "Acer", "Fraxinus", "Carpinus betulus", "Abies", "Thuja"]
+  form: group
+  area_ha: 1
+  summary: { en: "The largest garden on the plateau (just over a hectare), with limes, maples, ashes, hornbeams, firs and thujas." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Štulc Gardens (about 0.25 ha, 1873-74) are the other public garden. Neither has an OSM position recorded here."
+
+- id: vysehrad-acacia-avenue
+  type: planting
+  name: { cs: "Akátová alej", en: "Black locust avenue" }
+  taxa: ["Robinia pseudoacacia"]
+  form: alley
+  summary: { en: "Planted in 1841 along the old Tábor road, linking the Vyšehrad gates." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Survival of the original trees not checked."
+
+- id: vysehrad-under-walls
+  type: planting
+  name: { cs: "Park Pod hradbami", en: "Park below the ramparts" }
+  taxa: []
+  form: wood
+  summary: { en: "Wooded slope over the Vltava, planted from the 1890s, with views of Petřín, Malá Strana and the Castle." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: vysehrad-rock
+  type: ground
+  name: { cs: "Vyšehradská skála", en: "Vyšehrad rock" }
+  location: { lat: 50.0639680, lon: 14.4166329, osm: "way/33114617" }
+  summary: { en: "Bare rock faces drop from the western edge to the riverside; the plateau above is level grass and paving." }
+  sources: [*osm, &rules { url: "https://praha-vysehrad.cz/en/stranky/145/parking", title: "NKP Vyšehrad: entry rules (search summary)", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: vysehrad-walls
+  type: structure
+  name: { cs: "Vyšehradské hradby", en: "Vyšehrad ramparts" }
+  location: { lat: 50.0642103, lon: 14.4197701, osm: "way/8888301" }
+  summary: { en: "Baroque brick fortification ring enclosing the hill, with gates including Cihelná and the ruined Špička, and walkable rampart tops." }
+  sources: [*osm, *eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Brick construction and walkability are general knowledge of the site; the sources give the ring and gates."
+
+- id: vysehrad-myslbek
+  type: structure
+  name: { cs: "Myslbekova sousoší", en: "Myslbek sculpture groups" }
+  location: { lat: 50.0639172, lon: 14.4174452, osm: "node/1200812866" }
+  summary: { en: "Four stone groups from Czech legend on the lawn south of the basilica: Lumír and Song, Záboj and Slavoj, Ctirad and Šárka, Přemysl and Libuše." }
+  more: ["node/1200812856 50.0640260,14.4182650", "node/1200812873 50.0640306,14.4174571", "node/1200812876 50.0639096,14.4182594"]
+  sources: [*eu, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: vysehrad-wenceslas
+  type: structure
+  name: { cs: "Jezdecká socha sv. Václava", en: "Equestrian St Wenceslas" }
+  location: { lat: 50.0657936, lon: 14.4174160, osm: "node/1200790222" }
+  summary: { en: "Bendl's mounted saint (1678, now a copy) in the Štulc Gardens." }
+  sources: [*eu, *osm]
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+
+- id: vysehrad-view-west
+  type: view
+  name: { cs: "Vyhlídka na Vltavu", en: "River viewpoint" }
+  location: { lat: 50.0634009, lon: 14.4166591, osm: "node/292752425" }
+  summary: { en: "West rampart lookout over the river toward Petřín and the Castle." }
+  sources: [*osm, *eu]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+
+- id: vysehrad-life
+  type: life
+  name: { cs: "Život na Vyšehradě", en: "Use and animals" }
+  summary: { en: "Rampart walks, families and quiet sitting. Banned: sledding on slopes and ramparts, camping, open fires and barbecues, loud noise; riding bikes and scooters is also reported as banned. Owls and bats live in the old trees." }
+  sources: [*rules, { url: "https://www.novinky.cz/clanek/cestovani-vysehrad-chce-prilakat-turisty-z-ceska-40335567", title: "Novinky: Vyšehrad plans, surveys of flora and fauna (search summary)", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Both pages seen only as search summaries."
+
+- id: vysehrad-flowering
+  type: season
+  name: { cs: "Kvetení", en: "Flowering" }
+  flowering:
+    - { taxon: "Robinia pseudoacacia", months: [5, 6] }
+    - { taxon: "Tilia", months: [6, 7] }
+  summary: { en: "Scented flowering of the black locusts and limes in early summer." }
+  sources: [*eu]
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Months are general phenology, not observed here."

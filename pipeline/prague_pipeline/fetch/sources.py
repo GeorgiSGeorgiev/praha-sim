@@ -185,6 +185,16 @@ def ipr_landuse(bbox_5514: tuple[float, float, float, float]) -> tuple[Remote, R
     )
 
 
+# Memorial trees of the state register, AOPK ČR open data, CC BY 4.0; the city's box
+MEMORIAL_TREES = Remote(
+    "https://gis.nature.cz/arcgis/rest/services/Aplikace/Opendata/MapServer/30/query?where=1%3D1"
+    "&geometry=14.33,50.03,14.52,50.14&geometryType=esriGeometryEnvelope&inSR=4326"
+    "&spatialRel=esriSpatialRelIntersects&outFields=NAZEV,KOD&outSR=4326&f=geojson",
+    "memorial_trees.geojson",
+    pinned=False,
+)
+
+
 def ipr_trees(bbox_5514: tuple[float, float, float, float]) -> Remote:
     """Paged GeoJSON query of IPR tree points (kod_vp = 71) in the bbox."""
     import hashlib

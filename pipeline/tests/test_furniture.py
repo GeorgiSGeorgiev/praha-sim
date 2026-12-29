@@ -89,7 +89,7 @@ def test_a_trunk_in_the_lane_goes_to_the_verge_and_its_crown_is_pruned():
     road = shapely.LineString([(-60, 0), (60, 0)])
     lanes = np.array([road.buffer(3.1, cap_style="flat")], dtype=object)
     house = np.array([shapely.box(-60, 9, 60, 20)], dtype=object)
-    trees = np.array([[0.0, 2.6, 10.0, 0], [0.5, 4.0, 10.0, 0], [0.0, 40.0, 10.0, 0]])
+    trees = np.array([[0.0, 2.6, 10.0, 0, 5.0], [0.5, 4.0, 10.0, 0, 5.0], [0.0, 40.0, 10.0, 0, 5.0]])
     out, n = street_trees.settle(trees, lanes, house, np.array([shapely.Point(0, -90)], dtype=object))
     assert n["in_the_way"] == 1 and n["moved"] == 1 and len(out) == 3
     assert abs(out[0, 1]) >= 3.1 + street_trees.TRUNK_M - 1e-6

@@ -13,6 +13,7 @@ import { eraName, yearText } from './EraInfo';
 import { BuildingData, fmt, useText, type Codes } from './BuildingData';
 import { DistrictCard } from './DistrictCard';
 import { DistrictHappiness, HomeMood, type AskSim } from './HomeMood';
+import { isHome } from './building-use';
 import { Icon } from './icons';
 import { PlaceInfo } from './PlaceInfo';
 import type { ProjectStore } from '../projects/store';
@@ -135,8 +136,8 @@ export function InfoPanel(props: Props) {
     const era = eraName(rec.era);
     if (!built && (year || era)) facts.push((year ?? era)!);
     if (typeof rec.floors === 'number') facts.push(t('inspector.floors').replace('{n}', fmt(rec.floors)));
-    if (!first?.height && typeof rec.eave === 'number')
-      facts.push(t('inspector.height').replace('{h}', fmt(rec.eave)));
+    if (!first?.height && typeof rec.ridge === 'number')
+      facts.push(t('inspector.height').replace('{h}', fmt(rec.ridge))); // to the top of the roof
   }
   // district economics for the building's municipal district (matched by its name, "Praha 2")
   const districtName = rec ? place(rec.momc) : null;
@@ -208,7 +209,7 @@ export function InfoPanel(props: Props) {
           ))}
         </ul>
       )}
-      {ask && isBuilding && !project && <HomeMood id={selection.id} ask={ask} />}
+      {ask && isBuilding && !project && rec && isHome(rec) && <HomeMood id={selection.id} ask={ask} />}
       {fold(
         'facts',
         'inspector.facts',

@@ -132,3 +132,21 @@ export function usesOf(rec: BuildingAttrs): string[] {
 
 /** The registry's general words for a public building. */
 const PUBLIC = new Set([5, 15]);
+
+/** Whole houses that are no ordinary address: the caretaker's or the ambassador's flat makes no home of them. */
+const INSTITUTION = new Set(['school', 'health', 'police', 'fire', 'ambulance', 'authority', 'worship', 'culture']);
+const ENVOY = /velvyslan|residenc[ie] of|rezidence velv|embassy|ambassador|konzul|nunciatur/i;
+/** With this many flats people live there whatever else is in the house. */
+const HOUSE_OF_FLATS = 3;
+
+/** Do ordinary residents live here? Only then do rent and the way to work mean anything (user 2026-12-29: they
+ * were shown for an ambassador's residence). Curated sights, embassies, schools and the like with a flat or two
+ * are not homes; a tenement with a police station on the ground floor is one. */
+export function isHome(rec: BuildingAttrs): boolean {
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  if (num(rec.population) <= 0 && num(rec.flats) <= 0) return false;
+  if (typeof rec.name === 'string' && ENVOY.test(rec.name)) return false;
+  if (num(rec.flats) >= HOUSE_OF_FLATS) return true;
+  if (rec.landmark) return false;
+  return !usesOf(rec).some((u) => INSTITUTION.has(u));
+}

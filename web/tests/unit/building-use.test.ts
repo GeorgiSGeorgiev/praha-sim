@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../src/i18n/en.json';
 import cs from '../../src/i18n/cs.json';
-import { usesOf } from '../../src/ui/building-use';
+import { isHome, usesOf } from '../../src/ui/building-use';
 
 const place = (cat: number, kind: string | null = null) => ['x', cat, kind];
 
@@ -40,5 +40,19 @@ describe('uses of a building', () => {
     expect(src.size).toBeGreaterThan(25);
     for (const k of src) expect(cs, k).toHaveProperty([k]);
     expect(en).not.toHaveProperty(['use.7']);
+  });
+});
+
+describe('whose rent and way to work are shown', () => {
+  it.each([
+    ['a tenement', { flats: 12, population: 25 }, true],
+    ['a family house', { use: 7, population: 3, flats: 1 }, true],
+    ['a tenement with a police station', { flats: 9, population: 15, pois: [place(5)] }, true],
+    ["an ambassador's residence that is a sight", { flats: 2, population: 4, landmark: 'petschek-villa' }, false],
+    ['a residence by its name', { flats: 3, population: 5, name: 'Velvyslanectví Bulharské republiky' }, false],
+    ['a school with a caretaker', { flats: 1, population: 2, osmBuilding: 'school' }, false],
+    ['an office', { flats: 0, population: 0, use: 14 }, false],
+  ] as const)('%s', (_, rec, home) => {
+    expect(isHome(rec as never)).toBe(home);
   });
 });

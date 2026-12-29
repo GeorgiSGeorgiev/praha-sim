@@ -111,7 +111,9 @@ export interface TileWater {
   polyRings: Uint16Array;
   ringVerts: Uint16Array;
   xz: Uint16Array;
-  level: Uint16Array;
+  level: Uint16Array; // cm over base, per piece: the lowest of it
+  kind: Uint8Array; // per piece: 0 river, 1 pond, 2 stream (pipeline pack/water_level.py)
+  rise: Uint8Array; // per vertex, 5 cm: how far the water stands over `level` there (a falling stream)
 }
 
 export interface TileTrees {
@@ -203,6 +205,8 @@ export function parseTile(c: Container): Tile {
       ringVerts: w[1] as Uint16Array,
       xz: w[2] as Uint16Array,
       level: w[3] as Uint16Array,
+      kind: (w[4] as Uint8Array | undefined) ?? new Uint8Array(w[3]!.length),
+      rise: (w[5] as Uint8Array | undefined) ?? new Uint8Array(w[2]!.length / 2),
     },
     trees,
   };

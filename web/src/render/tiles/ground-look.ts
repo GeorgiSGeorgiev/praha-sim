@@ -8,13 +8,17 @@ import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
 import { FIELD, FIELD_DECL } from '../field-lens';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './open-cuts';
+import { uLeafDay } from '../weather-look';
 import { uTreeRadius } from '../trees/tree-look';
+import { ZOO_GROUND, ZOO_GROUND_CUT, ZOO_GROUND_DECL, ZOO_GROUND_LOOK } from '../zoo/ground';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 
 const GRASS_DECL = /* glsl */ `
 varying vec3 vGroundWp;
 varying float vGroundUp;
 uniform float uTreeRadius;
+uniform float uLeafDay;
+uniform sampler2D uCls;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) {
   vec2 i = floor(p);
@@ -24,10 +28,119 @@ float gNoise(vec2 p) {
 }
 `;
 
+/**
+ * What each kind of ground is made of, near by (needs gKind, gClass, gRim, gDist, gFade, living): litter under the
+ * trees, tall grass with flowers on the meadows, gravel, joints; and earth where a path has worn the lawn's edge.
+ */
+const SURFACES = /* glsl */ `
+    vec2 q = vGroundWp.xz;
+    float close = 1.0 - smoothstep(10.0, 45.0, gDist);
+    float mid = 1.0 - smoothstep(60.0, 260.0, gDist);
+    float big = gNoise(q * 0.12);
+    float some = gNoise(q * 0.9 + 5.0);
+    // under single trees the lawn thins out
+    bool shaded = gKind >= 128 && gKind < 255 && gClass != WOOD_FLOOR;
+    if (gClass == WOOD_FLOOR || gClass == 16) {
+      vec3 litter = mix(vec3(0.125, 0.085, 0.048), vec3(0.2, 0.135, 0.07), some);
+      vec3 green_ = mix(vec3(0.045, 0.075, 0.025), vec3(0.085, 0.13, 0.04), gNoise(q * 1.7));
+      vec3 floor_ = mix(litter, green_, 0.75 * smoothstep(0.42, 0.68, big * 0.6 + some * 0.4));
+      if (close > 0.0) { // single leaves, turned every way
+        vec2 cell = floor(q * 9.0);
+        vec2 in_ = fract(q * 9.0) - 0.5 - 0.3 * (vec2(gHash(cell), gHash(cell + 3.1)) - 0.5);
+        float turn = gHash(cell + 9.7) * 6.283;
+        in_ = vec2(cos(turn) * in_.x - sin(turn) * in_.y, sin(turn) * in_.x + cos(turn) * in_.y);
+        float leaf = 1.0 - smoothstep(0.75, 1.0, length(in_ * vec2(2.6, 4.6)));
+        vec3 dry = mix(vec3(0.3, 0.19, 0.08), vec3(0.16, 0.09, 0.05), gHash(cell + 1.7));
+        floor_ = mix(floor_, dry, leaf * close * step(0.35, gHash(cell + 5.3)) * 0.8);
+      }
+      diffuseColor.rgb = mix(diffuseColor.rgb, floor_, mid * 0.85);
+    } else if (gClass == MEADOW || gClass == 25) {
+      float tall = gNoise(q * vec2(1.1, 0.8)) * 0.5 + gNoise(q * 3.1) * 0.5;
+      diffuseColor.rgb *= 1.0 + (tall - 0.5) * 0.5 * mid;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.27, 0.12), 0.3 * smoothstep(0.55, 0.85, big) * mid);
+      // flowers from May to August, each patch its own
+      float bloom = smoothstep(118.0, 140.0, uLeafDay) * (1.0 - smoothstep(205.0, 240.0, uLeafDay));
+      if (bloom > 0.0) {
+        vec2 cell = floor(q * 4.0);
+        vec2 at = fract(q * 4.0) - 0.5 - 0.6 * (vec2(gHash(cell + 2.0), gHash(cell + 7.0)) - 0.5);
+        float dot_ = 1.0 - smoothstep(0.1, 0.17, length(at));
+        float kind = gNoise(q * 0.05 + 40.0) + 0.35 * (gHash(cell + 4.0) - 0.5);
+        vec3 petal = kind < 0.42 ? vec3(0.78, 0.76, 0.68) : kind < 0.6 ? vec3(0.75, 0.55, 0.05) : vec3(0.3, 0.2, 0.55);
+        diffuseColor.rgb = mix(diffuseColor.rgb, petal, dot_ * bloom * step(0.55, gHash(cell)) * (1.0 - smoothstep(25.0, 90.0, gDist)));
+      }
+    } else if (living > 0.6) {
+      // clover and daisies in the lawn, bare earth in the shade of a tree
+      float clover = smoothstep(0.62, 0.78, gNoise(q * 0.55 + 21.0)) * mid;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.98, 0.72), 0.7 * clover);
+      if (shaded) {
+        float bare_ = smoothstep(0.5, 0.75, big * 0.45 + some * 0.55);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.165, 0.125, 0.08), 0.55 * bare_ * mid);
+      }
+    } else if (gClass == 12 || gClass == GARDEN_PAVED || gClass == 11) {
+      // gravel: grains and paler runs
+      float grains = gNoise(q * 14.0) * 0.6 + gNoise(q * 31.0) * 0.4;
+      diffuseColor.rgb *= 1.0 + ((grains - 0.5) * 0.4 * close + (some - 0.5) * 0.12 * mid);
+    }
+    // the lawn's edge is worn: trodden earth in a band that comes and goes
+    float worn = gRim * smoothstep(0.35, 0.7, gNoise(q * 0.4 + 3.0)) * smoothstep(0.25, 0.75, living);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.21, 0.165, 0.105), 0.6 * worn * mid);
+`;
+
 const GRASS_MAIN = /* glsl */ `
-#include <map_fragment>
+int gKind = 255;
+float gRim = 0.0; // 1 at the border between two kinds of ground, 0 from half a metre off
+{
+  // near by, the raster's square pixels are taken for what they stand for: areas with smooth outlines. A soft
+  // average round the point says on which side of the outline between two colours it lies (jagged paths and
+  // lawns, user 2026-12-29); far away the picture's own mipmaps are better.
+  vec4 wide = texture2D(map, vMapUv);
+  vec2 gp = vMapUv * float(textureSize(map, 0).x) - 0.5;
+  float px = max(length(dFdx(gp)), length(dFdy(gp)));
+  float sharp = 1.0 - smoothstep(0.5, 1.1, px);
+  if (sharp > 0.0) {
+    ivec2 i = ivec2(floor(gp));
+    vec2 f = gp - vec2(i);
+    ivec2 last = textureSize(map, 0) - 1;
+    // cubic B-spline out of four bilinear reads
+    vec2 f2 = f * f;
+    vec2 f3 = f2 * f;
+    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+    vec2 w3 = f3 / 6.0;
+    vec2 w2 = 1.0 - w0 - w1 - w3;
+    vec2 s0 = w0 + w1;
+    vec2 s1 = w2 + w3;
+    vec2 one = 1.0 / vec2(textureSize(map, 0));
+    vec2 p0 = (vec2(i) - 0.5 + w1 / s0) * one;
+    vec2 p1 = (vec2(i) + 1.5 + w3 / s1) * one;
+    vec4 soft = (textureLod(map, p0, 0.0) * s0.x + textureLod(map, vec2(p1.x, p0.y), 0.0) * s1.x) * s0.y +
+      (textureLod(map, vec2(p0.x, p1.y), 0.0) * s0.x + textureLod(map, p1, 0.0) * s1.x) * s1.y;
+    ivec2 na = clamp(ivec2(floor(gp + 0.5)), ivec2(0), last);
+    vec4 a = texelFetch(map, na, 0);
+    vec4 b = a;
+    ivec2 nb = na;
+    float best = 1e-5;
+    for (int k = 0; k < 4; k++) {
+      ivec2 q = clamp(i + ivec2(k & 1, k >> 1), ivec2(0), last);
+      vec4 c = texelFetch(map, q, 0);
+      vec4 d = c - a;
+      float far = dot(d, d);
+      if (far > best) { best = far; b = c; nb = q; }
+    }
+    vec4 ab = b - a;
+    float t = best > 1e-5 ? clamp(dot(soft - a, ab) / dot(ab, ab), 0.0, 1.0) : 0.0;
+    float grain = (gNoise(vGroundWp.xz * 2.3) - 0.5) * 0.2 + (gNoise(vGroundWp.xz * 9.0) - 0.5) * 0.12;
+    float w = clamp(0.8 * px, 0.05, 0.5);
+    float side = smoothstep(0.5 - w, 0.5 + w, t + grain * step(1e-5, t));
+    wide = mix(wide, mix(a, b, side), sharp);
+    gKind = int(texelFetch(uCls, side > 0.5 ? nb : na, 0).r * 255.0 + 0.5);
+    gRim = (1.0 - smoothstep(0.0, 0.5, abs(t - 0.5))) * step(1e-5, t) * sharp;
+  }
+  diffuseColor *= wide;
+}
 {
   float gDist = distance(vGroundWp, cameraPosition);
+  int gClass = gKind < 255 ? gKind & 127 : 255;
   // steep ground in a pale built-up class is no paving but an overgrown slope (gardens under the
   // Castle, cuttings): the pale colour made it look like a heap of snow
   // the summer colours are baked; the day of the year tints lawns and far tree canopies
@@ -59,6 +172,10 @@ const GRASS_MAIN = /* glsl */ `
     // drier and greener patches: a slight hue shift with the large noise
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.1, 1.02, 0.8), clamp(patches - 0.45, 0.0, 1.0) * 0.7 * gk);
   }
+  if (uLens < 0.5 && gDist < 280.0) {
+    ${SURFACES}
+  }
+  ${ZOO_GROUND_LOOK}
   if (uLens < 0.5 && uAir[12].x + uAir[12].z + uAir[13].y > 0.0) {
     // (between the crowns of far woods the snow lies in shade)
     vec3 bare = diffuseColor.rgb;
@@ -71,7 +188,11 @@ const GRASS_MAIN = /* glsl */ `
 const code = (v: number): string => (v / 255).toFixed(4);
 
 /** The terrain's ground material: baked colours (`map`), grass detail, and `alphaTest` under water. */
-export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.MeshLambertMaterial {
+export function groundMaterial(
+  map: THREE.Texture,
+  classes: THREE.Texture,
+  alphaTest: number,
+): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest });
   m.defines = {
     MAX_OUTAGES,
@@ -79,16 +200,21 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
     CODE_PAVED: code(GROUND_CODE.paved),
     CODE_GREEN: code(GROUND_CODE.green),
     CODE_CANOPY: code(GROUND_CODE.canopy),
+    MEADOW: 33,
+    WOOD_FLOOR: 34,
+    GARDEN_PAVED: 35,
   };
   m.onBeforeCompile = (s) => {
     lampLit(s, 'diffuseColor.rgb');
     s.uniforms.uLens = shared.uLens;
     Object.assign(s.uniforms, FIELD);
     s.uniforms.uTreeRadius = uTreeRadius;
+    s.uniforms.uCls = { value: classes };
+    s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uXray = XRAY;
     s.uniforms.uPortA = PORTAL_A;
     s.uniforms.uPortB = PORTAL_B;
-    Object.assign(s.uniforms, GARAGE_UNIFORMS);
+    Object.assign(s.uniforms, GARAGE_UNIFORMS, ZOO_GROUND);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWp;\nvarying float vGroundUp;')
       .replace(
@@ -98,11 +224,11 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nuniform float uLens;\n${FIELD_DECL}\n${GRASS_DECL}\n${XRAY_DECL}\n${PORTAL_DECL}\n${GARAGE_DECL}`,
+        `#include <common>\nuniform float uLens;\n${FIELD_DECL}\n${GRASS_DECL}\n${XRAY_DECL}\n${PORTAL_DECL}\n${GARAGE_DECL}\n${ZOO_GROUND_DECL}`,
       )
       .replace(
         '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>\n${XRAY_DISCARD}\n${PORTAL_DISCARD}\n${garageDiscard('vGroundWp')}`,
+        `#include <clipping_planes_fragment>\n${XRAY_DISCARD}\n${PORTAL_DISCARD}\n${garageDiscard('vGroundWp')}\n${ZOO_GROUND_CUT}`,
       )
       .replace(
         '#include <lights_lambert_pars_fragment>',
@@ -111,6 +237,6 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v9-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v11-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

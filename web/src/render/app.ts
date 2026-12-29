@@ -11,6 +11,7 @@ import { loadShoots } from '../data/shoot-setting';
 import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './trees/tree-look';
 import { installTrees } from './trees/tree-models';
+import { NatureLayer } from './nature/layer';
 import { FilmCam } from './follow/film-cam';
 import { Follow } from './follow/follow';
 import { RoofField } from './follow/roof-field';
@@ -499,6 +500,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const lookTime = (): number => flyover.look ?? clock.time;
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
+  const nature = new NatureLayer(scene, tiles);
   const gardens = new Gardens(
     scene,
     tiles,
@@ -620,8 +622,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     props?.update(rig.camera.position);
     siteLayer?.update(dt, pace);
     landmarks?.update(rig.camera, canvas.height);
-    gardens.update(rig.camera, now);
     greens.update(rig.camera, month === 12 || month < 3);
+    gardens.update(rig.camera, now);
+    nature.update(rig.camera);
     uTreeEye.value.copy(rig.camera.position);
     harvest.update(dt, pace, time, fairsLayer.fairs, rig.camera.position, flyover.look !== null);
     laneArrows.update(rig.camera.position);
@@ -828,6 +831,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       crossings.dispose();
       greens.dispose();
       gardens.dispose();
+      nature.dispose();
       harvest.dispose();
       laneArrows.dispose();
       parkedBikes.dispose();

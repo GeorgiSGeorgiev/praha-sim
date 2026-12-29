@@ -1,0 +1,210 @@
+// The small things of parks, woods and shores near the camera (sow.ts: where; shapes.ts: what): squares are sown a few
+// at a time as the camera comes near, and one instanced draw per kind shows them. They grow out of the ground with
+// nearness, so nothing pops in; reeds and undergrowth follow the year.
+import * as THREE from 'three';
+import { uTreeEye, uTreeWind } from '../trees/tree-look';
+import { uLeafDay } from '../weather-look';
+import { natureShapes } from './shapes';
+import { REACH_M, ROW, sow, THING, THINGS, type Ground } from './sow';
+
+const SQUARE = 24; // m
+const FINE_M = REACH_M[THING.tuft] + SQUARE;
+const WIDE_M = REACH_M[THING.sapling] + SQUARE;
+const SOWN_AT_ONCE = 3; // squares a frame
+const MOVE_M = 5;
+const CAPACITY = [2600, 900, 900, 500, 700, 7000, 7000, 1400];
+
+/** Living green in the ground's year: dies back in late autumn, comes in April (day of the year). */
+const MATERIAL_VERTEX_DECL = /* glsl */ `
+attribute float aPart;
+attribute float aReach;
+uniform vec3 uTreeEye;
+uniform vec2 uTreeWind;
+varying float vDead;
+varying float vGone;
+uniform float uLeafDay;
+`;
+const MATERIAL_VERTEX = /* glsl */ `
+#include <begin_vertex>
+{
+  vec3 at = instanceMatrix[3].xyz;
+  float d = distance(at, uTreeEye);
+  float grow = 1.0 - smoothstep(aReach * 0.72, aReach * 0.98, d);
+  float seed = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
+  float day = uLeafDay + (seed - 0.5) * 24.0;
+  float alive = smoothstep(96.0, 128.0, day) * (1.0 - smoothstep(292.0, 325.0, day));
+  vDead = aPart > 0.5 && aPart < 1.5 ? 1.0 - alive : 0.0;
+  // flowers are there from mid May to July
+  vGone = aPart > 1.5 ? 1.0 - smoothstep(130.0, 142.0, day) * (1.0 - smoothstep(196.0, 215.0, day)) : 0.0;
+  transformed *= grow * (1.0 - vGone);
+  float up = max(transformed.y, 0.0);
+  float sway = (aPart > 0.5 ? 1.0 : 0.0) * uTreeWind.x * up * (1.0 + 0.6 * sin(uTreeWind.y * 2.6 + seed * 6.3 + at.x * 0.4));
+  transformed.xz += vec2(sway, sway * 0.4);
+}
+`;
+
+function material(kind: number): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    side: kind === THING.stone ? THREE.FrontSide : THREE.DoubleSide,
+  });
+  const falls = kind === THING.under || kind === THING.sapling || kind === THING.lily;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTreeEye = uTreeEye;
+    s.uniforms.uTreeWind = uTreeWind;
+    s.uniforms.uLeafDay = uLeafDay;
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>\n${MATERIAL_VERTEX_DECL.replace('attribute float aReach;', `const float aReach = ${REACH_M[kind]!.toFixed(1)};`)}`,
+      )
+      .replace('#include <begin_vertex>', MATERIAL_VERTEX);
+    s.fragmentShader = s.fragmentShader
+      // a leaf's back is lit like its face
+      .replace(
+        '#include <normal_fragment_begin>',
+        'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;',
+      )
+      .replace('#include <common>', '#include <common>\nvarying float vDead;\nvarying float vGone;')
+      .replace(
+        '#include <color_fragment>',
+        // what dies back turns to straw, what sheds its leaves goes leaf by leaf
+        `#include <color_fragment>\n${falls ? 'if (vDead > 0.02 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) < vDead * 0.92) discard;' : ''}
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.28, 0.15) * (0.5 + 2.2 * diffuseColor.g), vDead);`,
+      );
+  };
+  m.customProgramCacheKey = () => `praha-nature-v2-${kind}`;
+  return m;
+}
+
+interface Square {
+  x: number;
+  z: number;
+  fine: boolean;
+  rows: Float32Array | null;
+  /** The ground it was sown on: sown anew when finer ground comes. */
+  lod: number;
+}
+
+/** What the layer needs of the tiles. */
+export interface NatureTiles extends Ground {
+  /** LOD of the tile at a point, -1: none. */
+  lodAt(x: number, z: number): number;
+  shoreRows(): Iterable<Float32Array>;
+}
+
+export class NatureLayer {
+  readonly root = new THREE.Group();
+  private readonly meshes: THREE.InstancedMesh[];
+  private readonly squares = new Map<string, Square>();
+  private readonly at = new THREE.Vector2(1e9, 1e9);
+  private dirty = true;
+  private shoreCount = -1;
+  private readonly m = new THREE.Matrix4();
+
+  constructor(
+    scene: THREE.Scene,
+    private readonly tiles: NatureTiles,
+    private share = 1,
+  ) {
+    this.root.name = 'nature';
+    this.meshes = natureShapes().map((g, k) => {
+      const mesh = new THREE.InstancedMesh(g, material(k), CAPACITY[k]!);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      mesh.receiveShadow = true;
+      mesh.name = `nature ${k}`;
+      this.root.add(mesh);
+      return mesh;
+    });
+    scene.add(this.root);
+  }
+
+  /** Part of the undergrowth and tufts that is drawn (by the graphics tier). */
+  setShare(v: number): void {
+    if (v !== this.share) this.dirty = true;
+    this.share = v;
+  }
+
+  update(camera: THREE.Camera): void {
+    const { x, y, z } = camera.position;
+    const over = y - this.tiles.heightAt(x, z);
+    const show = Number.isFinite(over) && over < REACH_M[THING.reed];
+    this.root.visible = show;
+    if (!show) return;
+    const moved = Math.hypot(this.at.x - x, this.at.y - z) > MOVE_M;
+    if (moved) this.at.set(x, z);
+    let left = SOWN_AT_ONCE;
+    for (const fine of [true, false]) {
+      const far = fine ? FINE_M : WIDE_M;
+      if (over > far) continue;
+      const r = Math.ceil(far / SQUARE);
+      const [ci, cj] = [Math.floor(x / SQUARE), Math.floor(z / SQUARE)];
+      // from the camera outwards
+      for (let q = 0; q <= r && left > 0; q++)
+        for (let j = -q; j <= q && left > 0; j++)
+          for (let i = -q; i <= q && left > 0; i += Math.abs(j) === q ? 1 : 2 * q || 1) {
+            const sx = (ci + i) * SQUARE;
+            const sz = (cj + j) * SQUARE;
+            const key = `${fine ? 'f' : 'w'}${ci + i}_${cj + j}`;
+            const lod = this.tiles.lodAt(sx + SQUARE / 2, sz + SQUARE / 2);
+            const s = this.squares.get(key);
+            if (lod < 0 || s?.lod === lod) continue;
+            this.squares.set(key, { x: sx, z: sz, fine, lod, rows: sow(this.tiles, sx, sz, SQUARE, fine) });
+            this.dirty = true;
+            left--;
+          }
+    }
+    let shore = 0;
+    for (const a of this.tiles.shoreRows()) shore += a.length;
+    if (shore !== this.shoreCount) this.dirty = true;
+    this.shoreCount = shore;
+    if (moved || this.dirty) this.fill(x, z);
+  }
+
+  private fill(x: number, z: number): void {
+    this.dirty = false;
+    for (const mesh of this.meshes) mesh.count = 0;
+    for (const [key, s] of this.squares) {
+      const far = s.fine ? FINE_M : WIDE_M;
+      const d = Math.hypot(Math.max(s.x - x, 0, x - s.x - SQUARE), Math.max(s.z - z, 0, z - s.z - SQUARE));
+      if (d > far + 3 * SQUARE) this.squares.delete(key);
+      else if (s.rows && d < far) this.put(s.rows, x, z, true);
+    }
+    for (const rows of this.tiles.shoreRows()) this.put(rows, x, z, false);
+    for (const mesh of this.meshes) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private put(rows: Float32Array, x: number, z: number, thin: boolean): void {
+    for (let i = 0; i < rows.length; i += ROW) {
+      const kind = rows[i + 5]!;
+      const reach = REACH_M[kind]! + MOVE_M;
+      const dx = rows[i]! - x;
+      const dz = rows[i + 2]! - z;
+      if (dx * dx + dz * dz > reach * reach) continue;
+      if (thin && this.share < 1 && ((i / ROW) * 0.618034) % 1 > this.share) continue;
+      const mesh = this.meshes[kind]!;
+      if (mesh.count >= CAPACITY[kind]!) continue;
+      const s = rows[i + 4]!;
+      const wide = kind === THING.tuft ? 0.35 + 0.8 * s : s; // short grass spreads
+      const c = Math.cos(rows[i + 3]!) * wide;
+      const n = Math.sin(rows[i + 3]!) * wide;
+      this.m.set(c, 0, n, rows[i]!, 0, s, 0, rows[i + 1]!, -n, 0, c, rows[i + 2]!, 0, 0, 0, 1);
+      mesh.setMatrixAt(mesh.count++, this.m);
+    }
+  }
+
+  stats(): { squares: number; drawn: number[] } {
+    return { squares: this.squares.size, drawn: this.meshes.map((m) => m.count) };
+  }
+
+  dispose(): void {
+    for (const m of this.meshes) {
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+      m.dispose();
+    }
+    this.root.removeFromParent();
+  }
+}
+if (THINGS !== CAPACITY.length) throw new Error('nature: a kind without room');

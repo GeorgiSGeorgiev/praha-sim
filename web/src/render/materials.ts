@@ -11,7 +11,7 @@ import {
 } from './buildings/facade-shader';
 import { FADE_NOISE_GLSL } from './fade';
 import { PAVING_FN, PAVING_GLSL } from './paving';
-import { AIR_DECL, AIR_SKY, GLASS_GLSL, GLASS_VERTEX, RIVER_GLINT, STREET_GLINT } from './air';
+import { AIR_DECL, AIR_SKY, GLASS_GLSL, GLASS_VERTEX, STREET_GLINT } from './air';
 import './shadow-shader';
 import { WEATHER_GLSL, WET_MIRROR } from './weather-look';
 import { WET } from './weather-config';
@@ -302,28 +302,6 @@ if (${FADE_NOISE_GLSL} >= 1.0 - smoothstep(uWallBand.x, uWallBand.y, vWallDist))
       );
   };
   m.customProgramCacheKey = () => 'praha-wall-v4';
-  return m;
-}
-
-export function waterMaterial(): THREE.MeshPhongMaterial {
-  const m = new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x1c2328, shininess: 40 });
-  m.defines = { HAZE_PIXEL: '' };
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uXray = XRAY;
-    s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-${XRAY_DECL}`,
-      )
-      .replace(
-        '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>
-${XRAY_DISCARD}`,
-      )
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIVER_GLINT}`);
-  };
-  m.customProgramCacheKey = () => 'praha-water-v3';
   return m;
 }
 

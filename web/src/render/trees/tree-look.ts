@@ -133,6 +133,15 @@ if (vCard.z > -0.5) {
   tTex = texture(uLeafSheet, vCard);
   float keep = leafKeep(vCard.xy);
   float a = tOut < 0.01 ? 0.0 : tTex.r * keep * smoothstep(tTex.a - 0.05, tTex.a + 0.03, tOut * 1.1);
+  // right before the eye a leaf of the picture is a hand of small leaves itself
+  float tNear = 1.0 - smoothstep(14.0, 38.0, length(vViewPosition));
+  if (tNear > 0.0 && a > 0.0) {
+    vec2 q = vCard.xy * 3.7 + vLit.y * 5.3;
+    vec4 small = textureGrad(uLeafSheet, vec3(fract(q), vCard.z), dFdx(q), dFdy(q));
+    a *= mix(1.0, smoothstep(0.1, 0.45, small.r), tNear);
+    tTex.b = mix(tTex.b, small.b, 0.55 * tNear);
+    tTex.a = mix(tTex.a, small.a, 0.7 * tNear);
+  }
   if (max(a, tTex.g * keep) < 0.5) discard;
   tLeaf = a >= 0.5;
 }
@@ -345,7 +354,7 @@ if (!treeHere(tPic, tLod, tOut)) discard;`
         far ? CARD_NORMAL : 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;',
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-v20-${kind}`;
+  m.customProgramCacheKey = () => `praha-tree-v21-${kind}`;
   return m;
 }
 

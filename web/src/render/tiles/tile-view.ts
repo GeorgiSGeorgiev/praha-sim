@@ -8,7 +8,6 @@ import {
   wallMaterial,
   RECORD_WIDTH,
   TEXELS_PER_BUILDING,
-  waterMaterial,
 } from '../materials';
 import { CANOPY_FLAG, isGreenClass, roofColor, wallColor, WATER_MESH_CLASS } from '../style';
 import { GROUND_CODE } from '../weather-look';
@@ -18,6 +17,7 @@ import { FACADE_BYTES, type TileLines } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { chunkGeometries, chunksOf } from './chunks';
 import { groundMaterial } from './ground-look';
+import { waterMaterial } from './water-look';
 import { KitView } from './kit-view';
 import { NearTrees } from './near-trees';
 import { treeDepthMaterial, treeMaterial, TREE_FINE, TREE_SWAP } from '../trees/tree-look';
@@ -42,7 +42,6 @@ const CODE = Uint8Array.from({ length: 256 }, (_, c) => {
   if (isGreenClass(UNDER[c]!)) return crown ? GROUND_CODE.canopy : GROUND_CODE.green;
   return crown ? GROUND_CODE.avenue : GROUND_CODE.paved;
 });
-const water = waterMaterial();
 /** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
   bytes: Uint8Array;
@@ -73,6 +72,8 @@ export class TileView {
   private readonly raised: Uint8Array | null;
   /** Road, rail and wall lines as drawn (after the edits): the editor's road tools pick on them. */
   readonly lines: TileLines;
+  /** Stones and plants along the ponds and streams (render/nature). */
+  readonly shore: Float32Array | null;
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
   /** Draw-only geometries of the building chunks (they share the picking mesh's attributes). */
@@ -108,6 +109,7 @@ export class TileView {
     this.grid = p.grid;
     this.raised = p.raised;
     this.lines = p.lines;
+    this.shore = p.shore;
     this.group.position.set(p.tx * TILE, p.base, p.tz * TILE);
     this.group.name = `tile ${this.key} lod ${p.lod}`;
 
@@ -121,16 +123,21 @@ export class TileView {
     this.ground.anisotropy = 4;
     this.paintGround(palette);
     this.textures.push(this.ground);
+    // the classes themselves, for what a near pixel of the ground is made of and what the water mirrors
+    const kinds = new THREE.DataTexture(this.classes as Uint8Array<ArrayBuffer>, size, size, THREE.RedFormat);
+    kinds.unpackAlignment = 1;
+    kinds.needsUpdate = true;
+    this.textures.push(kinds);
     // the terrain is cut away under drawn water (class 31, alpha 0); alphaTest costs early depth
     // rejection, so only tiles with water get it (the others have no alpha-0 pixels anyway)
     const alphaTest = p.water ? 0.5 : 0;
-    const gm = groundMaterial(this.ground, alphaTest);
+    const gm = groundMaterial(this.ground, kinds, alphaTest);
     this.materials.push(gm);
     const terrain = new THREE.Mesh(geometry(p.terrain), gm);
     this.fadeable.push([
       terrain,
       gm,
-      () => addFade(groundMaterial(this.ground, alphaTest), this.uFade, 'ground'),
+      () => addFade(groundMaterial(this.ground, kinds, alphaTest), this.uFade, 'ground'),
     ]);
     this.receivers.push(terrain);
     terrain.name = 'terrain';
@@ -141,8 +148,11 @@ export class TileView {
     this.group.add(terrain);
 
     if (p.water) {
-      const w = new THREE.Mesh(geometry(p.water), water);
-      this.fadeable.push([w, water, () => addFade(waterMaterial(), this.uFade, 'water')]);
+      const make = (): THREE.Material => waterMaterial(kinds, p.tx * TILE, p.tz * TILE, TILE);
+      const wm = make();
+      this.materials.push(wm);
+      const w = new THREE.Mesh(geometry(p.water), wm);
+      this.fadeable.push([w, wm, () => addFade(make(), this.uFade, 'water')]);
       w.name = 'water';
       this.receivers.push(w);
       this.group.add(w);
@@ -336,6 +346,14 @@ export class TileView {
       out[o + 3] = CODE[cls[i]!]!;
     }
     this.ground.needsUpdate = true;
+  }
+
+  /** The ground's class at scene (x, z), with the flag of the crowns over it (style.ts); 255: none. */
+  classAt(x: number, z: number): number {
+    const size = this.ground.image.width;
+    const i = Math.floor(((x - this.tx * TILE) / TILE) * size);
+    const j = Math.floor(((z - this.tz * TILE) / TILE) * size);
+    return i >= 0 && j >= 0 && i < size && j < size ? this.classes[j * size + i]! : 255;
   }
 
   /** Lawn, wood or field at scene (x, z), as it is drawn. */

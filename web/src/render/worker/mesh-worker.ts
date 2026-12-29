@@ -1,6 +1,6 @@
 // Mesh worker: fetch -> gunzip -> decode -> build all tile meshes off the main thread.
 import { decodeContainer, fetchBinary } from '../../data/decode';
-import { parseTile, TILE } from '../../data/tile';
+import { parseTile, TILE, type Tile } from '../../data/tile';
 import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
 import { addHouses, clearTrees, paintGround } from '../../edits/houses';
 import { applyTileLines } from '../../edits/lines';
@@ -16,7 +16,8 @@ import {
   type TileResponse,
 } from './protocol';
 import { buildRibbons } from './ribbons';
-import { terrainGrid, terrainMesh } from './terrain-mesh';
+import { heightAt, terrainGrid, terrainMesh, type TerrainGrid } from './terrain-mesh';
+import { SHORE_ROW, shores, shoreThings } from './shore';
 import { buildWater, quayWalls } from './water-mesh';
 import { addStepCuts } from './terrain-steps';
 import { stepWalls } from './terrain-step-walls';
@@ -29,6 +30,17 @@ let clips: Clips = new Map();
 let edits: WorldEdits = emptyEdits();
 /** Passages from the data (pipeline pack/passages.py): flat [x, z, a, w, h]* in scene metres. */
 let dataPassages: Float32Array = new Float32Array(0);
+
+/** Stones and plants along the ponds and streams (shore.ts), in scene metres. */
+function shoreRows(tile: Tile, grid: TerrainGrid): Float32Array | null {
+  const rows = shoreThings(shores(tile, TILE), (x, z) => heightAt(grid, x, z));
+  for (let i = 0; i < rows.length; i += SHORE_ROW) {
+    rows[i]! += tile.tx * TILE;
+    rows[i + 1]! += tile.base;
+    rows[i + 2]! += tile.tz * TILE;
+  }
+  return rows.length ? rows : null;
+}
 
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
@@ -84,6 +96,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     walls: ribbons.walls,
     raised: ribbons.raised,
     water: buildWater(tile),
+    shore: tile.lod === 0 ? shoreRows(tile, grid) : null,
     trees: tile.lod <= 1 ? buildTrees(tile, grid) : null, // LOD 0 and 1 tiles carry trees
     bvh,
     lines: {

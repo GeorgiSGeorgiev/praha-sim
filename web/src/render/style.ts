@@ -75,6 +75,9 @@ export const GROUND_NATURAL: Record<number, string> = {
   29: '#a39d8a',
   31: '#6c7470', // under a drawn water piece: see-through on the terrain (WATER_MESH_CLASS)
   32: '#92a15d', // vineyard (OSM), the orchard colour; rows are added when the ground is baked
+  33: '#9aa35f', // meadow: grass left to grow (OSM)
+  34: '#4c4a30', // under closed crowns: leaves, earth and undergrowth
+  35: '#aaa396', // paved ground inside a plot (DTM), a garden's paths and terraces
   255: '#8b917d',
 };
 
@@ -85,7 +88,7 @@ export const WATER_MESH_CLASS = 31;
 export const CANOPY_FLAG = 128;
 
 /** Ground classes with living vegetation: they take the tint of the day of the year and hold snow. */
-const GREEN_CLASSES = new Set([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 32]);
+const GREEN_CLASSES = new Set([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 32, 33, 34]);
 export const isGreenClass = (c: number): boolean => GREEN_CLASSES.has(c);
 
 /** 256-entry RGBA palette (sRGB bytes) for a class -> colour map; missing ids fall back to grey. */

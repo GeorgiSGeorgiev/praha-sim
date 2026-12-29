@@ -103,7 +103,7 @@ describe('ribbons and water', () => {
     const ys = Array.from(r.bridges!.position).filter((_, i) => i % 3 === 1);
     expect(Math.max(...ys)).toBeCloseTo(11.75 + 1.1, 2);
     const w = buildWater(tile)!;
-    expect(w.index.length).toBe(6);
+    expect(w.index.length).toBe(6 + 4 * 6); // the open water and the shallow strip along its four shores
     expect(w.position[1]).toBeCloseTo(6.25, 5);
   });
 });

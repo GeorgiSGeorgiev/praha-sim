@@ -266,6 +266,20 @@ export class TileManager {
   }
 
   /** Terrain elevation (m Bpv) at scene (x, z) from the loaded tiles; NaN where nothing is loaded. */
+  classAt(x: number, z: number): number {
+    return this.viewAt(x, z)?.classAt(x, z) ?? 255;
+  }
+
+  /** LOD of the tile drawn at a point; -1: none. */
+  lodAt(x: number, z: number): number {
+    return this.viewAt(x, z)?.lod ?? -1;
+  }
+
+  /** Stones and plants along the shores of the near tiles. */
+  *shoreRows(): Iterable<Float32Array> {
+    for (const v of this.views()) if (v.shore) yield v.shore;
+  }
+
   heightAt(x: number, z: number): number {
     return this.viewAt(x, z)?.heightAt(x, z) ?? NaN;
   }

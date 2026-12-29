@@ -67,6 +67,8 @@ export interface TilePayload {
   /** Where the road ribbons lie (worker/raised.ts), LOD 0 only. */
   raised: Uint8Array | null;
   water: MeshBuffers | null;
+  /** Stones and plants along the ponds and streams (worker/shore.ts SHORE_ROW), LOD 0 only. */
+  shore: Float32Array | null;
   trees: TreeInstances | null;
   /** three-mesh-bvh serialized BVH of the building mesh (roots + index), when built. */
   bvh: SerializedBVH | null;
@@ -103,6 +105,7 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
   mesh(t.bridges);
   mesh(t.walls);
   mesh(t.water);
+  add(t.shore);
   if (t.trees) {
     add(t.trees.matrices);
     add(t.trees.colors);

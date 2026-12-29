@@ -180,6 +180,18 @@ const MAKE: Record<number, () => Model> = {
   },
   [THING.shrub]: () =>
     bush(new Model(), [[0, 0.62, 0, 0.7], [0.35, 0.42, 0.3, 0.45], [-0.32, 0.45, -0.28, 0.48], [0.1, 1.05, -0.12, 0.42]], LEAF), // prettier-ignore
+  [THING.climber]: () => MAKE[THING.shrub]!(),
+  [THING.weed]: () => {
+    // a tuft: a few blades and broad leaves, no higher than a hand or two
+    const m = new Model();
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4;
+      const h = 0.1 + 0.05 * ((i * 5) % 4);
+      const lean = new THREE.Euler(0.55 * Math.sin(a), a, 0.55 * Math.cos(a));
+      m.put(new THREE.ConeGeometry(0.022, h, 3), 0.05 * Math.cos(a), h / 2 - 0.02, 0.05 * Math.sin(a), i % 3 ? LEAF : [0.16, 0.22, 0.06], PART.leaf, lean); // prettier-ignore
+    }
+    return m;
+  },
   [THING.flowers]: () => {
     const m = new Model().box(0, 0, 0, 0.95, 0.05, 1.8, [0.09, 0.06, 0.04]);
     for (let i = 0; i < 14; i++) {

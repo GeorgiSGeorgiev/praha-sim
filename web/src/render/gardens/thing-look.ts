@@ -10,19 +10,21 @@ import { THING } from './thing-kinds';
 /** Small things are gone where one could not make them out anyway; shrubs stay longer. */
 export const THING_M = [120, 170] as const;
 export const SHRUB_M = [200, 280] as const;
+const WEED_M = [22, 32] as const;
+/** Drawn with the shrubs' leaves near by and their clump farther off. */
+export const leafy = (kind: number): boolean => kind === THING.shrub || kind === THING.climber;
 
 export function reachOf(kind: number): readonly [number, number] {
-  return kind === THING.shrub ? SHRUB_M : THING_M;
+  return leafy(kind) ? SHRUB_M : kind === THING.weed ? WEED_M : THING_M;
 }
 
 export function thingMaterial(kind: number): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
   const [from, to] = reachOf(kind);
   // (near the camera a shrub has leaves of its own: shrub-look.ts)
-  const near =
-    kind === THING.shrub
-      ? `if (${FADE_NOISE_GLSL} < 1.0 - smoothstep(${SHRUB_NEAR_M[0].toFixed(1)}, ${SHRUB_NEAR_M[1].toFixed(1)}, distance(vTp, cameraPosition))) discard;`
-      : '';
+  const near = leafy(kind)
+    ? `if (${FADE_NOISE_GLSL} < 1.0 - smoothstep(${SHRUB_NEAR_M[0].toFixed(1)}, ${SHRUB_NEAR_M[1].toFixed(1)}, distance(vTp, cameraPosition))) discard;`
+    : '';
   m.onBeforeCompile = (s) => {
     s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uSnowG = shared.uSnow;

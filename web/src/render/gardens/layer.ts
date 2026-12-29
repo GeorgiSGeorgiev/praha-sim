@@ -23,15 +23,19 @@ import { clumpDepth, SHRUB_NEAR_M, shrubForm, shrubGeometry, shrubMaterials } fr
 import type { Sky } from '../../core/park-play';
 import { Residents } from './residents';
 import { AREA, type GardenSquare } from './style';
-import { reachOf, thingMaterial } from './thing-look';
+import { growth } from './growth';
+import { leafy, reachOf, thingMaterial } from './thing-look';
 import { THING } from './thing-kinds';
 import { CAR_KINDS, DRAWN, thingGeometry } from './thing-models';
 
 const PATCH_M = 125;
 /** Height of the shrub's model (dm). */
 const SHRUB_DM = 14.5;
+/** Ivy up a wall lies flat on it: its depth and width for its height. */
+const CLIMB = [0.22, 0.75] as const;
 /** Keys from here on: the leafy shrubs near the camera, by form. */
 const NEAR_SHRUB = 1000;
+const NEAR_CLIMB = 2000;
 const ownOf = (v: number): number => (v % 100) / 100 + 0.005;
 const POSE = new THREE.Matrix4();
 const SIZE = new THREE.Vector3();
@@ -217,6 +221,7 @@ export class Gardens {
       p.things.push([kind, x, z, turn, own]);
       p.box.expandByPoint(v.set(x, z));
     }
+    for (const p of patches) for (const t of growth(p.runs)) p.things.push(t);
     q.patches = patches.filter((p) => p.runs.length + p.areas.length + p.things.length > 0);
     q.state = 'here';
   }
@@ -279,11 +284,15 @@ export class Gardens {
       if (kind === THING.car) return put(THING.car + 100 * (v! % CAR_KINDS), i);
       put(kind!, i);
       if (kind === THING.shrub) put(NEAR_SHRUB + shrubForm(ownOf(v!), Math.floor(v! / 100) / 10), i);
+      if (kind === THING.climber) put(NEAR_CLIMB, i);
     });
     for (const [key, rows] of by) {
       const near = key >= NEAR_SHRUB;
-      const kind = near ? THING.shrub : key % 100;
-      const shape = near ? shrubGeometry(key - NEAR_SHRUB) : thingGeometry(kind, Math.floor(key / 100));
+      const climbs = key === NEAR_CLIMB || key === THING.climber;
+      const kind = climbs ? THING.climber : near ? THING.shrub : key % 100;
+      const shape = near
+        ? shrubGeometry(climbs ? 0 : key - NEAR_SHRUB)
+        : thingGeometry(kind, Math.floor(key / 100));
       const mat = near ? this.shrubs.look : this.things.get(kind);
       if (!shape || !mat) continue;
       // (the instances' own numbers go into a geometry of their own that shares the shape)
@@ -294,16 +303,19 @@ export class Gardens {
       rows.forEach((i, k) => {
         const [, x, z, turn, v] = list[i]! as [number, number, number, number, number];
         // (a shrub's number holds its height in decimetres too: gardens/things.py)
-        const s = kind === THING.shrub ? Math.floor(v / 100) / (near ? 10 : SHRUB_DM) : 1;
+        const s = leafy(kind) ? Math.floor(v / 100) / (near ? 10 : SHRUB_DM) : 1;
         const spin = kind === THING.shrub ? v : (-turn * Math.PI) / 180;
-        POSE.makeRotationY(spin).scale(SIZE.set(s, s * (0.85 + 0.3 * ((v * 7) % 10) * 0.1), s));
+        if (climbs) SIZE.set(CLIMB[0], s, CLIMB[1] * s);
+        else SIZE.set(s, s * (0.85 + 0.3 * ((v * 7) % 10) * 0.1), s);
+        POSE.makeRotationY(spin).scale(SIZE);
         m.setMatrixAt(k, POSE.setPosition(x, heights[i]! + 0.03, z));
-        own.set([kind === THING.shrub ? ownOf(v) : v / 1000 + 0.0005, born], 2 * k);
+        own.set([leafy(kind) ? ownOf(v) : v / 1000 + 0.0005, born], 2 * k);
       });
       g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(own, 2));
       m.computeBoundingSphere();
-      m.castShadow = m.receiveShadow = true;
-      if (kind === THING.shrub) m.customDepthMaterial = near ? this.shrubs.depth : this.clump;
+      m.receiveShadow = true;
+      m.castShadow = kind !== THING.weed;
+      if (leafy(kind)) m.customDepthMaterial = near ? this.shrubs.depth : this.clump;
       m.userData.reach = near ? SHRUB_NEAR_M[1] : reachOf(kind)[1];
       into.add(m);
     }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { alongTerrain, AreaMesh, clip } from '../../src/render/gardens/area-mesh';
+import { growth } from '../../src/render/gardens/growth';
+import { THING } from '../../src/render/gardens/thing-kinds';
 import { borrow, Boxes, layFar, layNear, release, stretches } from '../../src/render/gardens/fence-mesh';
 import { FENCE, GATE, type GardenSquare } from '../../src/render/gardens/style';
 
@@ -112,5 +114,32 @@ describe('shared shapes', () => {
     release(g);
     expect(left).toEqual(['own']); // three.js deletes the buffers of what is left at this moment
     expect(shape.getAttribute('position').count).toBe(24);
+  });
+});
+
+describe('what grows along the fences', () => {
+  const row = (kind: number, high: number): number[][] =>
+    growth([[0, 0, 200, 0, 0, kind, high, 0, 1] as const]);
+
+  it('is the same every time, close to the fence, and leaves gates free', () => {
+    const got = row(FENCE.wall, 2);
+    expect(got).toEqual(row(FENCE.wall, 2));
+    expect(got.filter((t) => t[0] === THING.weed).length).toBeGreaterThan(25);
+    for (const t of got) expect(Math.abs(t[2]!)).toBeLessThan(0.4);
+    expect(row(FENCE.wall + GATE, 2)).toEqual([]);
+  });
+
+  it('grows as much along a fence of short pieces', () => {
+    const pieces = Array.from({ length: 200 }, (_, k) => [k, 0, k + 1, 0, k, FENCE.bars, 1.5, 0, 0] as const);
+    // (one on a joint may round either way)
+    expect(Math.abs(growth(pieces).length - row(FENCE.bars, 1.5).length)).toBeLessThanOrEqual(2);
+  });
+
+  it('ivy climbs solid fences only', () => {
+    const ivy = (kind: number, high: number): number =>
+      row(kind, high).filter((t) => t[0] === THING.climber).length;
+    expect(ivy(FENCE.wall, 2)).toBeGreaterThan(0);
+    expect(ivy(FENCE.mesh, 2)).toBe(0);
+    expect(ivy(FENCE.wall, 0.5)).toBe(0);
   });
 });

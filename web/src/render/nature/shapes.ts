@@ -221,7 +221,7 @@ function tuft(): THREE.BufferGeometry {
     const a = r.next() * 6.283;
     const d = r.next() * 0.3;
     const k = 0.85 + 0.3 * r.next();
-    b.blade(Math.cos(a) * d, Math.sin(a) * d, a + r.next(), 0.6 + 0.4 * r.next(), 0.5, 0.035, [0.1 * k, 0.2 * k, 0.035], [0.17 * k, 0.31 * k, 0.06]); // prettier-ignore
+    b.blade(Math.cos(a) * d, Math.sin(a) * d, a + r.next(), 0.6 + 0.4 * r.next(), 0.5, 0.035, [0.1 * k, 0.16 * k, 0.045], [0.2 * k, 0.28 * k, 0.09]); // prettier-ignore
   }
   return b.take();
 }

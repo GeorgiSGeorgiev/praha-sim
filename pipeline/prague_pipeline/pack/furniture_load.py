@@ -52,6 +52,30 @@ def _lamp(row: dict) -> int | None:
     return fu.LANTERN if "gas" in kind else fu.MAST if "bent" in kind or "high" in kind else None
 
 
+def mapped_lamps(ctx: Context) -> np.ndarray:
+    """Where OSM has a lamp on a post, scene x, z."""
+    at = [q for q, r in _points(ctx, "highway = 'street_lamp'") if not _hung(r)]
+    return np.array(at, dtype=float).reshape(-1, 2)
+
+
+def _crowns(ctx: Context):
+    """Whether a point lies under a tree as 14_pack left them (None before it has run)."""
+    path = ctx.paths.build("14_pack") / "trees.npy"
+    if not path.exists():
+        return None
+    t = np.load(path)
+    if t.shape[1] < 5 or not len(t):
+        return None
+    tree = shapely.STRtree(shapely.points(t[:, 0], t[:, 1]))
+    r = t[:, 4] / 2 + 0.2
+
+    def under(q: np.ndarray) -> bool:
+        k = tree.query(shapely.Point(q), predicate="dwithin", distance=float(r.max()))
+        return bool((np.hypot(*(t[k, :2] - q).T) < r[k]).any())
+
+    return under
+
+
 def _hung(row: dict) -> bool:
     """On a wall, a wire or a ceiling: no post stands there."""
     return any(
@@ -139,6 +163,7 @@ def build(ctx: Context, blocked, foot: np.ndarray, water, ground, parapets=()) -
         [(g, PARK_LAMP_M) for g in [*green, *quay]],
         [(np.asarray(xz), np.asarray(h)) for _, xz, h in parapets if len(xz) > 1],
         old,
+        _crowns(ctx),
     )
     rows["picnics"], counts["picnics"] = picnics.places(yard, shapely.get_parts(parks), on_foot)
     # (what gave way a little may have come to stand over the water)

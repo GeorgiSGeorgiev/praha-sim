@@ -31,6 +31,7 @@ from ..pack import (
     dtm_ground,
     evenness,
     facade_pack,
+    furniture_load,
     meta,
     path_level,
     path_slabs,
@@ -71,8 +72,8 @@ DEPENDS = [
     "10_transit",
     "11_demand_assignment",
     "12_flood",
-    "16_plots",  # (what lies on the plots: pack/dtm_ground.py)
     "13_use",
+    "16_plots",  # (what lies on the plots: pack/dtm_ground.py)
 ]
 
 
@@ -120,8 +121,8 @@ def run(ctx: Context) -> StageReport:
     bld = bld.merge(
         era.drop(columns=["ku", "floors", "footprint_m2", "roof_shape"]), on="building_id", how="left"
     )
-    ctx.log.info(
     bld["what"] = meta.what_it_is(ctx.paths.build("13_use") / "use.csv", bld["building_id"])
+    ctx.log.info(
         "[%s] %s: %d buildings, %d roof faces prepared", ctx.area.name, STAGE, len(prep.b), len(prep.faces)
     )
 
@@ -318,6 +319,7 @@ def run(ctx: Context) -> StageReport:
         room, rep.counts["vehicle_room"] = vehicle_room.load(ctx, arr[:, :2])
         keep_off = np.concatenate([street_trees.others(ctx, prints), steps_built.room])
         arr, rep.counts["street_trees"] = street_trees.settle(arr, room, prints, keep_off)
+        arr, rep.counts["trees_at_lamps"] = street_trees.clear_lamps(arr, furniture_load.mapped_lamps(ctx))
         np.save(out.parent / "trees.npy", arr)  # as they stand, for the fairs and film sets
         tx_, tz_ = (np.floor(arr[:, k] / TILE_SIZE).astype(int) for k in (0, 1))
         inp.trees = {}

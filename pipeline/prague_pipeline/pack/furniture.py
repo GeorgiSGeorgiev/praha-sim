@@ -313,13 +313,16 @@ def bins(yard: Yard, mapped: list, near: list) -> tuple[list, dict]:
     return rows, {"mapped": len(mapped), "drawn": n, "no_room": lost, "own": len(rows) - n}
 
 
-def lamps(yard: Yard, mapped: list, streets: list, paths: list, decks: list, old) -> tuple[list, dict]:
+def lamps(
+    yard: Yard, mapped: list, streets: list, paths: list, decks: list, old, crown=None
+) -> tuple[list, dict]:
     """`mapped`: (point, kind or None); `streets`: (line, metres from its middle to the kerb) and `paths`, for
-    our own; `decks`: (line, heights) of bridges' parapets; `old`: the old town, whose lamps are lanterns.
+    our own; `decks`: (line, heights) of bridges' parapets; `old`: the old town, whose lamps are lanterns;
+    `crown`: whether a point lies under a tree (none of our own stands there).
     Rows [x, z, y, a (the way the arm hangs), kind, own, on a deck]."""
     road = Lines(np.array([s[0] for s in streets], dtype=object))
     rail = Lines(np.array([shapely.LineString(q) for q, _ in decks], dtype=object))
-    rows, lost, on_deck = [], 0, 0
+    rows, lost, on_deck, shaded = [], 0, 0, 0
     taken = Taken(OWN_LAMP_FREE_M)
 
     def to_road(q: np.ndarray, reach: float = 16.0) -> tuple[float, float]:
@@ -365,6 +368,10 @@ def lamps(yard: Yard, mapped: list, streets: list, paths: list, decks: list, old
                 ]
                 for side, m in tries:
                     out = np.array([-d[1], d[0]]) * side
+                    if crown is not None and crown(c + out * m):
+                        got = None
+                        shaded += 1
+                        continue
                     got = yard.post(c + out * m, LAMP_R_M, 0.0 if m == off else 0.3)
                     if got:
                         break
@@ -381,6 +388,7 @@ def lamps(yard: Yard, mapped: list, streets: list, paths: list, decks: list, old
         "on_bridges": on_deck,
         "no_room": lost,
         "own": len(rows) - n,
+        "tries_under_a_tree": shaded,
     }
 
 

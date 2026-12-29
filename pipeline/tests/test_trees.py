@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 import shapely
 
 from prague_pipeline import canopy, tree_kinds, trees
@@ -143,3 +144,14 @@ def test_a_czech_name_in_osm_is_enough():
     )
     got = trees.from_osm(pts, pd.DataFrame({"osm_id": [], "geometry": []}))
     assert got["known"].tolist()[0] == tree_kinds.ID["redwood"]
+
+
+def test_no_lamp_goes_through_a_crown():
+    from prague_pipeline.pack import street_trees as st
+
+    trees = np.array([[0.0, 0, 12, 3, 8], [100, 0, 12, 3, 8], [200, 0, 5, 3, 8]])
+    out, n = st.clear_lamps(trees, np.array([[3.6, 0], [101, 0]]))
+    assert out[0, 4] == pytest.approx(6.6) and out[0, 3] == 3
+    assert int(out[1, 3]) & st.RAISED and out[1, 4] == 8
+    assert (out[2] == trees[2]).all()
+    assert n == {"crowns_cut_back": 1, "crowns_raised": 1}

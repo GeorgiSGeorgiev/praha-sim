@@ -13,7 +13,7 @@ from ..boundaries import area_bbox, area_polygon
 from ..context import Context
 from ..io import read_layer
 from . import furniture as fu
-from . import picnics, vehicle_room
+from . import picnics, playthings, vehicle_room
 from .frame import to_scene
 from .reach import Reach
 
@@ -165,6 +165,8 @@ def build(ctx: Context, blocked, foot: np.ndarray, water, ground, parapets=()) -
         old,
         _crowns(ctx),
     )
+    bodies = shapely.get_parts(shapely.union_all(shapely.make_valid(np.asarray(water))))
+    rows["play"], counts["play"] = playthings.places(yard, playthings.load(ctx), look[1], bodies, fu.noise)
     rows["picnics"], counts["picnics"] = picnics.places(yard, shapely.get_parts(parks), on_foot)
     # (what gave way a little may have come to stand over the water)
     counts["out_of_reach"] = {}

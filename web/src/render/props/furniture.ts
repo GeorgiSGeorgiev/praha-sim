@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { FADE_NOISE_GLSL } from '../fade';
 import { STREET_LIGHT_GLSL } from '../light';
 import { MAX_OUTAGES, shared, SNOW_GLSL } from '../materials';
+import { PLAY_KINDS, playShape } from './play-shapes';
 import { benchShape, binShape, LAMP_HEAD, lampShape } from './furniture-shapes';
 
 export interface FurnitureFile {
@@ -17,10 +18,12 @@ export interface FurnitureFile {
   bins: number[][];
   /** x, z, y, a (its arm hangs that way), kind, 1 our own, 1 on a bridge. */
   lamps: number[][];
+  /** x, z, y, a, kind (play-shapes.ts), width, 1 our own; not in older data. */
+  play?: number[][];
 }
 
 /** Seen to (m), dissolving over the last FADE of it. */
-const SEEN_M = { bench: 260, bin: 200, lamp: 620 } as const;
+const SEEN_M = { bench: 260, bin: 200, lamp: 620, play: 420 } as const;
 const FADE = 0.35;
 const CELL = 100;
 /** Filled anew when the camera has moved this far (m). */
@@ -49,6 +52,9 @@ export class Furniture {
     this.add(binShape(), SEEN_M.bin, f.bins.map((r) => [r[0]!, r[2]!, r[1]!, (r[0]! * 7) % 6, 1])); // prettier-ignore
     for (let k = 0; k < 3; k++)
       this.add(lampShape(k), SEEN_M.lamp, f.lamps.filter((r) => r[4] === k).map((r) => [r[0]!, r[2]!, r[1]!, r[3]!, 1])); // prettier-ignore
+    const play = f.play ?? [];
+    for (let k = 0; k < PLAY_KINDS.length; k++)
+      this.add(playShape(k), SEEN_M.play, play.filter((r) => r[4] === k).map((r) => [r[0]!, r[2]!, r[1]!, r[3]!, r[5]!])); // prettier-ignore
     this.sparks = lampSparks(f.lamps);
     this.group.add(this.sparks);
   }

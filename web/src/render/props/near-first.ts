@@ -34,7 +34,7 @@ export async function nearThings(
 ): Promise<NearThings | null> {
   if (!near) return null;
   const out: NearThings = {
-    furniture: { version: 1, fields: {}, benches: [], bins: [], lamps: [] },
+    furniture: { version: 1, fields: {}, benches: [], bins: [], lamps: [], play: [] },
     entrances: { version: 1, fields: [], entrances: [] },
   };
   try {
@@ -44,8 +44,8 @@ export async function nearThings(
       ),
     );
     for (const p of parts) {
-      for (const k of ['benches', 'bins', 'lamps'] as const)
-        out.furniture[k].push(...(p.furniture?.[k] ?? []));
+      for (const k of ['benches', 'bins', 'lamps', 'play'] as const)
+        out.furniture[k]!.push(...(p.furniture?.[k] ?? []));
       out.entrances.entrances.push(...(p.entrances?.entrances ?? []));
     }
   } catch (err) {

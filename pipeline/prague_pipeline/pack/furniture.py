@@ -13,6 +13,7 @@ import shapely
 
 from . import bench_rows as br
 from . import stop_posts as sp
+from .playthings import BOARD, FOUNTAIN
 
 VERSION = 1
 BENCH_DEEP_M, BENCH_LONG_M, SEAT_M = 0.6, 1.8, 0.6
@@ -419,7 +420,8 @@ def solid(rows: dict) -> list[tuple]:
     for x, z, _, a, _, long, _ in rows["benches"]:
         s = np.array([-np.sin(a), np.cos(a)]) * (long / 2 - 0.1)
         out.append((np.array([[x, z] - s, [x, z] + s]), BENCH_DEEP_M / 2, True))
-    for r, half in ((rows["bins"], 0.2), (rows["lamps"], 0.08)):
+    posts = [q for q in rows.get("play", []) if q[4] in (FOUNTAIN, BOARD)]
+    for r, half in ((rows["bins"], 0.2), (rows["lamps"], 0.08), ([q[:3] for q in posts], 0.25)):
         out += [(np.array([[q[0] - 0.2, q[1]], [q[0] + 0.2, q[1]]]), half, True) for q in r if not _deck(q)]
     return out
 
@@ -445,10 +447,11 @@ def encode(rows: dict) -> bytes:
             "bins": ["x", "z", "y", "own"],
             "lamps": ["x", "z", "y", "a", "kind", "own", "deck"],
             "picnics": ["x", "z", "a", "n"],
+            "play": ["x", "z", "y", "a", "kind", "long", "own"],
         },
         **{
             k: [[_short(v) for v in r] for r in rows.get(k, [])]
-            for k in ("benches", "bins", "lamps", "picnics")
+            for k in ("benches", "bins", "lamps", "picnics", "play")
         },
     }
     return json.dumps(doc, separators=(",", ":")).encode()

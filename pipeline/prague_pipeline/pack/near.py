@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .squares import SQUARE_M
 
-LISTS = {"furniture": ("benches", "bins", "lamps"), "entrances": ("entrances",)}
+LISTS = {"furniture": ("benches", "bins", "lamps", "play"), "entrances": ("entrances",)}
 """Files cut, and their lists; every row begins with x, z in metres."""
 
 
@@ -24,7 +24,7 @@ def build(files: dict[str, dict]) -> dict[int, dict]:
     out: dict[int, dict] = {}
     for name, doc in files.items():
         for key in LISTS[name]:
-            for row in doc[key]:
+            for row in doc.get(key, []):
                 part = out.setdefault(square(row[0], row[1]), {})
                 part.setdefault(name, {k: [] for k in LISTS[name]})[key].append(row)
     return out

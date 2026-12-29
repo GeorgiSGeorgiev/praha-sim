@@ -146,7 +146,7 @@ category are ours, so please move, add or strike whatever you like.
 | Žižkov TV Tower | 2137, 720 | yes | only if something looks wrong |
 | National Memorial on Vítkov with Jan Žižka (new) | 2075, -115 | yes | only if something looks wrong |
 | Church of the Sacred Heart | 2113, 1054 | yes | only if something looks wrong |
-| Žižkov Freight Station (new) | 3960, 271 | **no** | long concrete halls, front building to Olšanská |
+| Žižkov Freight Station (new) | 3960, 271 | yes | long concrete halls, front building to Olšanská |
 
 **2. Important (good to have)**
 
@@ -361,13 +361,13 @@ category are ours, so please move, add or strike whatever you like.
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
 | Sts Cyril and Methodius, Karlín | 1922, -424 | yes | only if something looks wrong |
-| Karlín Musical Theatre | 1434, -292 | **no** | main front |
-| Invalidovna | 2889, -828 | **no** | front, courtyard |
+| Karlín Musical Theatre | 1434, -292 | yes | main front |
+| Invalidovna | 2889, -828 | yes | front, courtyard |
 | Prague City Museum | 1238, -275 | yes | front and roof |
-| Libeň Château (new) | 3577, -2237 | **no** | front, chapel tower |
-| Libeň Gasholder (new) | 3883, -1485 | **no** | whole ball with its supports |
-| St Adalbert, Libeň (new) | 3570, -2377 | **no** | front with the turret |
-| Libeň Bridge (shared with Praha 7) | 2758, -1763 | **no** | arches; its state after the rebuilding |
+| Libeň Château (new) | 3577, -2237 | yes | front, chapel tower |
+| Libeň Gasholder (new) | 3883, -1485 | yes | whole ball with its supports |
+| St Adalbert, Libeň (new) | 3570, -2377 | yes | front with the turret |
+| Libeň Bridge (shared with Praha 7) | 2758, -1763 | as every bridge | arches; its state after the rebuilding |
 
 **2. Important (good to have)**
 
@@ -403,7 +403,7 @@ category are ours, so please move, add or strike whatever you like.
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| O2 arena (new) | 5181, -1922 | **no** | whole hall from two sides, roof |
+| O2 arena (new) | 5181, -1922 | yes | whole hall from two sides, roof |
 | O2 universum (new) | 5168, -1822 | **no** | front |
 
 **2. Important (good to have)**
@@ -426,12 +426,12 @@ category are ours, so please move, add or strike whatever you like.
 
 | Sight | x, z | Model | What photos help |
 |---|---|---|---|
-| St Wenceslas, Vršovice (new) | 2726, 2031 | **no** | stepped nave, slender tower |
-| Hus Congregation House, Vinohrady (new) | 1977, 1455 | **no** | front with the tower and chalice |
+| St Wenceslas, Vršovice (new) | 2726, 2031 | yes | stepped nave, slender tower |
+| Hus Congregation House, Vinohrady (new) | 1977, 1455 | yes | front with the tower and chalice |
 | Vinohrady Water Tower (new) | 1997, 1367 | yes | only if something looks wrong |
 | Strašnice Crematorium (new) | 4543, 1262 | **no** | main hall from the front |
-| Slavia stadium, Eden (new) | 3598, 2227 | **no** | two sides from outside |
-| Vršovice Château (Rangherka) (new) | 2234, 1956 | **no** | front |
+| Slavia stadium, Eden (new) | 3598, 2227 | yes | two sides from outside |
+| Vršovice Château (Rangherka) (new) | 2234, 1956 | yes | front |
 
 **2. Important (good to have)**
 

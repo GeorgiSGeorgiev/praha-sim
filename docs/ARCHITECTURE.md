@@ -76,7 +76,7 @@ Claude handles `npm install`, `uv sync` and `npx playwright install chromium`.
 | Layer | Choice |
 |---|---|
 | World frame | Sources in S-JTSK / Krovak East-North (EPSG:5514). Local origin at Old Town Square. 1 unit = 1 m, y-up. |
-| Tiles | 1 × 1 km. LOD0 full detail (< ~1.5 km). LOD1 simplified (< ~6 km). LOD2 skyline silhouettes. |
+| Tiles | 1 × 1 km. LOD0 full detail (< ~1.5 km). LOD1 simplified (< 2.2 to 5 km by device tier). LOD2 skyline silhouettes. |
 | Terrain | 10 m runtime heightmap. 2–5 m DEM in the Vltava corridor, offline, for floods. |
 | Buildings | Real footprints. Heights and roof shapes from the IPR 3D model (LOD2 where available). Floors, flats, construction type and use from RÚIAN. Era and style from §7A. Roof colour from the IPR orthophoto. |
 | Roads | Real OSM centrelines, lanes and speed limits. The simulation graph merges degree-2 nodes (an estimated 50–80k drivable edges). |

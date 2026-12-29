@@ -90,8 +90,6 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Streets whose own line runs through a house without an opening**, so cars drive through its wall: (1540, -1342), (-2765, 1732), (458, 349), (-1061, 288), (-1124, -44), (-1217, 457), (-324, 105),
   (490, 1509), (712, 1460), (-2126, -231), (1620, -728), (517, -195), (-1356, 1513). Each needs a look at what is really there: a passage, or a line drawn beside its street.
 - **Buses and trams cut houses** at about 40 places, because their line comes from the timetable's own shape: the embankment (-455 to -205, 1300), (-1234, 2114), (1214, -1300), (-1450 to -1590, 20).
-- **A turn that ends in a garden wall** at (-2099, -317): the lane swings out for the house and meets the wall opposite. To do with the next build of the map data:
-  `house_room.py` `corners` keeps the walls up to 1.6 m farther out (as far as a lane lies over); then the limit in `walls-pilot.test.ts` goes back from 10 to 1. Retaining walls 47 (were 40) and parapets 38 here, 43 with the newer map data CI builds from (were 35; the test allows 45) are not yet looked at by the lanes that move over.
 
 ## From making room for the city (round 2, 2026-12-28)
 
@@ -100,3 +98,19 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Growing holds the simulation up** for 130 to 240 ms, once per growth, on the simulation's own thread (the picture runs on). Most of it is taking over the changes.
 - **After a jump far away** the streets there come alive about 8 s later: the houses are there at once, cars and people not.
 - **Numbers over the whole city** (streets closed in a flood) count the part of the city the simulation holds.
+- **Property tax coefficients** in `districts_econ.E1.yaml` (1.5 and 2.0) may be out of date; the ordinance could not be read by the research, so Praha 9 and 10 have none.
+
+## From ring 1, part A: the east (2026-12-29)
+
+- **A road over another drawn too low** ("wall under a road"): looked at again. The ten listed places are not crossings but heads of bridges, where a deck ends and the wall below carries the street that goes on. The rule for
+  crossings (`pack/overpass.py`) does not reach them, and a general one was not found: both streets' heights would have to be settled together with the wall between them.
+- **Buses of one line graze the outer railing** of the ramp at Most Barikádníků, (1770 to 1860, -3120), up to 1.4 m: their line comes from the timetable's own shape. Cars and lorries keep clear there.
+- **One stop post stands in a car's turn** by 0.2 m: Nemocnice Bulovka - onkologie, (2974, -3273). The pack knows lanes and lines, not the turns the game draws.
+- **An eighth traffic light in a house:** for people at (2788, 2265).
+- **Pavements that run into a wall** (`midfree.ts`): 232 of 53,314 walkways, the longest beside V Holešovičkách and Povltavská, (2519, -2156), (2574, -2899), (3350, -1950). People keep to the free part.
+- **Trams and metro trains of both directions on one drawn track** also at (3807, -1820), (2174, -569), (4972, -2039): under ground, seen in the x-ray view only.
+- **Bicycles at Jiřího z Poděbrad** (1863, 1167) wait in one knot for up to a minute.
+- **No gravestones:** Olšany and the other large cemeteries have their paths and (estimated) trees, but stand without graves.
+- **Census:** one small census district (342068) has no row in the published table and counts no residents.
+- **Not confirmed by a second source:** some addresses of notable houses, two legal graffiti walls (placed roughly), how many visitors the stadiums draw on a match day (estimates, marked as such). No published ringing times
+  for the bells of Libeň and Vršovice were found, so these churches do not ring yet.

@@ -628,11 +628,13 @@ Marks as above. Every part is pushed on its own when its tests are green. The ri
 - [ ] **2. Make room**
   - [x] Measured, 25 views on the UHD 630, before and after: see `m9-todo.md` for the first visit (13.4 -> 9.4 MB); frame time and step the same within 0.6 ms.
   - [x] Network, flows, footways, flood closings, walls and kerbs in squares of 1 km (`pack/squares.py`, `web/src/sim/region/`), loaded round the camera; the timetable without its repetitions (1.8 MB -> 0.4 MB, still for the whole city: every line vehicle needs its whole way); the files of fires and floods only when one happens.
-  - [ ] Still one file for the area: landmarks (425 kB), furniture (258), homes (135), content (122), crossings (109), projects, entrances, staircases. They come in squares when a part of the ring brings the first visit over 10 MB (`visit.mjs`).
+  - [ ] Still one file for the area: landmarks (478 kB with the east), furniture (374), homes (199), crossings (166), content (152), projects, entrances, staircases. To be cut in squares when a part brings the first visit over 10 MB again.
+  - [x] Far districts no longer in middle detail (part A had brought the first visit to 12.1 MB and the frame time up by 1.9 ms): middle detail reaches 2.6 km instead of 6 (Medium), where a roof is a pixel or two high, and until the
+    city can be used only 1.5 km; the rest is refined after, blending as ever (`tier.ts` `lod1Distance`, `tile-manager.ts`). So neither grows with the city any more, except for the coarse tiles (23 kB each).
   - [x] The simulation holds a region round the camera and lets it grow without a visible change: a second worker builds the larger city, only the differences are laid over the running one. Proof: `region-grow.test.ts`, a world that grew equals one built in one go, table for table. (`?region=all` holds everything from the start.)
   - [x] The game behaves as before on the present area (all tests), step and first visit not above today's.
-- [ ] **3. The build:** areas by cadastral code, packing in parallel, jobs under 30 minutes, caches.
-- [ ] **4. Part A, east:** rest of Karlín, Žižkov and Vinohrady; Vršovice, Libeň. Facts, crucial sights, checks, look, publish.
+- [x] **3. The build:** areas by cadastral code; two jobs in CI, `layers` (stages 01 to 12) and `data` (14, 15 and the checks); packing on all processor cores on Linux (`pack/aside.py`; one after another on Windows).
+- [x] **4. Part A, east:** rest of Karlín, Žižkov and Vinohrady; Vršovice, Libeň. Facts, crucial sights, checks, look, publish.
 - [ ] **5. Part B, south:** rest of Smíchov and Nusle; Podolí, Radlice, Košíře; Dvorecký most, Pankrác with metro D, Nusle Bridge.
 - [ ] **6. Part C, west and north:** rest of Hradčany and Bubeneč; Dejvice, Střešovice, Břevnov, Troja; Stromovka, the zoo.
 - [ ] **7. Roads drawn too low over others** ("wall under a road"), solved for all roads together.

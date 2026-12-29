@@ -76,6 +76,8 @@ Round 4 (2026-12-23). Roofs: `square-dome`, `orb`, `cross`, `lantern-onion`, `sq
 Facade keys: `bow` (curved front), `balconies`, `crown`, `knobs`, and gables `baroque` and `stepped-bay` with `window_m`.
 `outline` on a `body`: a generator of its own draws the building over this outline (Dancing House).
 
+Tower key `extra.legs` with `roof: orb`: a ball tank on legs (the gasholder of Libeň, 2026-12-28).
+
 Round 5 (2026-12-24, from the user's photos). Tier kinds: `corbel` (row of small arches under a cornice), `ribbon` (one
 long window), `round-portal`. Roofs: `gabled-spire` (`gable_h_m`, `pin_h_m`, `spire_w_m`), `onion-lantern`, `deck-hip`
 (hipped roof round a railed flat top, front bowed by `bow_m`), `sails` (the two crossed shells of Emmaus). Gable

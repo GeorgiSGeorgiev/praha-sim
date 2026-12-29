@@ -9,7 +9,7 @@ import { FIELD, FIELD_DECL } from '../field-lens';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './open-cuts';
 import { uLeafDay } from '../weather-look';
-import { uTreeRadius } from '../trees/tree-look';
+import { uTreeRadius, uTreeWind } from '../trees/tree-look';
 import { ZOO_GROUND, ZOO_GROUND_CUT, ZOO_GROUND_DECL, ZOO_GROUND_LOOK } from '../zoo/ground';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 
@@ -18,6 +18,7 @@ varying vec3 vGroundWp;
 varying float vGroundUp;
 uniform float uTreeRadius;
 uniform float uLeafDay;
+uniform vec2 uTreeWind;
 uniform sampler2D uCls;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) {
@@ -80,6 +81,24 @@ const SURFACES = /* glsl */ `
       if (shaded) {
         float bare_ = smoothstep(0.5, 0.75, big * 0.45 + some * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.165, 0.125, 0.08), 0.55 * bare_ * mid);
+      }
+      // crocuses in March, daffodils in April, in drifts; the first fallen leaves lie under the crowns (estimates)
+      float early = smoothstep(62.0, 70.0, uLeafDay) * (1.0 - smoothstep(88.0, 98.0, uLeafDay));
+      float later = smoothstep(88.0, 98.0, uLeafDay) * (1.0 - smoothstep(118.0, 128.0, uLeafDay));
+      float fallen = shaded ? smoothstep(272.0, 305.0, uLeafDay) * (1.0 - smoothstep(338.0, 356.0, uLeafDay)) : 0.0;
+      float dots = 1.0 - smoothstep(25.0, 85.0, gDist);
+      if (max(early + later, fallen) > 0.0 && dots > 0.0) {
+        vec2 cell = floor(q * 5.0);
+        vec2 at = fract(q * 5.0) - 0.5 - 0.6 * (vec2(gHash(cell + 1.0), gHash(cell + 6.0)) - 0.5);
+        float drift = smoothstep(0.66, 0.76, gNoise(q * 0.11 + 70.0) * 0.75 + some * 0.25);
+        float pick = gHash(cell + 4.0);
+        vec3 petal = later > early ? vec3(0.8, 0.6, 0.06) : pick < 0.45 ? vec3(0.36, 0.2, 0.6) : pick < 0.75 ? vec3(0.75, 0.73, 0.7) : vec3(0.8, 0.55, 0.05);
+        float bulb = (early + later) * drift * step(0.45, gHash(cell)) * (1.0 - smoothstep(0.12, 0.2, length(at)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, petal, bulb * dots);
+        vec3 leaf = mix(vec3(0.5, 0.33, 0.06), vec3(0.33, 0.13, 0.04), pick);
+        float lies = step(1.0 - 0.75 * fallen, gHash(cell + 9.0)) * (1.0 - smoothstep(0.22, 0.34, length(at * vec2(1.0, 1.5))));
+        diffuseColor.rgb = mix(diffuseColor.rgb, leaf, lies * dots);
+        diffuseColor.rgb = mix(diffuseColor.rgb, leaf, 0.35 * fallen * (1.0 - dots) * mid);
       }
     } else if (gClass == 12 || gClass == GARDEN_PAVED || gClass == 11) {
       // gravel: grains and paler runs
@@ -190,6 +209,23 @@ float gRim = 0.0; // 1 at the border between two kinds of ground, 0 from half a 
 }
 `;
 
+/** Sun through the leaves: spots of light that wander over the shade under a crown (needs WET_MIRROR's place). */
+const DAPPLES = /* glsl */ `
+#if defined(PRAHA_AIR) && NUM_DIR_LIGHTS > 0
+if (gKind >= 128 && gKind < 255 && airSunLit < 0.95 && uLens < 0.5) {
+  float seen = 1.0 - smoothstep(40.0, 130.0, distance(vGroundWp, cameraPosition));
+  float leafy = smoothstep(108.0, 135.0, uLeafDay) * (1.0 - smoothstep(292.0, 318.0, uLeafDay));
+  float sunOn = max(dot(normal, directionalLights[0].direction), 0.0);
+  if (seen * leafy * sunOn > 0.0) {
+    float t = uTreeWind.y;
+    vec2 way = vec2(sin(t * 0.9 + vGroundWp.x * 0.3), cos(t * 0.7 + vGroundWp.z * 0.3)) * (0.05 + uTreeWind.x * 0.8);
+    vec2 q = vGroundWp.xz + way;
+    float spots = smoothstep(0.56, 0.72, gNoise(q * 1.9) * 0.55 + gNoise(q * 4.7 - way * 3.0) * 0.45);
+    reflectedLight.directDiffuse += BRDF_Lambert(diffuseColor.rgb) * directionalLights[0].color * sunOn * spots * 0.6 * seen * leafy * (1.0 - airSunLit);
+  }
+}
+#endif`;
+
 const code = (v: number): string => (v / 255).toFixed(4);
 
 /** The terrain's ground material: baked colours (`map`), grass detail, and `alphaTest` under water. */
@@ -216,6 +252,7 @@ export function groundMaterial(
     s.uniforms.uTreeRadius = uTreeRadius;
     s.uniforms.uCls = { value: classes };
     s.uniforms.uLeafDay = uLeafDay;
+    s.uniforms.uTreeWind = uTreeWind;
     s.uniforms.uXray = XRAY;
     s.uniforms.uPortA = PORTAL_A;
     s.uniforms.uPortB = PORTAL_B;
@@ -239,9 +276,9 @@ export function groundMaterial(
         '#include <lights_lambert_pars_fragment>',
         `#include <lights_lambert_pars_fragment>\n${WEATHER_GLSL}`,
       )
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${DAPPLES}\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v12-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v13-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

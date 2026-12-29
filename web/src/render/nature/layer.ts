@@ -98,11 +98,12 @@ function material(kind: number): THREE.MeshLambertMaterial {
         '#include <color_fragment>',
         // what dies back turns to straw, what sheds its leaves goes leaf by leaf
         `#include <color_fragment>\n${falls ? 'if (vDead > 0.02 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) < vDead * 0.92) discard;' : ''}
+${kind === THING.tuft ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.75) * vec3(0.95, 0.86, 0.95);' : ''}
 ${flies ? 'diffuseColor.rgb *= vGone < 0.45 ? vec3(0.95, 0.95, 0.9) : vGone < 0.7 ? vec3(0.95, 0.85, 0.2) : vGone < 0.88 ? vec3(0.85, 0.32, 0.08) : vec3(0.25, 0.45, 0.95);' : ''}
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.28, 0.15) * (0.5 + 2.2 * diffuseColor.g), vDead);`,
       );
   };
-  m.customProgramCacheKey = () => `praha-nature-v3-${kind}`;
+  m.customProgramCacheKey = () => `praha-nature-v4-${kind}`;
   return m;
 }
 

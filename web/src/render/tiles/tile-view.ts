@@ -151,7 +151,7 @@ export class TileView {
     this.group.add(terrain);
 
     if (p.water) {
-      const make = (): THREE.Material => waterMaterial(kinds, p.tx * TILE, p.tz * TILE, TILE);
+      const make = (): THREE.Material => waterMaterial();
       const wm = make();
       this.materials.push(wm);
       const w = new THREE.Mesh(geometry(p.water), wm);

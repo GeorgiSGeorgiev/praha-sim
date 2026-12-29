@@ -1,15 +1,16 @@
 // The water of the river, the ponds and the streams: the sky and the trees of the shore mirrored in small ripples, a
 // colour that changes slowly over the surface, lighter where it is shallow, and streaks that drift down a stream.
 //
-// What stands on the shore is read from the tile's own ground classes: a mirrored ray walks over the raster, and where
+// What stands on the shore is read from a picture of the trees round the camera (shore-trees.ts): a mirrored ray walks over it, and where
 // it passes under the crowns there it shows leaves instead of sky. (Houses are not in that picture.)
 import * as THREE from 'three';
 import { RIVER_GLINT } from '../air';
+import { uShoreAt, uShoreTrees } from './shore-trees';
 import { XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 
 const STEPS = 12;
 /** Farther than this no tree is looked for in the mirror (m): the ripples have blurred everything. */
-const MIRROR_M = 700;
+const MIRROR_M = 560;
 
 /** x: how far the ponds are frozen (0–1), y: mist over them. */
 export const uPond = { value: new THREE.Vector2() };
@@ -28,8 +29,8 @@ const DECL = /* glsl */ `
 uniform vec2 uPond;
 varying vec3 vWaterCol;
 varying vec3 vWaterWp;
-uniform sampler2D uCls;
-uniform vec3 uTileAt; // corner x, z of the tile, one over its size
+uniform sampler2D uShoreTrees;
+uniform vec3 uShoreAt; // corner x, z of the picture, one over its size
 float aHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float aNoise(vec2 p) {
   vec2 i = floor(p);
@@ -46,12 +47,12 @@ float shoreTrees(vec2 p, vec3 r, float far, float t) {
   float hit = 0.0;
   float s = 3.0 * (0.72 + 0.5 * aNoise(p * vec2(2.3, 2.9) + t * 0.6)); // no step shows as an edge
   for (int i = 0; i < ${STEPS}; i++) {
-    vec2 q = (p + d * s - uTileAt.xy) * uTileAt.z;
+    vec2 q = (p + d * s - uShoreAt.xy) * uShoreAt.z;
     if (max(abs(q.x - 0.5), abs(q.y - 0.5)) < 0.5) {
-      float c = textureLod(uCls, q, 0.0).r * 255.0;
-      if (c > 127.5 && c < 254.0) {
-        float high = 10.0 + 9.0 * aNoise((p + d * s) * 0.13);
-        hit = max(hit, 1.0 - smoothstep(high - 5.0, high + 3.0, rise * s));
+      float c = smoothstep(0.1, 0.7, textureLod(uShoreTrees, q, 0.0).r);
+      if (c > 0.0) {
+        float high = 11.0 + 9.0 * aNoise((p + d * s) * 0.13);
+        hit += (1.0 - hit) * c * (1.0 - smoothstep(high - 8.0, high + 4.0, rise * s));
       }
     }
     s *= 1.45;
@@ -93,7 +94,7 @@ const COLOUR = /* glsl */ `
 const MIRROR = RIVER_GLINT.replace(
   'airAdd = (airSky(r) - own) * f',
   `vec3 lit = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(0.03));
-  vec3 seen = mix(airSky(r), uAir[15].rgb * lit * 0.42, 0.92 * shoreTrees(wp, normalize(mix(vec3(dir.x, abs(dir.y), dir.z), r, 0.3)), wd, t));
+  vec3 seen = mix(airSky(r), uAir[15].rgb * lit * 0.42, 0.92 * shoreTrees(wp, normalize(mix(vec3(dir.x, abs(dir.y), dir.z), r, 0.22)), wd, t));
   bool pond = length(vWaterCol.yz) > 0.1;
   if (pond) f *= 1.0 - 0.85 * uPond.x;
   float veil = 0.0;
@@ -103,19 +104,14 @@ const MIRROR = RIVER_GLINT.replace(
 );
 if (MIRROR === RIVER_GLINT) throw new Error('water: the glint of the river has changed');
 
-export function waterMaterial(
-  classes: THREE.Texture,
-  x: number,
-  z: number,
-  size: number,
-): THREE.MeshPhongMaterial {
+export function waterMaterial(): THREE.MeshPhongMaterial {
   const m = new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x1c2328, shininess: 40 });
   m.defines = { HAZE_PIXEL: '' };
   m.onBeforeCompile = (s) => {
     s.uniforms.uXray = XRAY;
     s.uniforms.uPond = uPond;
-    s.uniforms.uCls = { value: classes };
-    s.uniforms.uTileAt = { value: new THREE.Vector3(x, z, 1 / size) };
+    s.uniforms.uShoreTrees = uShoreTrees;
+    s.uniforms.uShoreAt = uShoreAt;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -131,6 +127,6 @@ export function waterMaterial(
       .replace('#include <map_fragment>', COLOUR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MIRROR}`);
   };
-  m.customProgramCacheKey = () => 'praha-water-v6';
+  m.customProgramCacheKey = () => 'praha-water-v7';
   return m;
 }

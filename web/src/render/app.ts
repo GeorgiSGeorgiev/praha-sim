@@ -13,6 +13,7 @@ import { uTreeEye, uTreeRadius } from './trees/tree-look';
 import { installTrees } from './trees/tree-models';
 import { NatureLayer } from './nature/layer';
 import { ParkPlay } from './parks/play-layer';
+import { ShoreTrees } from './tiles/shore-trees';
 import { setPonds, uPond } from './tiles/water-look';
 import { FilmCam } from './follow/film-cam';
 import { Follow } from './follow/follow';
@@ -509,6 +510,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const nature = new NatureLayer(scene, tiles);
+  const shoreTrees = new ShoreTrees((x, z) => tiles.classAt(x, z));
   const parkPlay = new ParkPlay(scene, {
     open: (x, z) => PLAY_GRASS.has(tiles.classAt(x, z)) && !fairsLayer.taken(x, z, 2),
     heightAt: (x, z) => tiles.heightAt(x, z),
@@ -625,6 +627,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     people.look(agents.sim, rig.camera);
     setPonds(weather.now.temp, river.wind, weather.now.cloud, river.day);
     river.ice = uPond.value.x;
+    shoreTrees.update(rig.camera.position.x, rig.camera.position.z, dt);
     birdsLayer.update(dt, pace, river, rig.camera);
     parkPlay.update(pace, dt, { day: river.day, temp: weather.now.temp, rain: river.rain, wind: river.wind }, rig.camera); // prettier-ignore
     gardens.live(pace, dt, { day: river.day, temp: weather.now.temp, rain: river.rain, wind: river.wind }, clock.time / 3_600_000, rig.camera); // prettier-ignore
@@ -854,6 +857,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       zoo.dispose();
       gardens.dispose();
       nature.dispose();
+      shoreTrees.dispose();
       parkPlay.dispose();
       harvest.dispose();
       laneArrows.dispose();

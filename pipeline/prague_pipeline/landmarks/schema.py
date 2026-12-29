@@ -15,7 +15,7 @@ HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 KINDS = {
     "lattice-tower", "tv-tower", "gate-tower", "town-hall-tower", "dancing-house", "church-towers",
     "dome-building", "roof-landmark", "church", "tower", "theatre", "museum", "palace", "synagogue",
-    "station", "pavilion", "monument", "hall", "bridge", "embankment",
+    "station", "pavilion", "monument", "hall", "bridge", "embankment", "works",
 }  # fmt: skip
 PART_TYPES = (
     "tower",
@@ -34,6 +34,7 @@ PART_TYPES = (
     "dormers",
     "embankment",
     "stairs",
+    "works",
 )
 # kinds whose parts default to a one-off generator instead of `tower`
 KIND_PART_TYPE = {"tv-tower": "tv-tower", "dancing-house": "dancing-house"}
@@ -240,6 +241,10 @@ def check_part(rec: dict, p: dict, j: int) -> list[str]:
     t = part_type(rec, p, j)
     if t not in PART_TYPES:
         return [f"parts[{j}].type {t!r} is not one of {list(PART_TYPES)}"]
+    if t == "works":
+        from .works import check
+
+        return check(p, j)
     if p.get("role") is not None and p["role"] not in ROLES:
         out.append(f"parts[{j}].role {p['role']!r} is not one of {sorted(ROLES)}")
     for k in REQUIRED.get(t, ()):

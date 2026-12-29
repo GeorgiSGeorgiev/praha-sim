@@ -10,6 +10,7 @@ import { MAX_OUTAGES, shared, SNOW_GLSL } from '../materials';
 import { DETAIL_VERTEX_DECL, DETAIL_VERTEX_MAIN } from './detail-fade';
 import { Geom } from './geom';
 import { buildLandmark, type LandmarkGeoms } from './generators/index';
+import { Scrapers } from './scrapers';
 import type { Landmark, LandmarkFile } from './types';
 
 /** Distance band (m) over which near detail dissolves out and the far shell in. */
@@ -80,7 +81,10 @@ const HOLES = typeof location !== 'undefined' && new URLSearchParams(location.se
 export class LandmarkLayer {
   readonly meshes: THREE.Mesh[] = [];
   readonly list: Landmark[];
+  /** Turning bridges of settling basins: drawn, but not picked and no roofs to land on. */
+  readonly scrapers: Scrapers;
   private readonly nearMeshes: THREE.Mesh[] = [];
+  private moved = 0;
   private readonly uSel = { value: -1 };
   private readonly uPxPerM = { value: 1000 };
 
@@ -99,6 +103,7 @@ export class LandmarkLayer {
       }
     });
     const materials = [0, 1, 2].map((i) => this.material(i));
+    this.scrapers = new Scrapers(this.list, materials[1]!);
     for (const g of cells.values())
       (['main', 'near', 'far'] as const).forEach((band, i) => {
         if (g[band].triangles === 0) return;
@@ -114,9 +119,12 @@ export class LandmarkLayer {
       });
   }
 
-  /** Skip the fine detail of cells where all of it is dissolved out already (every frame); `heightPx` of the picture. */
-  update(cam: THREE.PerspectiveCamera, heightPx: number): void {
+  /** Skip the fine detail of cells where all of it is dissolved out already (every frame); `heightPx` of the
+   * picture, `pace` the seconds that passed in it. */
+  update(cam: THREE.PerspectiveCamera, heightPx: number, pace = 0): void {
     const eye = cam.position;
+    this.moved += pace;
+    this.scrapers.turn(this.moved, eye, BAND[1]);
     this.uPxPerM.value = heightPx / (2 * Math.tan((cam.fov * Math.PI) / 360));
     for (const m of this.nearMeshes) {
       const s = m.geometry.boundingSphere!;
@@ -147,7 +155,7 @@ export class LandmarkLayer {
   }
 
   dispose(): void {
-    for (const m of this.meshes) {
+    for (const m of [...this.meshes, ...this.scrapers.meshes]) {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     }
@@ -173,7 +181,7 @@ export class LandmarkLayer {
         )
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);\nvUpLm = objectNormal.y;\nvMatLm = aMat;\nvPosLm = position;\nvNrmLm = objectNormal;' +
+          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvPosLm = position;\nvNrmLm = objectNormal;\n#ifdef USE_INSTANCING\nvPosLm = (instanceMatrix * vec4(position, 1.0)).xyz;\nvNrmLm = mat3(instanceMatrix) * objectNormal;\n#endif\nvDistLm = distance(vPosLm, cameraPosition);\nvUpLm = vNrmLm.y;\nvMatLm = aMat;' +
             (band === 0 ? DETAIL_VERTEX_MAIN : ''),
         );
       s.fragmentShader = s.fragmentShader
@@ -197,7 +205,7 @@ export class LandmarkLayer {
           '#include <dithering_fragment>\ngl_FragColor = gl_FrontFacing ? vec4(0.25, 0.25, 0.25, 1.0) : vec4(1.0, 0.0, 1.0, 1.0);',
         );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v7-${band}-${HOLES}`;
+    m.customProgramCacheKey = () => `praha-landmark-v8-${band}-${HOLES}`;
     return m;
   }
 }

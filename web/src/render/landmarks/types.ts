@@ -27,7 +27,62 @@ export interface MonumentPiece {
 /** A model part. Heights (bodyTop, roofTop …) are metres above the landmark's ground; y0 is absolute.
  * `type` names the generator (render/landmarks/generators/; docs/landmark-models.md); older files
  * without it are towers. Placed parts carry x, z, plan, w, d, az; facades carry their wall line. */
+/** A tank of a technical works; heights over `y` (m), `foot` the lowest ground at its wall. */
+export interface WorksTank {
+  at: [number, number];
+  r: number;
+  y: number;
+  foot: number;
+  eave: number;
+  top: number;
+  roof: string;
+  wall: string;
+  cap?: string;
+  /** Upright ribs on the wall; metres of legs under a silo; [from, to, colour] of a painted band. */
+  ribs?: number;
+  legs?: number;
+  band?: [number, number, string];
+  /** Compass bearing of the ladder; colour of the upper railing. */
+  ladder?: number;
+  rail?: string;
+}
+
+/** A round settling basin: open water, or the dry `floor` of a drained one; bearing of its bridge. */
+export interface WorksBasin {
+  at: [number, number];
+  r: number;
+  y: number;
+  water?: string;
+  floor?: string;
+  bridge?: number;
+}
+
+/** Technical works (pipeline landmarks/works.py): absolute heights, points [x, z] or [x, z, y]. */
+export interface Works {
+  tanks?: WorksTank[];
+  walks?: { from: [number, number, number]; to: [number, number, number]; w?: number }[];
+  pipes?: {
+    line: number[][];
+    d: number;
+    n?: number;
+    gap?: number;
+    colour?: string;
+    /** Supports: [x, z, ground, pipe, bearing]. */
+    posts: [number, number, number, number, number][];
+  }[];
+  boxes?: { at: [number, number]; w: number; d: number; az: number; h: number; y: number; wall: string; roof?: string }[]; // prettier-ignore
+  basins?: WorksBasin[];
+  lanes?: { at: [number, number]; w: number; d: number; az: number; nu: number; nv: number; y: number; water?: string; slabs?: number }[]; // prettier-ignore
+  containers?: { at: [number, number]; az: number; colour: string; y: number; open?: number; l?: number }[];
+  trucks?: { at: [number, number]; az: number; colour: string; y: number }[];
+  cranes?: { at: [number, number]; y: number; elbow: [number, number, number]; tip: [number, number, number]; colour: string }[]; // prettier-ignore
+  lamps?: { at: [number, number]; y: number; h?: number }[];
+  fences?: { line: number[][]; h?: number }[];
+}
+
 export interface LandmarkPart {
+  /** Technical works: tanks, pipes, basins … */
+  works?: Works;
   type?: string;
   name?: string;
   /** Part colours overriding the landmark's. */

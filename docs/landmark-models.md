@@ -131,3 +131,17 @@ A preview with new landmarks over old tiles still shows the city layer's old bui
    the benchmark viewpoints or `?cam=`.
 4. A new part type is code: add `schema.py` keys, a `parts.py` converter, a generator in
    `web/src/render/landmarks/generators/`, register it, and add a pipeline test and a Vitest test.
+
+## Technical works (part type `works`)
+
+2026-12-29, `landmarks/works.py`, `generators/works.ts`, `yard.ts`, `scrapers.ts`; first used in
+`landmark_models.U1.yaml` (Central Wastewater Treatment Plant). Rows are **scene metres** (x east, z south of Old Town
+Square) and heights above the ground, read off the ČÚZK surface model and the orthophoto, so the part says `measured`
+(from what) or `estimate: true`. Lists: `tanks` (`at`, `r`, `eave`, `top`, `roof`: `hub` cone with a round hub, `bell`
+gas bell with braces, `disc`, `shaft` tower with a walk round an inner dome, `cone`, `flat`; `wall`, `cap`, `ribs`,
+`legs`, `band`, `ladder`, `rail`), `walks`, `pipes` (corners become bends, a support every 9 m), `boxes`, `basins`
+(`water` or a drained `floor`, `bridge` bearing), `lanes` (channels: `nu` x `nv`), `containers`, `trucks`, `cranes`,
+`lamps`, `fences`. Each row stands on the drawn ground at its own place. Mapped buildings with 60 % of their footprint
+under the tanks and boxes are hidden. Railings, ribs and rungs are in the near band and dissolve. Bridges of basins with
+water turn once in 15 minutes (`scrapers.ts`, one instanced mesh). The ground has no pits, so water and floors lie a hand
+over it. There is no key for guards, cameras or alarms, on purpose.

@@ -1,0 +1,198 @@
+# Technical works as geometry (part type `works`, docs/landmark-models.md): the old line of the Central Wastewater
+# Treatment Plant on Císařský ostrov. Rows are scene metres (x east, z south of Old Town Square), heights above ground.
+# Positions, radii and heights were read off the open surface and terrain models of ČÚZK (DMP OK minus DMR 5G) and the
+# open orthophoto of IPR Praha, both 2026-12-29. Colours, railings, supports, lamps and parked vehicles are estimates.
+
+- id: ucov-digesters
+  name: { cs: "Vyhnívací nádrže ÚČOV", en: "Sludge digestion tanks of the wastewater plant" }
+  kind: works
+  location: { lat: 50.112583, lon: 14.401790, osm: "way/29997009" }
+  height_m: { value: 17.4, measured: "cuzk surface model" }
+  parts:
+    - type: works
+      name: "twelve tanks round three towers"
+      measured: "ČÚZK DMP OK minus DMR 5G, IPR orthophoto; walls and colours estimated from photos"
+      tanks:
+        - { at: [-1454.6, -2806.4], r: 11.0, eave: 11.5, top: 16.7, roof: hub, wall: "#83A08C", cap: "#A9B4B9", ladder: 214, rail: "#B9A06A" }
+        - { at: [-1429.6, -2802.0], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#83A08C", cap: "#A9B4B9", ladder: 306, rail: "#B9A06A" }
+        - { at: [-1402.5, -2797.3], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#56719F", cap: "#A9B4B9", ladder: 215, rail: "#B9A06A" }
+        - { at: [-1377.2, -2792.8], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#83A08C", cap: "#A9B4B9", ladder: 306, rail: "#B9A06A" }
+        - { at: [-1350.2, -2788.1], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#83A08C", cap: "#A9B4B9", ladder: 215, rail: "#B9A06A" }
+        - { at: [-1325.3, -2783.9], r: 11.4, eave: 11.5, top: 16.5, roof: hub, wall: "#C9CACD", cap: "#B3A996", ribs: 24, ladder: 304, rail: "#B9A06A" }
+        - { at: [-1458.9, -2781.4], r: 11.3, eave: 12.3, top: 17.1, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 344, rail: "#BFA468" }
+        - { at: [-1433.9, -2777.0], r: 11.3, eave: 12.3, top: 17.4, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 256, rail: "#BFA468" }
+        - { at: [-1406.8, -2772.3], r: 11.4, eave: 12.3, top: 17.4, roof: bell, wall: "#56719F", cap: "#BEBFBA", ladder: 345, rail: "#BFA468" }
+        - { at: [-1382.0, -2767.9], r: 11.4, eave: 12.3, top: 17.3, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 255, rail: "#BFA468" }
+        - { at: [-1355.0, -2763.2], r: 11.3, eave: 12.3, top: 17.0, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 346, rail: "#BFA468" }
+        - { at: [-1329.7, -2758.8], r: 11.2, eave: 12.3, top: 17.0, roof: bell, wall: "#C9CACD", cap: "#AE8872", ribs: 24, ladder: 255, rail: "#BFA468" }
+        - { at: [-1444.2, -2792.0], r: 7.2, eave: 12.1, top: 7.2, roof: shaft, wall: "#9A9C97", cap: "#B5B6B0" }
+        - { at: [-1392.2, -2782.5], r: 7.2, eave: 12.1, top: 7.2, roof: shaft, wall: "#9A9C97", cap: "#B5B6B0" }
+        - { at: [-1340.0, -2773.3], r: 7.2, eave: 12.1, top: 7.2, roof: shaft, wall: "#9A9C97", cap: "#B5B6B0" }
+      walks:
+        - { from: [-1452.6, -2804.6, 16.6], to: [-1446.1, -2799.3, 12.2], w: 0.9 }
+        - { from: [-1453.5, -2803.9, 16.6], to: [-1450.5, -2796.1, 12.2], w: 0.9 }
+        - { from: [-1431.4, -2800.1, 16.5], to: [-1436.9, -2793.7, 12.2], w: 0.9 }
+        - { from: [-1432.1, -2801.0, 16.5], to: [-1440.0, -2798.2, 12.2], w: 0.9 }
+        - { from: [-1400.6, -2795.5, 16.5], to: [-1393.9, -2789.8, 12.2], w: 0.9 }
+        - { from: [-1401.5, -2794.8, 16.5], to: [-1398.5, -2786.7, 12.2], w: 0.9 }
+        - { from: [-1379.0, -2790.9, 16.5], to: [-1384.9, -2784.2, 12.2], w: 0.9 }
+        - { from: [-1379.7, -2791.8, 16.5], to: [-1388.0, -2788.7, 12.2], w: 0.9 }
+        - { from: [-1348.3, -2786.3, 16.5], to: [-1341.7, -2780.6, 12.2], w: 0.9 }
+        - { from: [-1349.2, -2785.6, 16.5], to: [-1346.2, -2777.5, 12.2], w: 0.9 }
+        - { from: [-1327.2, -2781.9, 16.4], to: [-1332.7, -2775.2, 12.2], w: 0.9 }
+        - { from: [-1327.8, -2782.7, 16.4], to: [-1335.9, -2779.6, 12.2], w: 0.9 }
+        - { from: [-1458.1, -2782.0, 17.22], to: [-1453.2, -2785.5, 16.55], w: 0.8 }
+        - { from: [-1453.2, -2785.5, 16.55], to: [-1449.9, -2787.9, 12.2], w: 0.8 }
+        - { from: [-1434.5, -2777.8, 17.52], to: [-1437.9, -2782.8, 16.85], w: 0.8 }
+        - { from: [-1437.9, -2782.8, 16.85], to: [-1440.2, -2786.2, 12.2], w: 0.8 }
+        - { from: [-1406.0, -2772.9, 17.52], to: [-1401.0, -2776.3, 16.85], w: 0.8 }
+        - { from: [-1401.0, -2776.3, 16.85], to: [-1397.9, -2778.5, 12.2], w: 0.8 }
+        - { from: [-1382.6, -2768.7, 17.42], to: [-1386.0, -2773.7, 16.75], w: 0.8 }
+        - { from: [-1386.0, -2773.7, 16.75], to: [-1388.2, -2776.8, 12.2], w: 0.8 }
+        - { from: [-1354.2, -2763.8, 17.12], to: [-1349.2, -2767.1, 16.45], w: 0.8 }
+        - { from: [-1349.2, -2767.1, 16.45], to: [-1345.8, -2769.4, 12.2], w: 0.8 }
+        - { from: [-1330.3, -2759.6, 17.12], to: [-1333.7, -2764.5, 16.45], w: 0.8 }
+        - { from: [-1333.7, -2764.5, 16.45], to: [-1335.9, -2767.6, 12.2], w: 0.8 }
+    - type: works
+      name: "pipes above the ground"
+      measured: "course from the IPR orthophoto, heights from the ČÚZK surface model"
+      pipes:
+        - { line: [[-1438.6, -2871, 4.7], [-1440.0, -2860, 5.2], [-1447.4, -2818.4, 6.2], [-1411.5, -2812.8, 5.6]], d: 0.9, n: 2, gap: 1.3 }
+        - { line: [[-1411.5, -2814.4, 4.3], [-1306.5, -2800.0, 4.3], [-1308.6, -2791.0, 3.2], [-1312.8, -2768.8, 3.2], [-1318.6, -2769.6, 3.2]], d: 0.8 }
+        - { line: [[-1410.2, -2811.4, 3.0], [-1345, -2802.5, 3.0], [-1345, -2802.5, 0]], d: 0.6, n: 2, gap: 0.9 }
+        - { line: [[-1448.6, -2819.6, 3.6], [-1465.2, -2823.0, 3.6], [-1469.6, -2800.0, 3.3], [-1469.6, -2794.4, 3.3], [-1465.6, -2793.6, 3.3]], d: 0.8 }
+        - { line: [[-1410.4, -2813.4, 4.3], [-1416.8, -2785.6, 4.6], [-1422.5, -2786.8, 4.6]], d: 0.7 }
+        - { line: [[-1362.0, -2807.0, 4.3], [-1368.2, -2776.6, 4.5], [-1371.5, -2777.2, 4.5]], d: 0.7 }
+        - { line: [[-1334.0, -2884.5, 0], [-1330.6, -2884.0, 2.2], [-1315.6, -2888.2, 2.2], [-1288.0, -2872.0, 1.7], [-1273.6, -2862.4, 1.7], [-1262.2, -2845.6, 1.7], [-1262.2, -2845.6, 0]], d: 0.55, n: 3, gap: 1.1, colour: "#7B4B39" }
+  colours: { wall: "#9FA3A3", roof: "#A9B4B9", estimate: true }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/662082259", title: "OpenStreetMap: Ústřední čistírna odpadních vod (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK: DMP OK and DMR 5G (CC BY 4.0)", accessed: 2026-12-29 }
+    - { url: "https://geoportalpraha.cz/", title: "IPR Praha: orthophoto (CC BY 4.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: ucov-sludge-yard
+  name: { cs: "Kalová koncovka ÚČOV", en: "Sludge yard of the wastewater plant" }
+  kind: works
+  location: { lat: 50.112920, lon: 14.402150, osm: "way/29997012" }
+  height_m: { value: 16.5, measured: "cuzk surface model" }
+  parts:
+    - type: works
+      name: "four grey tanks, the tower in the yard, small tanks"
+      measured: "ČÚZK DMP OK minus DMR 5G, IPR orthophoto; colours estimated from photos"
+      tanks:
+        - { at: [-1386.7, -2853.4], r: 8.4, eave: 11.6, top: 12.3, roof: disc, wall: "#9FA3A3", cap: "#B9BAB6", ladder: 300 }
+        - { at: [-1365.2, -2849.8], r: 8.4, eave: 11.6, top: 12.3, roof: disc, wall: "#9FA3A3", cap: "#B9BAB6", ladder: 60 }
+        - { at: [-1392.0, -2827.5], r: 8.5, eave: 11.6, top: 12.3, roof: disc, wall: "#9FA3A3", cap: "#B9BAB6", ladder: 240 }
+        - { at: [-1369.9, -2823.1], r: 8.5, eave: 11.6, top: 12.3, roof: disc, wall: "#9FA3A3", cap: "#B9BAB6", ladder: 120 }
+        - { at: [-1317.6, -2839.4], r: 3.1, eave: 15.4, top: 16.5, roof: cone, wall: "#DADBD8", cap: "#C9CBC8", legs: 4.2, band: [6.2, 8.4, "#A0604F"], ladder: 90 }
+        - { at: [-1352.2, -2828.6], r: 1.3, eave: 7.0, top: 7.8, roof: cone, wall: "#E2E3E0", cap: "#E2E3E0", legs: 1.6 }
+        - { at: [-1431.6, -2856.8], r: 5.0, eave: 0.9, top: 1.7, roof: flat, wall: "#A6A398", cap: "#8F938C" }
+        - { at: [-1312.6, -2870.0], r: 0.7, eave: 6.3, top: 6.5, roof: flat, wall: "#8D9294" }
+        - { at: [-1308.0, -2868.0], r: 0.7, eave: 6.9, top: 7.1, roof: flat, wall: "#8D9294" }
+        - { at: [-1304.0, -2866.0], r: 0.7, eave: 6.4, top: 6.6, roof: flat, wall: "#8D9294" }
+      boxes:
+        - { at: [-1376.4, -2850.8], w: 7.2, d: 7.2, az: 8, h: 14.8, wall: "#B9BAB4", roof: "#8C8F90" }
+        - { at: [-1380.4, -2826.7], w: 7.2, d: 7.2, az: 8, h: 14.8, wall: "#B9BAB4", roof: "#8C8F90" }
+        - { at: [-1378.4, -2839.0], w: 6.0, d: 18.0, az: 10, h: 3.8, wall: "#AFAFA8", roof: "#7F8486" }
+        - { at: [-1323.6, -2843.0], w: 3.4, d: 9.0, az: 8, h: 6.2, wall: "#C3C7C9", roof: "#A9AEB0" }
+    - type: works
+      name: "containers, crane, lorries, lamps and fence"
+      estimate: true
+      note: "as they stood in the aerial photo; lamps, lorries and the fence line are placed by estimate"
+      containers:
+        - { at: [-1336.6, -2849.2], az: 8, colour: "#4A4844", open: 1 }
+        - { at: [-1332.6, -2848.6], az: 8, colour: "#4A4844", open: 1 }
+        - { at: [-1338.2, -2843.8], az: 8, colour: "#4A4844", open: 1 }
+        - { at: [-1334.6, -2842.0], az: 8, colour: "#4A4844", open: 1 }
+        - { at: [-1331.0, -2842.0], az: 8, colour: "#4A4844", open: 1 }
+        - { at: [-1348.0, -2837.2], az: 8, colour: "#4A4844", open: 1 }
+        - { at: [-1346.2, -2844.6], az: 8, colour: "#5C83A6" }
+        - { at: [-1342.0, -2846.8], az: 8, colour: "#5C83A6" }
+        - { at: [-1343.4, -2838.4], az: 8, colour: "#5C83A6" }
+        - { at: [-1329.4, -2873.2], az: 118, colour: "#6A8FAC" }
+        - { at: [-1321.8, -2870.2], az: 118, colour: "#6A8FAC" }
+        - { at: [-1315.6, -2866.0], az: 118, colour: "#6A8FAC" }
+        - { at: [-1308.6, -2862.2], az: 118, colour: "#6A8FAC" }
+        - { at: [-1302.4, -2856.4], az: 118, colour: "#6A8FAC" }
+        - { at: [-1296.6, -2852.2], az: 118, colour: "#6A8FAC" }
+        - { at: [-1329.0, -2867.8], az: 118, colour: "#3A6A94" }
+        - { at: [-1321.0, -2864.2], az: 118, colour: "#3A6A94" }
+        - { at: [-1313.8, -2860.0], az: 118, colour: "#3A6A94" }
+        - { at: [-1307.8, -2855.8], az: 118, colour: "#3A6A94" }
+        - { at: [-1301.2, -2851.0], az: 118, colour: "#3A6A94" }
+        - { at: [-1340.2, -2872.0], az: 112, colour: "#345A7A", l: 8 }
+        - { at: [-1340.2, -2869.4], az: 112, colour: "#345A7A", l: 8 }
+        - { at: [-1340.2, -2866.7], az: 112, colour: "#345A7A", l: 8 }
+        - { at: [-1340.2, -2864.1], az: 112, colour: "#345A7A", l: 8 }
+      cranes:
+        - { at: [-1340.2, -2833.4], elbow: [-1345.6, -2840.8, 8.0], tip: [-1348.6, -2834.8, 6.0], colour: "#B85F4C" }
+      trucks:
+        - { at: [-1285.6, -2809.6], az: 8, colour: "#6A8FAC" }
+        - { at: [-1353.5, -2742.6], az: 275, colour: "#2F5FAE" }
+        - { at: [-1350.4, -2842.2], az: 8, colour: "#8E9496" }
+      lamps:
+        - { at: [-1470, -2752] }
+        - { at: [-1438, -2746.5] }
+        - { at: [-1405, -2741.5] }
+        - { at: [-1372, -2738] }
+        - { at: [-1340, -2737] }
+        - { at: [-1312, -2741] }
+        - { at: [-1300, -2778] }
+        - { at: [-1395, -2811] }
+        - { at: [-1345, -2803.5] }
+        - { at: [-1452, -2824] }
+      fences:
+        - { line: [[-1480, -2741.5], [-1440, -2735.5], [-1400, -2729.0], [-1360, -2722.0], [-1330, -2719.5], [-1300, -2717.5]] }
+  colours: { wall: "#9FA3A3", roof: "#A9B4B9", estimate: true }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/662082259", title: "OpenStreetMap: Ústřední čistírna odpadních vod (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK: DMP OK and DMR 5G (CC BY 4.0)", accessed: 2026-12-29 }
+    - { url: "https://geoportalpraha.cz/", title: "IPR Praha: orthophoto (CC BY 4.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: ucov-basins
+  name: { cs: "Usazovací a aktivační nádrže ÚČOV", en: "Settling and aeration basins of the wastewater plant" }
+  kind: works
+  location: { lat: 50.115300, lon: 14.397400, osm: "way/95350185" }
+  parts:
+    - type: works
+      name: "round settling basins"
+      measured: "OSM outlines; drained floors as in the IPR orthophoto; the ČÚZK surface model shows the rims level with the ground"
+      note: "The drawn ground has no pits, so water and floors lie a hand over it and the rim stands 0.5 m proud."
+      basins:
+        - { at: [-1551, -2910], r: 21, floor: "#93705F", bridge: 250 }
+        - { at: [-1588, -2868], r: 21, floor: "#B3AB97", bridge: 85 }
+        - { at: [-1587, -2944], r: 21, floor: "#B8B29F", bridge: 180 }
+        - { at: [-1627, -2908], r: 21, floor: "#957462", bridge: 170 }
+        - { at: [-1620, -2982], r: 21, floor: "#C0AC8B", bridge: 75 }
+        - { at: [-1663, -2949], r: 21, floor: "#AE8A6A", bridge: 0 }
+        - { at: [-1694, -2993], r: 21, floor: "#BDB5A1", bridge: 200 }
+        - { at: [-1648, -3023], r: 21, floor: "#B08E6B", bridge: 165 }
+        - { at: [-1735, -2920], r: 21, water: "#57683F", bridge: 265 }
+        - { at: [-1766, -2961], r: 21, water: "#31473C", bridge: 205 }
+        - { at: [-1795, -3004], r: 21, water: "#7F9B6D", bridge: 300 }
+        - { at: [-1818, -3051], r: 21, water: "#31473C", bridge: 320 }
+        - { at: [-1844, -3267], r: 21, water: "#2C3B35", bridge: 45 }
+        - { at: [-1868, -3313], r: 21, water: "#5B7148", bridge: 25 }
+        - { at: [-1891, -3358], r: 21, water: "#4A5A3C", bridge: 20 }
+        - { at: [-1800, -3292], r: 21, water: "#5C6F49", bridge: 235 }
+        - { at: [-1823, -3336], r: 21, water: "#8E7D66", bridge: 195 }
+        - { at: [-1866, -3426], r: 21, water: "#45543F", bridge: 130 }
+        - { at: [-1846, -3380], r: 21, water: "#2E3F39", bridge: 180 }
+    - type: works
+      name: "channels: the aeration basin and two smaller ones"
+      measured: "OSM outlines; walls counted in the IPR orthophoto"
+      lanes:
+        - { at: [-1771.7, -3130.2], w: 96.7, d: 224.6, az: 330.1, nu: 38, nv: 7, water: "#3B4A3D", slabs: 1 }
+        - { at: [-1837.5, -3108.0], w: 34.0, d: 60.0, az: 330.3, nu: 4, nv: 1, water: "#39503C" }
+        - { at: [-1649.0, -2858.0], w: 54.0, d: 34.0, az: 42.4, nu: 7, nv: 1, water: "#30383A" }
+  colours: { wall: "#A6A398", roof: "#A6A398", estimate: true }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/662082259", title: "OpenStreetMap: Ústřední čistírna odpadních vod (ODbL)", accessed: 2026-12-29 }
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK: DMP OK and DMR 5G (CC BY 4.0)", accessed: 2026-12-29 }
+    - { url: "https://geoportalpraha.cz/", title: "IPR Praha: orthophoto (CC BY 4.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium

@@ -386,7 +386,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     landmarks = new LandmarkLayer(f);
     roofs.landmarks = landmarks;
     roofs.clear();
-    for (const m of landmarks.meshes) scene.add(m);
+    for (const m of [...landmarks.meshes, ...landmarks.scrapers.meshes]) scene.add(m);
     interaction.setLandmarks(landmarks);
   });
   // wall gates and doors (optional globals of 14_pack)
@@ -638,7 +638,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     crossings.update(rig.camera.position);
     props?.update(rig.camera.position);
     siteLayer?.update(dt, pace);
-    landmarks?.update(rig.camera, canvas.height);
+    landmarks?.update(rig.camera, canvas.height, pace);
     greens.update(rig.camera, month === 12 || month < 3);
     gardens.update(rig.camera, now);
     nature.update(rig.camera, { temp: weather.now.temp, rain: river.rain, day: river.day, wind: river.wind });

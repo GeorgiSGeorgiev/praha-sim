@@ -19,6 +19,7 @@ import { dancingHouse } from './dancing';
 import { tvTower } from './special';
 import { statue } from './statue';
 import { tower } from './tower';
+import { works } from './works';
 
 /** Opening style of the generic tower parts, by landmark kind. */
 const STYLE: Record<string, string> = {
@@ -73,6 +74,7 @@ export const GENERATORS: Record<string, Generator> = {
   dormers,
   embankment,
   stairs,
+  works,
 };
 
 /** The generator name of a part (older landmarks.json files carry no type: towers). */
@@ -120,7 +122,7 @@ export function buildLandmark(G: LandmarkGeoms, lm: Landmark): void {
     G.main.mat = G.near.mat =
       type === 'statue' || type === 'parapet' ? 0 : p.materials ? patternOf(p.materials) : pattern;
     // (+ 8: not floodlit at night; a river wall has only the light of the street above)
-    if (type === 'embankment') G.main.mat = G.near.mat += 8;
+    if (type === 'embankment' || type === 'works') G.main.mat = G.near.mat += 8;
     const gen = GENERATORS[type];
     gen?.(G, lm, p, partLook(look, p.colours), { style: p.openings ?? style, tallest: i === tallest });
   });

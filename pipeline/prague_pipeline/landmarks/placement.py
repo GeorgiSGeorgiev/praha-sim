@@ -22,7 +22,7 @@ import shapely
 
 from ..pack.frame import wgs84_to_scene
 from . import foot as front_foot
-from . import riverside, schema, through, towerfit, turrets
+from . import riverside, schema, through, towerfit, turrets, works
 from .body import auto_upper, tower_foot, upper_fronts
 from .body import body as own_body
 from .crest import crest
@@ -60,6 +60,7 @@ FREE_TYPES = {
     "dormers",
     "embankment",
     "stairs",
+    "works",
 }  # never hide or clip
 
 Ground = Callable[[float, float], float]
@@ -383,6 +384,13 @@ def build(
         moves: list[tuple[float, float, float, float, float]] = []  # fitted parts: old x, z, radius, dx, dz
         for p in parts:
             t = p["type"]
+            if t == "works":
+                stands = works.outline(p)
+                hide.update(
+                    int(i)
+                    for i in tree.query(stands, predicate="intersects")
+                    if shapely.area(shapely.intersection(fp[i], stands)) >= HIDE_SHARE * area[i]
+                )
             if t in FREE_TYPES or "bottom" in p or p.get("onRoof"):
                 continue  # facades, statues and parts set on the structure hide and clip nothing
             if t in RECT_TYPES:
@@ -604,6 +612,8 @@ def build(
                 p["y0"] = round(min((q[4] for q in p["statues"]), default=ground), 2)
             elif t in ("embankment", "stairs") and ground_at is not None:
                 riverside.place(p, ground_at, deck_snap, ground)
+            elif t == "works" and ground_at is not None:
+                works.place(p, ground_at, ground)
             elif "bottom" in p:
                 p["y0"] = round(ground + p["bottom"], 2)
             elif t in RECT_TYPES:

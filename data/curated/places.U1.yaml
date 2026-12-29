@@ -64,15 +64,75 @@
   district: "Praha 6"
   extent_m: 1000                 # measured: OSM perimeter way/662082259 runs 3.9 km around the plant (about 1.3 x 0.6 km)
   summary:
-    en: "Prague's main sewage plant on Císařský ostrov. PVK reports about 108 million m3 treated in 2025, roughly 92% of its total, via the old line (in service 1965, being rebuilt) and the New Water Line. Serves about 1.4 million sewered residents."
-    cs: "Hlavní pražská čistírna na Císařském ostrově. PVK uvádí za rok 2025 asi 108 mil. m3 vyčištěné vody, zhruba 92 % celku, přes starou linku (v provozu od 1965, probíhá rekonstrukce) a Novou vodní linku. Obsluhuje asi 1,4 mil. napojených obyvatel."
+    en: "Prague's main sewage plant on Císařský ostrov. PVK reports about 108 million m3 treated in 2025, roughly 92% of its total. Since 30 June 2026 all of it goes through the New Water Line; the old line of 1965 is shut for rebuilding. Serves about 1.4 million sewered residents."
+    cs: "Hlavní pražská čistírna na Císařském ostrově. PVK uvádí za rok 2025 asi 108 mil. m3 vyčištěné vody, zhruba 92 % celku. Od 30. 6. 2026 teče vše přes Novou vodní linku; stará linka z roku 1965 je odstavená a přestavuje se. Obsluhuje asi 1,4 mil. napojených obyvatel."
   sources:
     - { url: "https://www.pvk.cz/vse-o-vode/odpadni-voda/", title: "PVK: Odpadní voda", accessed: 2026-12-01 }
     - { url: "https://pvs.cz/pro-media/tiskove-zpravy/PVS-a-TI-uzavrely-pakt-integrity-k-rekonstrukci-ustredni-cistirny-odpadnich-vod-v-Praze__s786x7754.html", title: "PVS: rekonstrukce ÚČOV", accessed: 2026-12-01 }
+    - { url: "https://www.ucov.cz/etapy/0002", title: "ÚČOV: Etapa 0002 (rebuild of the old line)", accessed: 2026-12-29 }
   verified: 2026-12-01
   confidence: high
   estimate: false
   note: "Share of Prague wastewater differs by source (92% PVK, 96% PVS); 92% is relative to PVK's total. District assumed Praha 6 (Císařský ostrov in Bubeneč/Troja area), not confirmed from an official source. Old-line rebuild reportedly due 2028 (PVS)."
+  image: null
+
+- id: ucov-digesters
+  type: utility
+  subtype: wastewater
+  name: { cs: "Vyhnívací nádrže ÚČOV", en: "Sludge digestion tanks (ÚČOV)" }
+  location: { lat: 50.112583, lon: 14.401790, osm: "way/29997009" }
+  district: "Praha 6"
+  height_m: { value: 17.4, note: "highest dome over the ground, measured in the ČÚZK surface model; the cones reach 16.6 m" }
+  summary:
+    en: "Twelve tanks in three groups of four, where bacteria break down sewage sludge at about 55 °C. In each group two heated tanks have a fixed roof and two have a gas holder on top; the biogas runs the plant's engines. Colours, railings and supports are drawn by estimate."
+    cs: "Dvanáct nádrží ve třech čtveřicích, kde bakterie rozkládají čistírenský kal asi při 55 °C. V každé čtveřici mají dvě vyhřívané nádrže pevnou střechu a dvě nahoře plynojem; bioplyn pohání motory čistírny. Barvy, zábradlí a podpěry jsou odhad."
+  sources:
+    - { url: "https://portal.cenia.cz/eiasea/download/RUlBX1BIQTE1NF9vem5hbWVuaURPQ18xLnBkZg/PHA154_oznameni.pdf", title: "PVS/Hydroprojekt: EIA notice for the rebuild of the plant (2005)", accessed: 2026-12-29 }
+    - { url: "https://web.vscht.cz/~pecenkam/Stokov%C3%A1n%C3%AD/Kanaliza%C4%8Dn%C3%AD%20%C5%99%C3%A1dy/kanaliza%C4%8Dn%C3%AD%20%C5%99%C3%A1d%20Praha.pdf", title: "PVS: Kanalizační řád ÚČOV Praha (2003)", accessed: 2026-12-29 }
+    - { url: "https://www.modernienergetika.cz/wp-content/uploads/2023/10/3e_Rosicky.pdf", title: "PVS: ÚČOV Praha a biometan (2023)", accessed: 2026-12-29 }
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK: surface model DMP OK and terrain model DMR 5G (heights, own reading)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "The sources give 6 + 6 tanks and what each group holds, not which tank is which: we read cones as the fixed roofs and domes as the gas holders. What the three round middle buildings hold was not found."
+  image: null
+
+- id: ucov-sludge-yard
+  type: utility
+  subtype: wastewater
+  name: { cs: "Kalové nádrže a dvůr ÚČOV", en: "Sludge tanks and yard (ÚČOV)" }
+  location: { lat: 50.112920, lon: 14.402150, osm: "way/29997012" }
+  district: "Praha 6"
+  summary:
+    en: "Four grey round tanks joined by a narrow building, next to the yard where containers wait. We take them for sludge storage, but no source we found names them; the 16.5 m silo with the red band is drawn as seen from the air and its use is not known to us."
+    cs: "Čtyři šedé kruhové nádrže spojené úzkou budovou, vedle dvora s kontejnery. Považujeme je za zásobníky kalu, ale žádný nalezený zdroj je nejmenuje; silo s červeným pruhem vysoké 16,5 m je nakresleno podle leteckého snímku a jeho účel neznáme."
+  sources:
+    - { url: "https://web.vscht.cz/~pecenkam/Stokov%C3%A1n%C3%AD/Kanaliza%C4%8Dn%C3%AD%20%C5%99%C3%A1dy/kanaliza%C4%8Dn%C3%AD%20%C5%99%C3%A1d%20Praha.pdf", title: "PVS: Kanalizační řád ÚČOV Praha (2003)", accessed: 2026-12-29 }
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK: surface model DMP OK and terrain model DMR 5G (heights, own reading)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Heights measured (tanks 11.8 m, link towers 14.8 m, silo 16.5 m). Containers and crane as in the IPR orthophoto; lorries, lamps and fence placed by estimate."
+  image: null
+
+- id: ucov-basins
+  type: utility
+  subtype: wastewater
+  name: { cs: "Usazovací a aktivační nádrže ÚČOV", en: "Settling and aeration basins (ÚČOV)" }
+  location: { lat: 50.115300, lon: 14.397400, osm: "way/95350185" }
+  district: "Praha 6"
+  extent_m: 600
+  summary:
+    en: "Round basins 42 m across, where sludge sinks to the floor while a bridge turns slowly over it, and a long basin where air is blown through the water. Drawn as in the aerial photo, eight of them drained. The old line has been out of use since 2026 and is being rebuilt until about 2030."
+    cs: "Kruhové nádrže o průměru 42 m, kde kal klesá ke dnu a nad ním se pomalu otáčí most, a dlouhá nádrž, kde se voda provzdušňuje. Nakresleno podle leteckého snímku, osm nádrží je vypuštěných. Stará linka je od roku 2026 mimo provoz a přestavuje se asi do roku 2030."
+  sources:
+    - { url: "https://web.vscht.cz/~pecenkam/Stokov%C3%A1n%C3%AD/Kanaliza%C4%8Dn%C3%AD%20%C5%99%C3%A1dy/kanaliza%C4%8Dn%C3%AD%20%C5%99%C3%A1d%20Praha.pdf", title: "PVS: Kanalizační řád ÚČOV Praha (2003)", accessed: 2026-12-29 }
+    - { url: "https://www.ucov.cz/etapy/0002", title: "ÚČOV: Etapa 0002 (rebuild of the old line)", accessed: 2026-12-29 }
+    - { url: "https://portal.cenia.cz/eiasea/download/RUlBX1BIQTE1NF9vem5hbWVuaURPQ18xLnBkZg/PHA154_oznameni.pdf", title: "PVS/Hydroprojekt: EIA notice for the rebuild of the plant (2005)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "2003 papers count 8 primary and 12 secondary basins; OpenStreetMap maps 19. Bridges turn faster than in reality so that it can be seen. The end about 2030 follows from 43 months of works from 1 October 2026."
   image: null
 
 - id: vodojem-flora

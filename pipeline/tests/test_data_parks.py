@@ -1,5 +1,5 @@
-"""The parks and waters as built (user 2026-12-29): no sheet of water in the air, trees where trees are, things of
-the playgrounds."""
+"""The parks and waters as built (user 2026-12-29): no sheet of water in the air, trees where trees are, the
+things of the playgrounds."""
 
 import json
 

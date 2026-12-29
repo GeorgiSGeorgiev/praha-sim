@@ -2,7 +2,7 @@
 // the houses (ground-look.ts, materials.ts read it while uLens is 2). Loaded on first use; worked out in
 // slices of a frame, and a new hour fades into the old one.
 import * as THREE from 'three';
-import { dispersion, StreetField } from '../core/air-noise';
+import { dispersion, StreetField, UNKNOWN } from '../core/air-noise';
 import type { CityFlows } from './city-flows';
 
 /** The field's colours and where it lies: west edge, north edge, 1/width, 1/depth. */
@@ -59,14 +59,14 @@ export class FieldLens {
     FIELD.uField.value = BLANK;
   }
 
-  update(kind: FieldKind | null, dt: number, now: FieldNow): void {
+  update(kind: FieldKind | null, dt: number, now: FieldNow, x: number, z: number): void {
     if (!kind) return;
     FIELD.uField.value = this.tex ?? BLANK;
     if (this.tex) FIELD.uFieldBox.value.copy(this.box);
     const f = this.field;
     if (!f) {
       void this.flows.load();
-      this.open();
+      this.open(x, z);
       return;
     }
     // (the hour under way is finished first: a slow machine would start anew for ever)
@@ -97,16 +97,17 @@ export class FieldLens {
     this.tex!.needsUpdate = true;
   }
 
-  /** The field, once the streets are there. */
-  private open(): void {
+  /** The field, once the streets are there, worked out from (x, z) outwards. */
+  private open(x: number, z: number): void {
     const { net, macro } = this.flows;
     if (!net || !macro) return;
     const f = new StreetField(net, macro);
+    f.from(x, z);
     this.flowsRev = this.flows.rev;
     const n = 4 * f.nx * f.nz;
-    this.from = new Uint8Array(n).fill(120);
+    this.from = new Uint8Array(n).fill(UNKNOWN);
     this.to = new Uint8Array(n);
-    this.tex = new THREE.DataTexture(new Uint8Array(n).fill(120), f.nx, f.nz);
+    this.tex = new THREE.DataTexture(new Uint8Array(n).fill(UNKNOWN), f.nx, f.nz);
     this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
     this.tex.needsUpdate = true;
     const cell = 25;
@@ -114,10 +115,10 @@ export class FieldLens {
     this.field = f;
   }
 
-  /** What it is like at (x, z) now, or null while the field is not there. */
+  /** What it is like at (x, z) now, or null while the field is not there yet. */
   read(x: number, z: number): FieldReading | null {
     const f = this.field;
-    if (!f || f.rev === 0) return null;
+    if (!f?.knows(x, z)) return null;
     return {
       no2: f.no2At(x, z, this.month, this.spread),
       pm: f.pmAt(x, z, this.month, this.spread),

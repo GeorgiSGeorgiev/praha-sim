@@ -625,7 +625,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     river.fog = weather.now.fog;
     personWay.update(interaction.selected(), now, dt, rig.camera);
     areaLens.update(LENSES[interaction.lens()].area ?? null, dt);
-    fieldLens.update(LENSES[interaction.lens()].field ?? null, dt, river);
+    const { x: atX, z: atZ } = rig.controls.target;
+    fieldLens.update(LENSES[interaction.lens()].field ?? null, dt, river, atX, atZ);
     pathLens.update(interaction.lens() === 'paths', now, rig.controls.target.x, rig.controls.target.z);
     markers.pin.update(now, rig.camera);
     markers.panel.update(now, rig.camera);

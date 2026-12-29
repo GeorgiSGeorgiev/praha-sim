@@ -73,6 +73,30 @@ describe.skipIf(!hasPilot)('air and noise of the pilot', () => {
     }
   });
 
+  it('is known near the view long before the whole city is done, and says the same there', () => {
+    const { x, z } = wgs84ToLocal(50.08807, 14.42922);
+    const G = new StreetField(net, F.macro);
+    G.from(x, z);
+    G.aim(8);
+    let n = 0;
+    while (G.rev === 0) n += +!G.work(500);
+    const part = (n * 500) / net.edgeFrom.length;
+    console.log('roads worked through for the first view', part.toFixed(2));
+    expect(part).toBeLessThan(0.4);
+    const all = G.x0 + 100;
+    expect(G.knows(all, G.z0 + 100)).toBe(false);
+    run(8);
+    for (let a = 0; a < 12; a++) {
+      const [px, pz] = [x + 1600 * Math.cos(a), z + 1600 * Math.sin(a)];
+      expect(G.knows(px, pz)).toBe(true);
+      expect(G.no2At(px, pz, 4, 1)).toBeCloseTo(F.no2At(px, pz, 4, 1), 2);
+      expect(G.dbAt(px, pz)).toBeCloseTo(F.dbAt(px, pz), 1);
+    }
+    while (G.busy) G.work(500);
+    expect(G.knows(all, G.z0 + 100)).toBe(true);
+    expect(G.rev).toBe(2);
+  });
+
   it('is loud on the main roads and quiet in the gardens, as on the noise map', () => {
     const lden = NOISE.map(() => 0);
     const pts = NOISE.map((n) => wgs84ToLocal(n[1], n[2]));
@@ -88,7 +112,7 @@ describe.skipIf(!hasPilot)('air and noise of the pilot', () => {
       expect(db[i], n[0]).toBeLessThan(n[4] + 6);
     }
     expect(Math.min(...db.slice(0, 5))).toBeGreaterThan(Math.max(...db.slice(6)) + 8);
-  });
+  }, 60_000); // (24 fields of the whole city)
 
   it('is quieter at night, and one field takes no longer than a few frames', () => {
     const p = wgs84ToLocal(50.07239, 14.43067);

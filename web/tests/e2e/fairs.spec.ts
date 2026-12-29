@@ -73,7 +73,7 @@ test.describe('markets', () => {
     const page = s.page();
     await page.goto('/?pause=1&tier=low&weather=cloudy&date=2026-10-14&t=12:00&cam=0,20,120,20,35');
     await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
-      timeout: 180_000,
+      timeout: 400_000, // (as a first load in shared.ts: 150 s on CI before the east, over 180 with it)
     });
     expect((await stats(page)).stalls).toBe(0);
   });

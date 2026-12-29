@@ -1,0 +1,14 @@
+# Street fences of single properties that are known, where the rules of pipeline gardens/ would only guess.
+# The course of every fence is the technical map's (DTM); this gives its look. Read by stage 17_gardens.
+# fence.style: a name of STYLES in pipeline/prague_pipeline/gardens/fences.py; tone 0-15 picks its colours.
+- id: garden-petschek-villa
+  name: { cs: "Zahrada vily Otto Petschka", en: "Garden of the Petschek Villa" }
+  location: { lat: 50.10026, lon: 14.40501, osm: "way/257763451", wikidata: "Q15094405" }
+  district: "Praha 6"
+  fence: { style: pillar_sheet, height_m: 2.4, tone: 2, estimate: true }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/petschek-villa-residence-of-the-us-ambassador/", title: "Prague City Tourism: Petschek Villa (the place)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  note: "Look of the fence (low rendered wall, light pillars with caps, dark pointed bars, green sheets behind) after a street photo the project's user supplied; the height is an estimate from it. The page confirms only the place."

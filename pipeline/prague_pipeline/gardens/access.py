@@ -102,19 +102,28 @@ def let_in(p: pl.Properties, runs: fe.Runs, which: np.ndarray, ways: np.ndarray)
     ok = np.array([s < fe.GATE for s in runs.style]) & (shapely.length(lines) >= WICKET_M + 0.4)
     rows = np.flatnonzero(ok)
     tree, streets = shapely.STRtree(lines[rows]), shapely.STRtree(ways)
-    done, used = 0, set()
+    done = 0
+    pieces: dict[
+        int, list[int]
+    ] = {}  # what a run cut before is now: a fence two neighbours share has two gates
     for k in which.tolist():
-        near = rows[tree.query(shapely.boundary(p.ground[k]), predicate="dwithin", distance=NEAR_M)]
-        near = [i for i in near.tolist() if i not in used]
+        near = rows[tree.query(shapely.boundary(p.ground[k]), predicate="dwithin", distance=NEAR_M)].tolist()
+        near = [j for i in near for j in pieces.get(i, [i]) if runs.line[j].length >= WICKET_M + 0.4]
+        edge = shapely.buffer(shapely.boundary(p.ground[k]), NEAR_M, quad_segs=1)
+        # (the part of the run that is this property's, not where it goes on along the next one)
+        own = [shapely.intersection(runs.line[i], edge) for i in near]
+        near = [(i, g) for i, g in zip(near, own, strict=True) if g.length >= WICKET_M]
         if not near:
             continue
-        to = streets.nearest(lines[near])
-        i = near[int(np.argmin(shapely.distance(lines[near], ways[to])))]
-        spot = shapely.get_coordinates(
-            shapely.shortest_line(runs.line[i], ways[streets.nearest(runs.line[i])])
-        )[0]
+        part = np.array([g for _, g in near], dtype=object)
+        to = streets.nearest(part)
+        best = int(np.argmin(shapely.distance(part, ways[to])))
+        i, g = near[best]
+        spot = shapely.get_coordinates(shapely.shortest_line(g, ways[to[best]]))[0]
+        n = len(runs.line)
         cut(runs, i, spot, k)
-        used.add(i)
+        whole = next((w for w, js in pieces.items() if i in js), i)
+        pieces.setdefault(whole, [i]).extend(range(n, len(runs.line) - 1))  # (the last one is the gate)
         done += 1
     return done
 

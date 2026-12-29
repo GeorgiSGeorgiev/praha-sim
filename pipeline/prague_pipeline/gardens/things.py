@@ -18,11 +18,11 @@ from .fences import rnd
 
 # as in web/src/render/gardens/things.ts
 (TABLE, PARASOL, BENCH, LINE, COMPOST, BUTT, BINS, LETTERBOX, SWING, TRAMPOLINE, SANDPIT, GREENHOUSE, GRILL,
- WOODPILE, SHRUB, FLOWERS, ROSE, CAR, KENNEL, BIKES, CARPET, METER) = range(22)  # fmt: skip
+ WOODPILE, SHRUB, FLOWERS, ROSE, CAR, KENNEL, BIKES, CARPET, METER, LAWN) = range(23)  # fmt: skip
 KINDS = (
     "table", "parasol", "bench", "line", "compost", "butt", "bins", "letterbox", "swing", "trampoline",
     "sandpit", "greenhouse", "grill", "woodpile", "shrub", "flowers", "rose", "car", "kennel", "bikes",
-    "carpet", "meter",
+    "carpet", "meter", "lawn",
 )  # fmt: skip
 # half sides (m) of the ground a thing takes: along its front, in depth
 SIZE = {
@@ -30,7 +30,7 @@ SIZE = {
     BUTT: (0.35, 0.35), BINS: (0.9, 0.4), LETTERBOX: (0.2, 0.2), SWING: (1.4, 1.1), TRAMPOLINE: (1.6, 1.6),
     SANDPIT: (0.9, 0.9), GREENHOUSE: (1.6, 1.1), GRILL: (0.4, 0.4), WOODPILE: (1.2, 0.35), SHRUB: (0.8, 0.8),
     FLOWERS: (0.9, 0.5), ROSE: (0.4, 0.4), CAR: (0.95, 2.2), KENNEL: (0.6, 0.6), BIKES: (1.2, 0.8),
-    CARPET: (1.1, 0.5), METER: (0.3, 0.15),
+    CARPET: (1.1, 0.5), METER: (0.3, 0.15), LAWN: (2.0, 2.0),
 }  # fmt: skip
 SHED_AREA, BED_AREA, TERRACE_AREA = 7, 8, 4  # gardens/surfaces.py
 STEP_M = 1.1
@@ -39,6 +39,7 @@ MIN_FREE_M2 = 25.0
 STEEP = 0.22  # a steeper garden has no trampoline, pool or bed
 EDGE_M = 0.5
 GAP_M = 0.35  # between two things
+LAWN_MIN_M, LAWN_MAX_M = 1.8, 8.0  # half side of a lawn to mow, reach looked for
 
 # share of the gardens of a kind of house that have the thing (estimates; a tenth of them is left to itself)
 SHARE = {
@@ -194,6 +195,15 @@ def furnish(
                 near = np.hypot(*(p - q).T) < (2 * min(half) + GAP_M)
                 s[near] = -np.inf
                 break
+    if kind != pl.HUT and slope <= STEEP and not wild:
+        # the biggest free square of lawn, for whoever mows it (nothing to see until somebody does)
+        gap = np.minimum(clear, LAWN_MAX_M)
+        if put:
+            gap = np.minimum(gap, shapely.distance(pts, shapely.union_all([o for *_, o in put])))
+        k = int(np.argmax(gap))
+        half = float(gap[k]) / np.sqrt(2) - 0.5
+        if half >= LAWN_MIN_M:
+            out.things.append((p[k][0], p[k][1], LAWN, hd, shrub_var(half, ident)))
     return out
 
 

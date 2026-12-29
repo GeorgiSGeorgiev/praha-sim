@@ -28,8 +28,9 @@ jobs:
       - run: uv run ruff check .
       - run: uv run python -m pytest -q
 
-  # Builds the area's data from open sources in four jobs, so that none takes over 30 minutes as the city
-  # grows: `layers` makes the layers, `demand` their traffic (stage 11), `data` packs them for the web (14, 15),
+  # Builds the area's data from open sources in six jobs, so that none takes over 30 minutes as the city
+  # grows: `layers` makes the layers, `plots` reads the technical map and the plots (16), `demand` makes the
+  # traffic (11), `data` packs them for the web (14, 15), `gardens` lays the gardens on that ground (17) and
   # `check` runs the data invariants on what was built.
   # Raw downloads are cached; the key changes only when a source version, sheet index or pinned checksum
   # changes, and restore-keys reuse the previous cache so only changed files are downloaded again.
@@ -70,11 +71,9 @@ jobs:
           # hashFiles() is only allowed inside steps, not in job-level env
           key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
           restore-keys: raw-v1-
-      - name: Build the layers (stages 01 to 10, and 12 that needs no traffic)
+      - name: Build the layers (all stages before the traffic)
         if: steps.packed.outputs.cache-hit != 'true'
-        run: |
-          uv run pp.py build --area pilot --to 10_transit
-          uv run pp.py build --area pilot --stage 12_flood
+        run: uv run pp.py build --area pilot --to 09_population
       - name: Drop raw files of an earlier area
         if: steps.packed.outputs.cache-hit != 'true'
         run: uv run pp.py prune-raw --area pilot --delete
@@ -90,6 +89,64 @@ jobs:
           name: layers
           path: data/build
           retention-days: 1 # (only the next job of this run takes it)
+          compression-level: 1
+
+  plots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v5
+      - name: Key of the pipeline inputs
+        id: inputs
+        working-directory: .
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Is this data packed already?
+        id: packed
+        uses: actions/cache/restore@v4
+        with:
+          path: web/public/data
+          key: packed-v1-${{ steps.inputs.outputs.month }}-${{ hashFiles('pipeline/**', 'data/curated/**') }}
+          lookup-only: true
+      - uses: astral-sh/setup-uv@v6
+        if: steps.packed.outputs.cache-hit != 'true'
+      - run: uv sync
+        if: steps.packed.outputs.cache-hit != 'true'
+      # (its own cache: the public drawing is up to 1.4 GB a district to fetch, a few MB as kept; monthly)
+      - name: Restore the technical map
+        if: steps.packed.outputs.cache-hit != 'true'
+        id: dtm
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/dtm
+          key: dtm-v1-${{ steps.inputs.outputs.month }}-${{ hashFiles('pipeline/prague_pipeline/fetch/dtm.py', 'pipeline/prague_pipeline/areas.py') }}
+          restore-keys: dtm-v1-
+      - name: Restore raw downloads
+        if: steps.packed.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          restore-keys: raw-v1-
+      - name: Technical map and plots (stage 16)
+        if: steps.packed.outputs.cache-hit != 'true'
+        run: |
+          uv run pp.py build --area pilot --stage 01_boundaries
+          uv run pp.py build --area pilot --stage 16_plots
+      - name: Save the technical map
+        if: always() && steps.packed.outputs.cache-hit != 'true' && steps.dtm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw/dtm
+          key: ${{ steps.dtm.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: plots
+          path: data/build/pilot/16_plots
+          retention-days: 1
           compression-level: 1
 
   demand:
@@ -134,7 +191,7 @@ jobs:
 
   data:
     runs-on: ubuntu-latest
-    needs: [layers, demand]
+    needs: [layers, plots, demand]
     timeout-minutes: 45
     defaults:
       run:
@@ -172,9 +229,14 @@ jobs:
         with:
           name: demand
           path: data/build/pilot/11_demand_assignment
-      - name: Pack for the web (stages from 14_pack)
+      - uses: actions/download-artifact@v4
         if: steps.packed.outputs.cache-hit != 'true'
-        run: uv run pp.py build --area pilot --from 14_pack
+        with:
+          name: plots
+          path: data/build/pilot/16_plots
+      - name: Pack for the web (stages 14 and 15)
+        if: steps.packed.outputs.cache-hit != 'true'
+        run: uv run pp.py build --area pilot --from 14_pack --to 15_content
       - run: uv run pp.py stats --area pilot
         if: steps.packed.outputs.cache-hit != 'true'
       - run: uv run pp.py publish --area pilot
@@ -194,9 +256,80 @@ jobs:
           path: web/public/data
           retention-days: 1 # (only the jobs of this run take it)
 
+  gardens:
+    runs-on: ubuntu-latest
+    needs: [layers, plots, data]
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v5
+      - name: Key of the pipeline inputs
+        id: inputs
+        working-directory: .
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Is this data packed already?
+        id: packed
+        uses: actions/cache/restore@v4
+        with:
+          path: web/public/data
+          key: packed-v1-${{ steps.inputs.outputs.month }}-${{ hashFiles('pipeline/**', 'data/curated/**') }}
+          lookup-only: true
+      - uses: astral-sh/setup-uv@v6
+        if: steps.packed.outputs.cache-hit != 'true'
+      - run: uv sync
+        if: steps.packed.outputs.cache-hit != 'true'
+      - name: Restore raw downloads
+        if: steps.packed.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          restore-keys: raw-v1-
+      - uses: actions/download-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: layers
+          path: data/build
+      - uses: actions/download-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: plots
+          path: data/build/pilot/16_plots
+      - uses: actions/download-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: packed
+          path: data/build/pilot
+      - name: The gardens round the houses (stage 17)
+        if: steps.packed.outputs.cache-hit != 'true'
+        run: uv run pp.py build --area pilot --stage 17_gardens
+      - uses: actions/download-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: web-data
+          path: web/public/data
+      - run: uv run pp.py gardens --area pilot --publish
+        if: steps.packed.outputs.cache-hit != 'true'
+      - uses: actions/upload-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: gardens
+          path: data/build/pilot/17_gardens
+          retention-days: 1
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: web-data
+          path: web/public/data
+          retention-days: 1
+          overwrite: true
+
   check:
     runs-on: ubuntu-latest
-    needs: [data]
+    needs: [data, gardens]
     timeout-minutes: 45
     defaults:
       run:
@@ -240,6 +373,16 @@ jobs:
         with:
           name: packed
           path: data/build/pilot
+      - uses: actions/download-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: plots
+          path: data/build/pilot/16_plots
+      - uses: actions/download-artifact@v4
+        if: steps.packed.outputs.cache-hit != 'true'
+        with:
+          name: gardens
+          path: data/build/pilot/17_gardens
       - name: Data invariants (population exact, valid buildings, determinism, tile budgets)
         if: steps.packed.outputs.cache-hit != 'true'
         run: uv run python -m pytest -m data -q
@@ -258,7 +401,7 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
-    needs: [pipeline, data]
+    needs: [pipeline, gardens]
     defaults:
       run:
         working-directory: web
@@ -292,7 +435,7 @@ jobs:
   # (one shared page load each, see tests/e2e/shared.ts) runs as its own parallel job.
   e2e:
     runs-on: ubuntu-latest
-    needs: [pipeline, data]
+    needs: [pipeline, gardens]
     strategy:
       fail-fast: false
       matrix:

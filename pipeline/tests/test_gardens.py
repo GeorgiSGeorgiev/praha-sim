@@ -283,3 +283,36 @@ def test_a_wall_the_technical_map_has_too_is_drawn_once():
     assert walls.not_in_the_technical_map(osm, none, dtm).tolist() == [False, True]
     assert walls.not_in_the_technical_map(osm, ~none, dtm).all()
     assert walls.not_in_the_technical_map(osm, none, NONE).all()
+
+
+def test_two_neighbours_can_each_have_a_gate_in_the_fence_they_share():
+    p = _street()
+    runs = fe.Runs()
+    runs.add(LineString([(0, 0), (40, 0)]), fe.MESH, 1.5, 0, True, -1)  # one fence along both fronts
+    runs.add(LineString([(0, 0), (0, 40), (40, 40), (40, 0)]), fe.MESH, 1.5, 0, True, -1)
+    runs.add(LineString([(20, 0), (20, 40)]), fe.MESH, 1.5, 0, True, -1)
+    houses = np.array([box(5, 10, 15, 20), box(25, 10, 35, 20)], dtype=object)
+    both = np.arange(2)
+    assert ac.shut(p, runs, houses, both).tolist() == [0, 1]
+    assert ac.let_in(p, runs, both, np.array([box(0, -8, 40, -1)], dtype=object)) == 2
+    assert not len(ac.shut(p, runs, houses, both))
+    gates = [g for g, s in zip(runs.line, runs.style, strict=True) if s >= fe.GATE]
+    assert len(gates) == 2 and sorted(g.centroid.x > 20 for g in gates) == [False, True]
+    assert all(g.centroid.y < 0.01 for g in gates)
+
+
+def test_there_is_free_lawn_to_mow():
+    house = box(10, 10, 20, 20)
+    seen = 0
+    for ident in range(8):
+        g = th.furnish(ident, pl.FAMILY, box(0, 0, 30, 45), house, house, None, None, 0.0)
+        lawn = [t for t in g.things if t[2] == th.LAWN]
+        seen += len(lawn)
+        for x, z, _, a, var in lawn:
+            half = var // 100 / 10
+            sq = th.rect(x, z, a, (half, half))
+            assert (
+                half >= th.LAWN_MIN_M - 0.05 and box(0, 0, 30, 45).contains(sq) and not sq.intersects(house)
+            )
+            assert not any(sq.intersects(a[0]) for a in g.areas)
+    assert seen >= 5

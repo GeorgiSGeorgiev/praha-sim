@@ -3,23 +3,44 @@
 from __future__ import annotations
 
 import colorsys
+import gzip
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import shapely
 
+from ..areas import WEB_DATA
 from ..context import Context
 from ..io import read_layer
 from ..pack.frame import to_scene
+from .cells import CELL_M
+from .things import KINDS
 
 
 def _near(geoms: np.ndarray, at, r: float) -> np.ndarray:
     return shapely.intersects(geoms, at.buffer(r))
 
 
+def published(x: float, z: float, r: float) -> None:
+    """What stands there in the published squares, nearest first."""
+    rows = []
+    for i in range(int((x - r) // CELL_M), int((x + r) // CELL_M) + 1):
+        for j in range(int((z - r) // CELL_M), int((z + r) // CELL_M) + 1):
+            f = WEB_DATA / "gardens" / f"{i}_{j}.json.gz"
+            if f.exists():
+                d = json.loads(gzip.decompress(f.read_bytes()))
+                rows += [(KINDS[t[0]], d["x"] + t[1] / 100, d["z"] + t[2] / 100, t[3]) for t in d["things"]]
+    t = pd.DataFrame(rows, columns=["thing", "x", "z", "turn"])
+    t["d"] = np.hypot(t["x"] - x, t["z"] - z).round(1)
+    t = t[(t["d"] <= r) & (t["thing"] != "shrub")].sort_values("d")
+    print(f"published: {len(t)} things\n{t.groupby('thing').head(3).to_string(index=False)}")
+
+
 def show(ctx: Context, x: float, z: float, r: float) -> None:
     at = shapely.Point(x, z)
+    published(x, z, r)
     table = ctx.paths.build("17_gardens") / "properties.csv"
     if table.exists():
         prop = pd.read_csv(table)

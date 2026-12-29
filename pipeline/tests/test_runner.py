@@ -53,3 +53,16 @@ def test_build_writes_reports_and_checks_dependencies(make_ctx):
     (ctx.paths.build("01_a") / "stale.txt").write_text("old")
     build(ctx, stages, ["01_a", "02_b"], only="01_a")
     assert not (ctx.paths.build("01_a") / "stale.txt").exists()
+
+
+def test_build_takes_a_part_of_the_stages(make_ctx):
+    calls: list[str] = []
+    order = ["01_a", "02_b", "03_c"]
+    stages = {n: _stage(n, order[:k], calls) for k, n in enumerate(order)}
+    ctx = make_ctx()
+    build(ctx, stages, order, last="02_b")
+    assert calls == ["01_a", "02_b"]
+    build(ctx, stages, order, first="03_c")
+    assert calls == order
+    with pytest.raises(RuntimeError, match="unknown stage"):
+        build(ctx, stages, order, first="04_d")

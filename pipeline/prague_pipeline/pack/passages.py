@@ -37,6 +37,7 @@ import pandas as pd
 import shapely
 
 from ..terrain import Grid
+from .aside import fork_map
 from .terrain_tiles import sample_dem
 
 KIND_ROAD, KIND_RAIL = 0, 1
@@ -140,10 +141,13 @@ def find(lines: pd.DataFrame, b: pd.DataFrame, dem: Grid) -> tuple[list[list[flo
     )
     shapes = []  # the corridor part inside the building, per candidate
     cand = []  # [building, line row, x, z, dx, dz, u0, u1, road top, clearance]
-    for k, j in zip(li, bi, strict=True):
-        inter = shapely.intersection(corr[k], fp[j])
+    crossed = shapely.intersection(corr[li], fp[bi])
+
+    def looked_at(q: int) -> tuple | None:
+        """(way's direction and point before the house, does it enter) or None where they only touch."""
+        k, inter = li[q], crossed[q]
         if shapely.is_empty(inter) or shapely.area(inter) < 1.0:
-            continue
+            return None
         g = geoms[k]
         # direction: the line near the building
         s = g.project(shapely.centroid(inter))
@@ -151,13 +155,20 @@ def find(lines: pd.DataFrame, b: pd.DataFrame, dem: Grid) -> tuple[list[list[flo
         dx, dz = c.x - a.x, c.y - a.y
         n = math.hypot(dx, dz)
         if n < 1e-6:
-            continue
+            return None
         dx, dz = dx / n, dz / n
+        return a, dx, dz, _enters(inter, free, dx, dz)
+
+    for q, seen in enumerate(fork_map(looked_at, range(len(li)), 64)):
+        if seen is None:
+            continue
+        k, j, inter = li[q], bi[q], crossed[q]
+        a, dx, dz, enters = seen
         pts = shapely.get_coordinates(inter)
         u = (pts[:, 0] - a.x) * -dz + (pts[:, 1] - a.y) * dx  # across the line, left positive
         # clipped to the corridor: a line bending inside the building would widen it otherwise
         u0, u1 = float(max(u.min(), -half[k])), float(min(u.max(), half[k]))
-        if not _enters(inter, free, dx, dz):
+        if not enters:
             counts["grazing"] += 1
             continue
         p = shapely.centroid(inter)

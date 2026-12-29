@@ -45,6 +45,7 @@ from ..pack import (
 )
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
+from ..pack.aside import fork_map
 from ..pack.classes import USE_CLASSES, use_classes
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer, split_forms
@@ -164,10 +165,8 @@ def run(ctx: Context) -> StageReport:
     inp.over = Layer(to_scene(over.geometry.to_numpy()), over["class_id"].to_numpy())
     inp.terrace = steps.terrace_of(step_list, profiles)
     # LOD 0 drawn ground once; wall bottoms settle onto it (cuttings and terraces under corners)
-    inp.ground0 = {
-        (tx, tz): tile_terrain(dem, tx, tz, 0, near_water(inp, tx, tz), profiles, inp.terrace)
-        for tx, tz in tiles
-    }
+    grounds = fork_map(lambda t: tile_terrain(dem, *t, 0, near_water(inp, *t), profiles, inp.terrace), tiles)
+    inp.ground0 = dict(zip(tiles, grounds, strict=True))
     drawn_now = drawn_ground.DrawnGround(inp.ground0, [shapely.LineString(st.xz) for st in step_list])
     # single corners of the ground off the ways over them, beside walls (pack/path_level.py)
     slabs, rep.counts["ways_beside_walls"] = path_level.settle(
@@ -332,16 +331,24 @@ def run(ctx: Context) -> StageReport:
     pas, inp.doors = stage_globals.doors(ctx, rep, dem, prep, ways, lines, lm_json)
     infos = []
     hashes = hashlib.sha256()
-    for tx, tz in tiles:
+    ids_all = prep.b["building_id"].to_numpy()
+
+    def pack(tile: tuple[int, int]) -> tuple:
+        tx, tz = tile
+        before = inp.doors.fate.copy(), inp.doors.R.copy()
         files, info = build_tile(inp, tx, tz)
-        for lod, data in files.items():
-            h = _write_bytes(out / "tiles" / str(lod) / f"{tx}_{tz}.bin.gz", data)
-            hashes.update(h.encode())
-        rows = inp.rows_by_tile.get((tx, tz), np.empty(0, np.int64))
-        ids = prep.b["building_id"].to_numpy()[rows]
+        wrote = [
+            _write_bytes(out / "tiles" / str(lod) / f"{tx}_{tz}.bin.gz", data) for lod, data in files.items()
+        ]
+        ids = ids_all[inp.rows_by_tile.get(tile, np.empty(0, np.int64))]
         attrs = meta.attrs_file([attr_rows[int(b)] for b in ids])
         info["attrBytes"] = len(attrs)
-        hashes.update(_write_bytes(out / "attrs" / f"{tx}_{tz}.json.gz", attrs).encode())
+        wrote.append(_write_bytes(out / "attrs" / f"{tx}_{tz}.json.gz", attrs))
+        return info, wrote, inp.doors.changed(before)
+
+    for (tx, tz), (info, wrote, settled) in zip(tiles, fork_map(pack, tiles), strict=True):
+        inp.doors.take(settled)
+        hashes.update("".join(wrote).encode())
         infos.append(info)
         ctx.log.info(
             "[%s] tile %d,%d: %s bytes, %s buildings", ctx.area.name, tx, tz, info["bytes"], info["buildings"]

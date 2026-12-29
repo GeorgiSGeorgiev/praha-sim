@@ -47,9 +47,9 @@ def area_bbox(ctx: Context, margin: float = 0.0) -> tuple[float, float, float, f
 def select_zsj(zsj: gpd.GeoDataFrame, momc: gpd.GeoDataFrame, area: Area) -> np.ndarray:
     """Boolean mask of the ZSJ in `area` (whole ZSJ only; rules in the Area docstring).
 
-    `zsj` needs columns kod, momc_kod (majority MČ); `momc` needs kod, nazev.
+    `zsj` needs columns kod, momc_kod (majority MČ), ku_kod; `momc` needs kod, nazev.
     """
-    if not area.districts and not area.corridor:
+    if not area.districts and not area.corridor and not area.cadastres:
         return np.ones(len(zsj), dtype=bool)
     names = dict(zip(momc["nazev"], momc["kod"], strict=True))
     missing = [n for n in (*area.districts, *area.corridor) if n != "*" and n not in names]
@@ -63,6 +63,11 @@ def select_zsj(zsj: gpd.GeoDataFrame, momc: gpd.GeoDataFrame, area: Area) -> np.
     else:
         corridor = zsj["momc_kod"].isin([names[n] for n in area.corridor]).to_numpy() & in_box
     mask = core | corridor
+    if area.cadastres:
+        gone = set(area.cadastres) - set(zsj["ku_kod"])
+        if gone:
+            raise RuntimeError(f"area {area.name}: unknown cadastre(s) {sorted(gone)}")
+        mask |= zsj["ku_kod"].isin(area.cadastres).to_numpy()
     if not mask.any():  # bbox inside one large ZSJ: take the ZSJ under the bbox centre
         lon, lat = (area.bbox[0] + area.bbox[2]) / 2, (area.bbox[1] + area.bbox[3]) / 2
         centre = Point(_to_5514().transform(lon, lat))

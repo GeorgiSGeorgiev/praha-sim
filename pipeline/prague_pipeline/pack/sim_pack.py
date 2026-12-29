@@ -22,6 +22,7 @@ from .. import osm
 from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
 from ..io import read_layer
+from ..runner import load_report
 from ..terrain import Grid
 from . import (
     boats,
@@ -49,10 +50,12 @@ from . import (
 )
 from . import lines as ln
 from . import sim_heights as sh
+from .aside import Aside
 from .frame import krovak_to_scene
 from .peds_deck import Drawn
 
 BUDGET_BYTES = 3 * 1024 * 1024  # network + transit, gzip, for the pilot
+PILOT_KM2 = 22.7
 
 
 def garden_walls(lines: pd.DataFrame) -> np.ndarray:
@@ -83,6 +86,10 @@ def write(
     openings=None,
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
+    # what needs nothing of the rest runs beside it (pack/aside.py)
+    river_job = Aside(ctx, lambda: boats.build(*boats.load(ctx)))
+    rails_job = Aside(ctx, rail_signals.build, ctx)
+    fire_job = Aside(ctx, sim_fire.build, ctx, area_polygon(ctx))
     hm = sh.HeightModel(lines, bh, th, dem)
     hm.profiles = profiles
     up = [] if steps is None else steps.stairs
@@ -96,7 +103,7 @@ def write(
     )
     ncount["parking_entrances"] = len(entrances)
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge, edge_tunnel)
-    tr, names, tcount = sim_transit.build(ctx, hm, gate)
+    transit_job = Aside(ctx, sim_transit.build, ctx, hm, gate)
     macro, mcount = sim_flows.build(ctx)
     pflows, pfcount = sim_flows.project_flows(ctx)
     water = peds_rules.load_water(ctx)
@@ -142,7 +149,7 @@ def write(
         drawn=Drawn(tiles, lambda q: ground(q[:, 0], q[:, 1])) if tiles and ground is not None else None,
     )
     logistics, lcount = sim_logistics.build()
-    fire, fcount = sim_fire.build(ctx, area_polygon(ctx))
+    fire, fcount = fire_job.result()
     flood, flcount = sim_flood.build(ctx, net, peds)
     cycle, ycount = cycling.build(ctx, net, peds, foot)
     walk_m = float(shapely.length(cycling.polylines(peds)).sum())
@@ -163,15 +170,16 @@ def write(
     )
     plaza = fairs.load(ctx, solid, stand)
     fair, facount = fairs.build(plaza)
-    river, bocount = boats.build(*boats.load(ctx))
+    river, bocount = river_job.result()
     plaza.berths = boats.berths(river)
-    rails, rscount = rail_signals.build(ctx)
+    rails, rscount = rails_job.result()
     edge_names = roads["name"].fillna("").astype(str).tolist()
     if len(edge_names) != len(edge_geoms):
         ctx.warn(f"city events: {len(edge_names)} named edges against {len(edge_geoms)} edges; none matched")
         edge_names = [""] * len(edge_geoms)
     held = json.loads(fair)["fairs"]
     events, ecount = sim_events.build(ctx, hm, edge_names, edge_geoms, edge_bridge, edge_tunnel, plaza, held)
+    tr, names, tcount = transit_job.result()
     files = {
         "network.bin.gz": net,
         "transit.bin.gz": tr,
@@ -216,19 +224,22 @@ def write(
     rep.counts["sim_fire"] = fcount
     rep.counts["sim_flood"] = flcount
     rep.counts["sim_events"] = ecount
-    if len(flood) > sim_flood.BUDGET_BYTES:
-        ctx.warn(f"flood.bin.gz is {len(flood) / 1e6:.2f} MB, over the 1.5 MB budget")
-    if len(fire) > sim_fire.BUDGET_BYTES:
-        budget = sim_fire.BUDGET_BYTES // 1024
+    # (the budgets are the pilot's; the files grow with the ground and are read by district, pack/squares.py)
+    grown = max(1.0, load_report(ctx, "01_boundaries")["counts"]["area_km2"] / PILOT_KM2)
+    if len(flood) > grown * sim_flood.BUDGET_BYTES:
+        ctx.warn(f"flood.bin.gz is {len(flood) / 1e6:.2f} MB, over its budget")
+    if len(fire) > grown * sim_fire.BUDGET_BYTES:
+        budget = grown * sim_fire.BUDGET_BYTES // 1024
         ctx.warn(f"fire.bin.gz is {len(fire) / 1e3:.0f} kB, over the {budget} kB budget")
-    if len(macro) > sim_flows.BUDGET_BYTES:
-        ctx.warn(f"macro_flows is {len(macro) / 1e6:.2f} MB gz, over the 1 MB budget")
+    if len(macro) > grown * sim_flows.BUDGET_BYTES:
+        ctx.warn(f"macro_flows is {len(macro) / 1e6:.2f} MB gz, over its budget")
     total = len(net) + len(tr)
     rep.counts["sim_bytes_network_transit"] = total
     rep.counts["sim_bytes_transit_names_gz"] = len(gzip.compress(names))
-    if total > BUDGET_BYTES:
+    if total > grown * BUDGET_BYTES:
         ctx.warn(
-            f"network + transit are {total / 1e6:.2f} MB gz, over the {BUDGET_BYTES / 1e6:.1f} MB budget"
+            f"network + transit are {total / 1e6:.2f} MB gz, "
+            f"over the {grown * BUDGET_BYTES / 1e6:.1f} MB budget"
         )
     return {
         "network": "network.bin.gz",

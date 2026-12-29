@@ -22,7 +22,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
     from .runner import build
     from .stages import STAGES, topo_order
 
-    build(_ctx(args), STAGES, topo_order(STAGES), args.stage)
+    build(_ctx(args), STAGES, topo_order(STAGES), args.stage, args.first, args.last)
     return 0
 
 
@@ -257,7 +257,13 @@ def _cmd_rings(args: argparse.Namespace) -> int:
 
 
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
+    from .content.load import load_records, merged
+
     problems = validate_dir()
+    try:  # one id per place across all content files, else 15_content stops
+        merged(load_records())
+    except ValueError as e:
+        problems.append(str(e))
     for p in problems:
         print(f"  - {p}")
     print(f"[pp] curated data: {'OK' if not problems else f'{len(problems)} problem(s)'}")
@@ -301,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("build", help="run pipeline stages (fetching missing sources)")
     b.add_argument("--area", choices=areas, default="fixture")
     b.add_argument("--stage", help="run only this stage (dependencies must already exist)")
+    b.add_argument("--from", dest="first", help="start with this stage (those before must already exist)")
+    b.add_argument("--to", dest="last", help="end with this stage")
     b.set_defaults(func=_cmd_build)
 
     f = sub.add_parser("fetch", help="download the sources the stages need for an area")

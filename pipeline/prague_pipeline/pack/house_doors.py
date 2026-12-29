@@ -92,6 +92,15 @@ class HouseDoors:
             if int(((self.R[i, :2] - a) @ t) // (float(np.hypot(*(b - a))) / bays)) == bay:
                 self.fate[i] = DOUBLE
 
+    def changed(self, since: tuple[np.ndarray, np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(rows, their fates, the rows) settled since `since`: a tile packed in another process."""
+        at = np.flatnonzero((self.fate != since[0]) | (self.R != since[1]).any(axis=1))
+        return at, self.fate[at], self.R[at]
+
+    def take(self, settled: tuple[np.ndarray, np.ndarray, np.ndarray]) -> None:
+        at, fate, rows = settled
+        self.fate[at], self.R[at] = fate, rows
+
     def off_models(self, landmarks: list[dict]) -> None:
         """No panel on a landmark's composed front: it has its own portals, between its own columns."""
         for lm in landmarks:

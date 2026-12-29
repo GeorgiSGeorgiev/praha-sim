@@ -56,9 +56,19 @@ def run_stage(ctx: Context, name: str, mod: ModuleType) -> StageReport:
     return rep
 
 
-def build(ctx: Context, stages: dict[str, ModuleType], order: list[str], only: str | None = None) -> None:
-    names = [only] if only else order
-    for name in names:
-        if name not in stages:
+def build(
+    ctx: Context,
+    stages: dict[str, ModuleType],
+    order: list[str],
+    only: str | None = None,
+    first: str | None = None,
+    last: str | None = None,
+) -> None:
+    """All stages in order, `only` one, or those from `first` to `last` (CI shares them among its jobs)."""
+    for name in (only, first, last):
+        if name is not None and name not in stages:
             raise RuntimeError(f"unknown stage {name!r}; known: {', '.join(order)}")
+    a = order.index(first) if first else 0
+    b = order.index(last) + 1 if last else len(order)
+    for name in [only] if only else order[a:b]:
         run_stage(ctx, name, stages[name])

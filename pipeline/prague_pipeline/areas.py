@@ -38,7 +38,8 @@ class Area:
 
     ZSJ are included if their MČ is in `districts`, or if their MČ is in `corridor` (or `corridor`
     is ("*",)) and their representative point lies inside `bbox` (WGS84 min_lon, min_lat, max_lon,
-    max_lat). With neither set, every ZSJ of the city is included.
+    max_lat), or if they lie in one of the whole `cadastres` (KÚ codes: the city grows by them, ring by ring,
+    docs/m9-plan.md "Rings"). With none of these set, every ZSJ of the city is included.
     """
 
     name: str
@@ -46,7 +47,17 @@ class Area:
     bbox: tuple[float, float, float, float]
     districts: tuple[str, ...] = ()
     corridor: tuple[str, ...] = ()
+    cadastres: tuple[str, ...] = ()
 
+
+RING_1A = (
+    "730955",  # Karlín
+    "727415",  # Žižkov
+    "727164",  # Vinohrady
+    "732257",  # Vršovice
+    "730891",  # Libeň
+)
+"""Ring 1, part A: the east."""
 
 AREAS: dict[str, Area] = {
     "fixture": Area(
@@ -57,10 +68,11 @@ AREAS: dict[str, Area] = {
     ),
     "pilot": Area(
         "pilot",
-        "Praha 1 + Praha 2 + ZSJ of Praha 3/5/7/8 inside the pilot bbox (Vltava corridor)",
+        "what is published: the pilot (Praha 1 + 2, ZSJ of 3/5/7/8 inside its bbox) and the rings so far",
         (14.385, 50.060, 14.460, 50.110),
         ("Praha 1", "Praha 2"),
         ("Praha 3", "Praha 5", "Praha 7", "Praha 8"),
+        RING_1A,
     ),
     "city": Area("city", "All 57 municipal districts of Prague", (14.224, 49.942, 14.707, 50.177)),
 }

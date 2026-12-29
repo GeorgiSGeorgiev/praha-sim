@@ -40,5 +40,5 @@
   estimate: true
   sources:
     - { url: "https://www.ghmp.cz/en/buildings/troja-chateau/", title: "Prague City Gallery: Troja Château (garden below the two-armed staircase, open all year)", accessed: 2026-12-29 }
-    - { url: "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer", title: "ČÚZK orthophoto: beds edged by clipped hedges along the paths", accessed: 2026-12-29 }
+    - { url: "https://ags.cuzk.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer", title: "ČÚZK orthophoto: beds edged by clipped hedges along the paths", accessed: 2026-12-29 }
   verified: 2026-12-29

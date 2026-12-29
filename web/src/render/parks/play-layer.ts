@@ -29,7 +29,7 @@ interface Place {
 
 /** What the layer asks of the ground: grass without trees or water, its height. */
 export interface PlayTiles {
-  open(x: number, z: number): boolean;
+  open(x: number, z: number, play: number): boolean;
   heightAt(x: number, z: number): number;
   ready(x: number, z: number): boolean;
 }
@@ -41,6 +41,7 @@ export class ParkPlay {
   private readonly balls: THREE.InstancedMesh;
   private readonly discs: THREE.InstancedMesh;
   private readonly mats: THREE.InstancedMesh;
+  private readonly boards: THREE.InstancedMesh;
   private readonly adult = kindLook(KIND.ped);
   private readonly child: KindLook;
   private readonly m = new THREE.Matrix4();
@@ -66,7 +67,8 @@ export class ParkPlay {
     this.balls = thing(new THREE.IcosahedronGeometry(0.11, 1), 16, 'park-balls', 0xf0f0ec);
     this.discs = thing(new THREE.CylinderGeometry(0.13, 0.14, 0.025, 10), 24, 'park-discs', 0xe8482c);
     this.mats = thing(new THREE.BoxGeometry(1.75, 0.012, 0.6), 64, 'park-mats', 0x4f7f8f);
-    scene.add(...this.people.meshes, this.dogs.mesh, this.balls, this.discs, this.mats);
+    this.boards = thing(new THREE.BoxGeometry(0.8, 0.09, 0.2), 16, 'park-boards', 0x3a3330);
+    scene.add(...this.people.meshes, this.dogs.mesh, this.balls, this.discs, this.mats, this.boards);
   }
 
   update(pace: number, dt: number, sky: Sky, camera: THREE.Camera): void {
@@ -79,12 +81,12 @@ export class ParkPlay {
     this.people.clear();
     this.people.eye.set(ex, ey, ez);
     this.people.uTime.value = this.dogs.uTime.value = this.t;
-    this.dogs.n = this.balls.count = this.discs.count = this.mats.count = 0;
+    this.dogs.n = this.balls.count = this.discs.count = this.mats.count = this.boards.count = 0;
     for (const p of this.places) {
       if (Math.hypot(p.g.x - ex, p.g.z - ez) > p.g.r + SEEN_M) continue;
       if (!p.groups) {
         if (!look || !this.tiles.ready(p.g.x, p.g.z)) continue;
-        p.groups = settle(p.g, (x, z) => this.tiles.open(x, z)).map((q) => ({ ...q, up: 0 }));
+        p.groups = settle(p.g, (x, z, play) => this.tiles.open(x, z, play)).map((q) => ({ ...q, up: 0 }));
       }
       for (const q of p.groups) {
         const to = q.seed < outNow(sky, q.play) ? 1 : 0;
@@ -97,7 +99,7 @@ export class ParkPlay {
     }
     this.people.commit();
     this.dogs.commit();
-    for (const mesh of [this.balls, this.discs, this.mats]) {
+    for (const mesh of [this.balls, this.discs, this.mats, this.boards]) {
       mesh.visible = mesh.count > 0;
       if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
     }
@@ -114,10 +116,11 @@ export class ParkPlay {
     style: number,
     f: number,
     child = false,
+    up = 0,
   ): void {
     if (this.people.n >= MOST) return;
     const id = Math.floor(q.seed * 9973) * 16 + k;
-    const y = this.tiles.heightAt(x, z);
+    const y = this.tiles.heightAt(x, z) + up;
     const top = pose === POSE_RUN || q.play === PLAY.yoga ? SHIRTS : JACKETS;
     this.people.push(child ? this.child : this.adult, x, y, z, h, top, id % (top.length / 3), 0, f, bodyOf(id, false)); // prettier-ignore
     this.people.setPose(pose, id * 1.7, rate, LEGS, (id * 7) % (LEGS.length / 3), style);
@@ -146,7 +149,8 @@ export class ParkPlay {
       const ball = q.play === PLAY.ball;
       for (let k = 0; k < n; k++) this.run(q, k, r * 0.9, ball ? 2.3 : 2.6, f, !ball);
       if (ball) this.kick(q, n, r * 0.9, 2.3, f);
-    } else if (q.play === PLAY.disc) {
+    } else if (q.play === PLAY.skate) this.skate(q, n, r * 0.9, f);
+    else if (q.play === PLAY.disc) {
       const h = q.seed * 6.283;
       const [dx, dz] = [Math.cos(h) * r * 0.8, Math.sin(h) * r * 0.8];
       const u = (t * 0.32 + q.seed * 9) % 2;
@@ -189,6 +193,25 @@ export class ParkPlay {
     }
   }
 
+  /** Sideways on their boards, a small jump now and then; two of them look on. */
+  private skate(q: Group, n: number, r: number, f: number): void {
+    const o = this.o;
+    for (let k = 0; k < n; k++) {
+      if (k >= n - 2) {
+        const a = q.seed * 6 + k * 0.12;
+        const [x, z] = [q.x + r * 1.1 * Math.cos(a), q.z + r * 1.1 * Math.sin(a)];
+        this.person(q, k, x, z, a + Math.PI, STAND, 1, 0, f);
+        continue;
+      }
+      roam(this.t, k, q.seed, r, 3, o);
+      const [x, z] = [q.x + o.x, q.z + o.z];
+      const u = ((this.t * 0.21 + k * 0.37) % 1) * 9;
+      const up = u < 1 ? 1.4 * u * (1 - u) : 0;
+      this.put(this.boards, x, this.tiles.heightAt(x, z) + 0.06 + up, z, o.h, f);
+      this.person(q, k, x, z, o.h + Math.PI / 2, STAND, 1, 0, f, false, 0.1 + up);
+    }
+  }
+
   /** The ball goes from foot to foot. */
   private kick(q: Group, n: number, r: number, v: number, f: number): void {
     const beat = 1.7;
@@ -214,7 +237,7 @@ export class ParkPlay {
   dispose(): void {
     this.people.dispose();
     this.dogs.dispose();
-    for (const mesh of [this.balls, this.discs, this.mats]) {
+    for (const mesh of [this.balls, this.discs, this.mats, this.boards]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
       this.scene.remove(mesh);

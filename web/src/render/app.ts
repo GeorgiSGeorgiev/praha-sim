@@ -12,6 +12,7 @@ import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './trees/tree-look';
 import { installTrees } from './trees/tree-models';
 import { NatureLayer } from './nature/layer';
+import { PLAY } from '../core/park-play';
 import { ParkPlay } from './parks/play-layer';
 import { ShoreTrees } from './tiles/shore-trees';
 import { setPonds, uPond } from './tiles/water-look';
@@ -106,6 +107,7 @@ export type { AppHandle, FrameStats } from './app-handle';
 const FRAME_SAMPLES = 240;
 /** Ground people play on: park, grass, meadow (style.ts), not under trees. */
 const PLAY_GRASS = new Set([15, 18, 33]);
+const PLAY_PAVED = new Set([10, 11, 12]);
 
 export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tier, url: UrlState): AppHandle {
   const index = catalog.index;
@@ -512,7 +514,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const nature = new NatureLayer(scene, tiles);
   const shoreTrees = new ShoreTrees((x, z) => tiles.classAt(x, z));
   const parkPlay = new ParkPlay(scene, {
-    open: (x, z) => PLAY_GRASS.has(tiles.classAt(x, z)) && !fairsLayer.taken(x, z, 2),
+    open: (x, z, play) =>
+      (play === PLAY.skate ? PLAY_PAVED : PLAY_GRASS).has(tiles.classAt(x, z)) && !fairsLayer.taken(x, z, 2),
     heightAt: (x, z) => tiles.heightAt(x, z),
     ready: (x, z) => tiles.lodAt(x, z) === 0,
   });

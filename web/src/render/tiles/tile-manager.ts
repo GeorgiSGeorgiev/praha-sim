@@ -295,6 +295,12 @@ export class TileManager {
     for (const v of this.views()) if (v.shore) yield v.shore;
   }
 
+  shoreLength(): number {
+    let n = 0;
+    for (const s of this.slots.values()) n += s.view?.shore?.length ?? 0;
+    return n;
+  }
+
   heightAt(x: number, z: number): number {
     return this.viewAt(x, z)?.heightAt(x, z) ?? NaN;
   }

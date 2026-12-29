@@ -46,6 +46,8 @@ export class ParkPlay {
   private readonly child: KindLook;
   private readonly m = new THREE.Matrix4();
   private readonly o: Mover = { x: 0, z: 0, h: 0, v: 0 };
+  private readonly frustum = new THREE.Frustum();
+  private readonly ball = new THREE.Sphere();
   private t = 0;
   private retry = 0;
 
@@ -78,6 +80,8 @@ export class ParkPlay {
     if (look) this.retry = RETRY_S;
     const e = camera.matrixWorld.elements;
     const [ex, ey, ez] = [e[12]!, e[13]!, e[14]!];
+    this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.m);
     this.people.clear();
     this.people.eye.set(ex, ey, ez);
     this.people.uTime.value = this.dogs.uTime.value = this.t;
@@ -94,7 +98,10 @@ export class ParkPlay {
         const y = this.tiles.heightAt(q.x, q.z);
         const d = Math.hypot(q.x - ex, y - ey, q.z - ez);
         const f = q.up * Math.min(1, Math.max(0, (SEEN_M - d) / 50));
-        if (f > 0) this.draw(q, f);
+        if (!(f > 0)) continue;
+        this.ball.center.set(q.x, y + 1, q.z);
+        this.ball.radius = ROOM_M[q.play]! * 1.5 + 4;
+        if (this.frustum.intersectsSphere(this.ball)) this.draw(q, f);
       }
     }
     this.people.commit();

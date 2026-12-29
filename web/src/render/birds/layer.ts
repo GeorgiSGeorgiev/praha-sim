@@ -180,9 +180,16 @@ export class BirdsLayer {
     this.mesh.count = this.n;
     this.mesh.visible = this.n > 0;
     if (!this.n) return;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.bird.needsUpdate = true;
-    this.fly.needsUpdate = true;
+    this.sendUp(this.mesh.instanceMatrix, 16);
+    this.sendUp(this.bird, 4);
+    this.sendUp(this.fly, 4);
+  }
+
+  /** Only the birds there are, not the room for all. */
+  private sendUp(a: THREE.BufferAttribute, size: number): void {
+    a.clearUpdateRanges();
+    a.addUpdateRange(0, this.n * size);
+    a.needsUpdate = true;
   }
 
   private drawFlock(F: Flock, seen: number, ex: number, ey: number, ez: number, dt: number): void {

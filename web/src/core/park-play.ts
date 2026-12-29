@@ -101,20 +101,23 @@ export interface Mover {
   v: number;
 }
 
+const now = { x: 0, z: 0 };
+const soon = { x: 0, z: 0 };
+/** The way of `roam`: they slow down and speed up again. */
+function way(s: number, p: number, w: number, r: number, out: { x: number; z: number }): void {
+  const u = s * w + 0.55 * Math.sin(s * w * 1.3 + p) + p;
+  out.x = r * (0.56 * Math.cos(u) + 0.3 * Math.cos(2.3 * u + p * 1.7));
+  out.z = r * (0.56 * Math.sin(u) + 0.3 * Math.sin(1.7 * u + p));
+}
+
 /** Where somebody running about is at `t` (s): `k`: who, `r`: how far from the middle, `v`: about how fast. */
 export function roam(t: number, k: number, seed: number, r: number, v: number, out: Mover): void {
   const p = k * 2.399 + seed * 40;
   const w = v / (r * 1.15);
-  const at = (s: number): [number, number] => {
-    // (they slow down and speed up again)
-    const u = s * w + 0.55 * Math.sin(s * w * 1.3 + p) + p;
-    return [
-      r * (0.56 * Math.cos(u) + 0.3 * Math.cos(2.3 * u + p * 1.7)),
-      r * (0.56 * Math.sin(u) + 0.3 * Math.sin(1.7 * u + p)),
-    ];
-  };
-  const [ax, az] = at(t);
-  const [bx, bz] = at(t + 0.1);
+  way(t, p, w, r, now);
+  way(t + 0.1, p, w, r, soon);
+  const { x: ax, z: az } = now;
+  const { x: bx, z: bz } = soon;
   out.x = ax;
   out.z = az;
   out.h = Math.atan2(bz - az, bx - ax);

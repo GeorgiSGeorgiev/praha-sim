@@ -20,6 +20,7 @@ export class ShoreTrees {
   private readonly at = new THREE.Vector2(NaN, NaN);
   private row = N;
   private age = 0;
+  private changed = false;
 
   /** `classAt`: class of the ground with the flag of the crowns; 255 none. */
   constructor(private readonly classAt: (x: number, z: number) => number) {
@@ -40,14 +41,20 @@ export class ShoreTrees {
     }
     const x0 = this.at.x - (N * CELL) / 2;
     const z0 = this.at.y - (N * CELL) / 2;
+    const shown = this.shown.image.data as Uint8Array;
     for (const end = this.row + ROWS; this.row < end; this.row++)
       for (let i = 0; i < N; i++) {
         const c = this.classAt(x0 + (i + 0.5) * CELL, z0 + (this.row + 0.5) * CELL);
-        this.next[this.row * N + i] = c !== 255 && c & CANOPY ? 255 : 0;
+        const k = this.row * N + i;
+        this.next[k] = c !== 255 && c & CANOPY ? 255 : 0;
+        if (this.next[k] !== shown[k]) this.changed = true;
       }
     if (this.row < N) return;
-    (this.shown.image.data as Uint8Array).set(this.next);
-    this.shown.needsUpdate = true;
+    if (this.changed) {
+      shown.set(this.next);
+      this.shown.needsUpdate = true;
+      this.changed = false;
+    }
     uShoreAt.value.set(x0, z0, 1 / (N * CELL));
   }
 

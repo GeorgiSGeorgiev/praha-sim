@@ -121,12 +121,21 @@ export interface NatureTiles extends Ground {
   /** LOD of the tile at a point, -1: none. */
   lodAt(x: number, z: number): number;
   shoreRows(): Iterable<Float32Array>;
+  /** Length of all of them together. */
+  shoreLength(): number;
+}
+
+/** Metres from a point to the square with this corner. */
+function away(sx: number, sz: number, x: number, z: number): number {
+  return Math.hypot(Math.max(sx - x, 0, x - sx - SQUARE), Math.max(sz - z, 0, z - sz - SQUARE));
 }
 
 export class NatureLayer {
   readonly root = new THREE.Group();
   private readonly meshes: THREE.InstancedMesh[];
-  private readonly squares = new Map<string, Square>();
+  private readonly squares = new Map<number, Square>();
+  /** The highest thing of each kind: from above its reach the kind is not drawn at all. */
+  private readonly top = CAPACITY.map(() => 0);
   private readonly at = new THREE.Vector2(1e9, 1e9);
   private dirty = true;
   private shoreCount = -1;
@@ -169,18 +178,21 @@ export class NatureLayer {
     const moved = Math.hypot(this.at.x - x, this.at.y - z) > MOVE_M;
     if (moved) this.at.set(x, z);
     let left = SOWN_AT_ONCE;
-    for (const fine of [true, false]) {
+    const ci = Math.floor(x / SQUARE);
+    const cj = Math.floor(z / SQUARE);
+    for (let layer = 0; layer < 2; layer++) {
+      const fine = layer === 0;
       const far = fine ? FINE_M : WIDE_M;
       if (over > far) continue;
       const r = Math.ceil(far / SQUARE);
-      const [ci, cj] = [Math.floor(x / SQUARE), Math.floor(z / SQUARE)];
       // from the camera outwards
       for (let q = 0; q <= r && left > 0; q++)
         for (let j = -q; j <= q && left > 0; j++)
           for (let i = -q; i <= q && left > 0; i += Math.abs(j) === q ? 1 : 2 * q || 1) {
             const sx = (ci + i) * SQUARE;
             const sz = (cj + j) * SQUARE;
-            const key = `${fine ? 'f' : 'w'}${ci + i}_${cj + j}`;
+            if (away(sx, sz, x, z) > far + 3 * SQUARE) continue; // (`fill` would drop it again)
+            const key = ((ci + i + 32768) * 65536 + cj + j + 32768) * 2 + layer;
             const lod = this.tiles.lodAt(sx + SQUARE / 2, sz + SQUARE / 2);
             const s = this.squares.get(key);
             if (lod < 0 || s?.lod === lod) continue;
@@ -189,24 +201,33 @@ export class NatureLayer {
             left--;
           }
     }
-    let shore = 0;
-    for (const a of this.tiles.shoreRows()) shore += a.length;
+    const shore = this.tiles.shoreLength();
     if (shore !== this.shoreCount) this.dirty = true;
     this.shoreCount = shore;
     if (moved || this.dirty) this.fill(x, z);
+    for (let k = 0; k < this.meshes.length; k++) {
+      const mesh = this.meshes[k]!;
+      mesh.visible = mesh.count > 0 && y - this.top[k]! < REACH_M[k]!;
+    }
   }
 
   private fill(x: number, z: number): void {
     this.dirty = false;
     for (const mesh of this.meshes) mesh.count = 0;
+    this.top.fill(-1e9);
     for (const [key, s] of this.squares) {
       const far = s.fine ? FINE_M : WIDE_M;
-      const d = Math.hypot(Math.max(s.x - x, 0, x - s.x - SQUARE), Math.max(s.z - z, 0, z - s.z - SQUARE));
+      const d = away(s.x, s.z, x, z);
       if (d > far + 3 * SQUARE) this.squares.delete(key);
       else if (s.rows && d < far) this.put(s.rows, x, z, true);
     }
     for (const rows of this.tiles.shoreRows()) this.put(rows, x, z, false);
-    for (const mesh of this.meshes) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of this.meshes) {
+      if (!mesh.count) continue;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   private put(rows: Float32Array, x: number, z: number, thin: boolean): void {
@@ -224,6 +245,7 @@ export class NatureLayer {
       const c = Math.cos(rows[i + 3]!) * wide;
       const n = Math.sin(rows[i + 3]!) * wide;
       this.m.set(c, 0, n, rows[i]!, 0, s, 0, rows[i + 1]!, -n, 0, c, rows[i + 2]!, 0, 0, 0, 1);
+      if (rows[i + 1]! > this.top[kind]!) this.top[kind] = rows[i + 1]!;
       mesh.setMatrixAt(mesh.count++, this.m);
     }
   }

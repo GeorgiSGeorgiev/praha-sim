@@ -109,24 +109,6 @@
   facade_notes: { en: "Curved front of exposed brick with tall sheaf-like columns under the cornices; flat roof.", cs: "Prohnuté průčelí z režných cihel s vysokými snopovými sloupy pod římsami; plochá střecha." }
   override: { era: E06, wall: "#9A4F38", trim: "#C9B28A", wall_material: brick, window: rect, ornament: 3 }
 
-- id: petschek-villa
-  name: { cs: "Vila Otto Petschka", en: "Petschek Villa" }
-  location: { lat: 50.10026, lon: 14.40501, osm: "way/257763451", wikidata: "Q15094405" }
-  district: "Praha 6"
-  summary: { en: "Palace-like villa of the 1920s, residence of the US ambassador.", cs: "Palácová vila z 20. let, rezidence velvyslance USA." }
-  sources:
-    - { url: "https://prague.eu/en/objevujte/petschek-villa-residence-of-the-us-ambassador/", title: "Prague City Tourism: Petschek Villa", accessed: 2026-12-29 }
-  verified: 2026-12-29
-  confidence: medium
-  estimate: true
-  era: E04
-  style_variant: pedimented
-  typology: null
-  built: [1924, 1930]
-  architect: "Max Spielmann"
-  facade_notes: { en: "French classical manner with a curved garden front; drawn with the classicist rules.", cs: "Francouzský klasicistní ráz s obloukovým zahradním průčelím; kreslí se podle klasicistních pravidel." }
-  override: { era: E04, wall: "#E5DCC8", trim: "#F2ECDD", wall_material: stone, window: rect, ornament: 4 }
-
 - id: lanna-villa
   name: { cs: "Lannova vila", en: "Lanna Villa" }
   location: { lat: 50.10252, lon: 14.40713, osm: "way/41772327", wikidata: "Q7929989" }

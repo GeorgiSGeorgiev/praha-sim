@@ -1,0 +1,48 @@
+# Notable buildings R1D: facade details of two villas, read from public exterior photos. Verified 2026-12-29.
+# All colours are our estimates from photos. Exterior only.
+
+- id: petschek-villa
+  name: { cs: "Vila Otto Petschka", en: "Petschek Villa" }
+  location: { lat: 50.10026, lon: 14.40501, osm: "way/257763451", wikidata: "Q15094405" }
+  district: "Praha 6"
+  summary: { en: "Stone-faced villa of 1924-1930 in French classical manner, with a concave garden front and mansard roofs.", cs: "Vila z let 1924-1930 ve francouzském klasicistním duchu, s prohnutým zahradním průčelím a mansardovými střechami." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/petschek-villa-residence-of-the-us-ambassador/", title: "Prague City Tourism: Petschek Villa", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Vila_Otto_Petschka", title: "cs.wikipedia: Vila Otto Petschka (plan and entrance cross-check)", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Rezidence_velvyslance_USA_v_Praze.jpg", title: "Commons photo: garden front (US Embassy Prague, public domain)", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Vstup_do_rezidence_velvyslance_USA_v_Praze.jpg", title: "Commons photo: entrance side (US Embassy Prague, public domain)", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Us_residence_Prague_3876.JPG", title: "Commons photo: side wing (Krokodyl, CC BY 3.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  note: "Colours estimated from photos. The roof is two-tone: steep lower mansard slopes look like grey slate, the shallow upper slopes and a small dome look like green patinated copper; one colour (green) is used. Roofing materials are not documented in any source read."
+  era: E04
+  style_variant: pedimented
+  typology: null
+  built: [1924, 1930]
+  architect: "Max Spielmann"
+  facade_notes: { en: "Two full storeys of pale beige stone and an attic storey in a mansard with round and arched dormers, balustrade above the cornice. Tall windows, iron balconies. Concave garden front to the south-east with a columned loggia; entrance to the north-west under a columned porch.", cs: "Dvě plná podlaží ze světlého béžového kamene a podkroví v mansardě s oválnými a obloukovými vikýři, nad římsou balustráda. Vysoká okna, kované balkony. Prohnuté zahradní průčelí k jihovýchodu se sloupovou lodžií; vchod od severozápadu pod sloupovým portikem." }
+  override: { era: E04, floors: 2, wall: "#D8CBB2", trim: "#E4DAC6", roof: "#8FB0A2", wall_material: stone, roof_material: copper, window: segmental, ornament: 6, corner: none, details: [cornice, string_course, window_surround, sill, rustication, pilaster, balcony_iron, dormer, chimney] }
+
+- id: kramar-villa
+  name: { cs: "Kramářova vila", en: "Kramář Villa" }
+  location: { lat: 50.09339, lon: 14.41045, osm: "way/61973096", wikidata: "Q3558615" }
+  district: "Praha 1"
+  summary: { en: "Neo-Baroque villa with Art Nouveau touches on a former bastion above the Vltava, under a red mansard roof.", cs: "Novobarokní vila se secesními prvky na bývalé baště nad Vltavou, s červenou mansardovou střechou." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/kramarova-vila/", title: "Prague City Tourism: Kramářova vila", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Kram%C3%A1%C5%99ova_vila", title: "cs.wikipedia: Kramářova vila (dates and entrance cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.slavnevily.cz/vily/praha/kramarova-vila", title: "SlavneVily.cz: Kramářova vila (south front, columns)", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Kramarova_vila.jpg", title: "Commons photo: garden side (che, CC BY-SA 2.5)", accessed: 2026-12-29 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Praha,_Kram%C3%A1%C5%99ova_vila,_severn%C3%AD_pohled.jpg", title: "Commons photo: north side (Jan Polák, CC BY-SA 3.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  note: "Colours estimated from photos. Sources disagree on the building years (1911-1914 or 1912-1915). The heritage catalogue entry (41505/1-2146) was not read. Sources calling it single-storey count one floor above the ground floor."
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1911, 1915]
+  architect: "Friedrich Ohmann"
+  facade_notes: { en: "Cream plaster, two storeys and a red tiled mansard with oval-window dormers; tall dark-framed casements under stucco panels. Three-wing plan, curved bay on the north side by the main entrance; south front of seven axes with a central projection and Tuscan columns under a balcony.", cs: "Krémová omítka, dvě podlaží a červená mansardová střecha z tašek s vikýři s oválnými okny; vysoká okna v tmavých rámech pod štukovými výplněmi. Trojkřídlý půdorys, na severní straně u hlavního vchodu oblý výstupek; jižní průčelí o sedmi osách se středním rizalitem a toskánskými sloupy pod balkonem." }
+  override: { era: E05, floors: 2, wall: "#EDE7D5", trim: "#E3DAC2", roof: "#A64B36", wall_material: plaster, roof_material: tile, window: rect, ornament: 4, corner: none, details: [cornice, window_surround, sill, stucco_floral, balcony_iron, dormer, chimney] }

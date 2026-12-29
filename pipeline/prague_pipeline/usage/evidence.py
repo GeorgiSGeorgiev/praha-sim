@@ -56,7 +56,8 @@ def recorded(b: pd.DataFrame, pois: pd.DataFrame, tag_kind: np.ndarray) -> np.nd
     out[np.isin(tag, list(TECH_TAGS)) | (tag_kind != "")] = R.TECHNICAL
     out[np.isin(tag, list(SHED_TAGS))] = R.OUTBUILDING
     out[np.isin(use, [2, 3, 5])] = R.OTHER
-    out[np.isin(code, list(TECH_CODES))] = R.TECHNICAL
+    # (a school or an office in a former factory: the map's own word for it beats an old industrial record)
+    out[np.isin(code, list(TECH_CODES)) & ~np.isin(by_tag, [2, 3, 5])] = R.TECHNICAL
     out[np.isin(code, list(GARAGE_CODES))] = R.OUTBUILDING
     places, _ = use_from_places(np.zeros(len(b), dtype=np.uint8), b["building_id"].to_numpy(), pois)
     out[(out < 0) & (places > 0)] = R.OTHER

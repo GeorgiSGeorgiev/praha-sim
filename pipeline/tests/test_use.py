@@ -7,7 +7,7 @@ import shapely
 
 from prague_pipeline.facade import plain
 from prague_pipeline.landmarks import works
-from prague_pipeline.usage import corrections, rules
+from prague_pipeline.usage import corrections, evidence, rules
 
 FLAGS = ["record", "tag", "small", "by_house", *rules.TECH_SIGNS, *rules.HOME_SIGNS]
 
@@ -49,6 +49,16 @@ def test_a_strong_sign_of_a_home_forbids_technical(sign):
 
 def test_the_record_decides():
     assert decide(recorded=rules.HOME, record=True, round=True, site_plant=True)["class"] == "home"
+
+
+def test_a_school_in_a_former_factory_is_no_hall():
+    code = min(evidence.TECH_CODES)
+    b = pd.DataFrame(
+        {"use_code": [code, code, code], "osm_building": ["school", "warehouse", None], "flats": 0}
+    ).assign(building_id=[1, 2, 3])
+    pois = pd.DataFrame({"building_id": pd.Series(dtype=int), "category": pd.Series(dtype=str)})
+    got = evidence.recorded(b, pois, np.array(["", "", ""], dtype=object))
+    assert [rules.CLASSES[c] for c in got] == ["other", "technical", "technical"]
 
 
 def test_a_recorded_water_tower_keeps_its_windows():

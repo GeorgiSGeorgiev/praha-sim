@@ -178,3 +178,21 @@ def test_a_face_of_two_pieces_becomes_two_faces():
     got = single(f)
     assert list(got["id_bud"]) == ["1", "1", "2"]
     assert set(got.geom_type) == {"Polygon"}
+
+
+def test_main_eave_ignores_a_porch_but_keeps_a_mansard():
+    def roof(*faces):
+        return pd.DataFrame(faces, columns=["id_bud", "zmin", "area3d", "slope"])
+
+    # a palace of 30 m with a one-storey porch; a gabled house; a mansard: steep skirts, flat top
+    r = roof(
+        ("palace", 204.0, 60.0, 0.0),
+        ("palace", 226.0, 700.0, 40.0),
+        ("palace", 226.0, 700.0, 40.0),
+        ("house", 206.0, 80.0, 35.0),
+        ("house", 206.0, 80.0, 35.0),
+        ("wing", 205.0, 300.0, 0.0),
+        ("wing", 215.0, 500.0, 0.0),
+    )
+    e = ipr3d.main_eave(r)
+    assert e.to_dict() == {"palace": 226.0, "house": 206.0, "wing": 205.0}

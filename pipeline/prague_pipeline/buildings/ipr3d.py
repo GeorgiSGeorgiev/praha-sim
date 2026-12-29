@@ -11,6 +11,22 @@ from ..geom import polygonal
 from .roofs import MIN_FACE_M2, ROOF_ID, classify, face_stats
 
 
+EAVE_SHARE = 0.25  # of the roof's plan area lies at or below the main eave
+
+
+def main_eave(roof: pd.DataFrame) -> pd.Series:
+    """Height (m Bpv) of each building's main eave: the lower edge of the face at which a quarter of the roof,
+    seen from above, is reached from below. The lowest edge of all was a porch, a bay or a one-storey wing on
+    one house in six: Petschek Villa (23 m) had its eave at 8.7 m, Petschek Palace (34 m) at 4.2 m, and both
+    their window rows and the info panel followed it."""
+    plan = roof["area3d"].to_numpy() * np.maximum(np.cos(np.radians(roof["slope"].to_numpy())), 0.02)
+    r = pd.DataFrame({"id_bud": roof["id_bud"].to_numpy(), "z": roof["zmin"].to_numpy(), "plan": plan})
+    r = r.sort_values(["id_bud", "z"], kind="stable")
+    g = r.groupby("id_bud", sort=False)["plan"]
+    reached = g.cumsum() >= EAVE_SHARE * g.transform("sum") - 1e-9
+    return r[reached].groupby("id_bud")["z"].first()
+
+
 def assemble(faces: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame]:
     """Returns (buildings, roof_faces). `faces` has id_bud, kind (wall/roof/base/detail), PolygonZ."""
     st = face_stats(faces.geometry.to_numpy())
@@ -37,7 +53,7 @@ def assemble(faces: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFram
     wall_z = f[f["kind"] == "wall"].groupby("id_bud")["zmin"].min()
     big_roof = roof[roof["area3d"] >= MIN_FACE_M2]
     ridge = roof.groupby("id_bud")["zmax"].max()
-    eave = big_roof.groupby("id_bud")["zmin"].min()
+    eave = main_eave(big_roof)
     top_any = g["zmax"].max()
 
     b = fp.set_index("id_bud")

@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { showNear, SQUARE_M } from '../props/squares';
 import type { TileManager } from '../tiles/tile-manager';
+import type { TileView } from '../tiles/tile-view';
+import { TILE } from '../../data/tile';
 import { TRAM_LIFT, TRAM_RAIL_TOP } from '../surface';
 
 /** Marks are not drawn beyond this (m; faded over the last FADE_M). */
@@ -18,6 +20,8 @@ const DECK_LIFT_M = LIFT_M - 0.25;
 /** Marks draped per frame while they wait for their tile. */
 const LOOKUPS = 60;
 const STATIONS = 4;
+/** Tiles looked at in a frame for other ground than the marks on them were laid on. */
+const TILES_A_FRAME = 4;
 /** Between these heights over the sea lies every street (m): bounds of marks not yet draped. */
 const LOW_M = 150;
 const HIGH_M = 420;
@@ -119,6 +123,14 @@ void main() {
   #include <fog_fragment>
 }`;
 
+/** The marks on one tile, and the ground they lie on (its view: another one for finer or coarser ground). */
+interface OnTile {
+  tx: number;
+  tz: number;
+  marks: number[];
+  view: TileView | null;
+}
+
 export class RoadMarks {
   /** One mesh for every square of the city: what is out of the picture is not drawn (props/squares.ts). */
   private meshes: THREE.InstancedMesh[] = [];
@@ -129,6 +141,9 @@ export class RoadMarks {
   private pending: number[] = [];
   private cursor = 0;
   private readonly changed = new Set<number>();
+  private waits = new Uint8Array(0);
+  private onTiles: OnTile[] = [];
+  private nextTile = 0;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -155,17 +170,20 @@ export class RoadMarks {
     this.yr = new Float32Array(STATIONS * n).fill(-1e4);
     this.pending = [];
     this.cursor = 0;
+    this.waits = new Uint8Array(n);
     const seg = new Float32Array(4 * n);
     const wk = new Float32Array(4 * n);
     marks.forEach((m, i) => {
       seg.set([m.ax, m.az, m.bx, m.bz], 4 * i);
       wk.set([m.width, m.kind, m.bar0 ?? 0, m.bars ?? 0], 4 * i);
-      if (Number.isNaN(m.ya) || Number.isNaN(m.yb)) this.pending.push(i);
+      if (Number.isNaN(m.ya) || Number.isNaN(m.yb)) this.wait(i);
       else
         for (let s = 0; s < STATIONS; s++)
           this.yl[STATIONS * i + s] = this.yr[STATIONS * i + s] =
             m.ya + ((m.yb - m.ya) * s) / (STATIONS - 1) + DECK_LIFT_M;
     });
+    this.onTiles = byTile(marks, this.pending);
+    this.nextTile = 0;
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -211,6 +229,7 @@ export class RoadMarks {
   /** Drapes some marks a frame whose tile has come in. */
   update(eye: THREE.Vector3): void {
     showNear(this.meshes, eye, FAR_M);
+    this.watch();
     if (!this.pending.length) return;
     this.changed.clear();
     const P = this.pending;
@@ -224,12 +243,33 @@ export class RoadMarks {
       }
       P[this.cursor] = P[P.length - 1]!;
       P.pop();
+      this.waits[i] = 0;
       this.changed.add(this.squareOf[i]!);
     }
     for (const q of this.changed) {
       const g = this.meshes[q]!.geometry;
       g.getAttribute('aYl').needsUpdate = true;
       g.getAttribute('aYr').needsUpdate = true;
+    }
+  }
+
+  private wait(i: number): void {
+    if (this.waits[i]) return;
+    this.waits[i] = 1;
+    this.pending.push(i);
+  }
+
+  /** Marks whose ground was replaced are laid again: laid once on the coarse ground one comes from afar with, a
+   *  zebra hung in the air over the fine ground that followed (user 2026-12-29). */
+  private watch(): void {
+    const n = this.onTiles.length;
+    for (let k = Math.min(TILES_A_FRAME, n); k > 0; k--) {
+      const t = this.onTiles[this.nextTile]!;
+      this.nextTile = (this.nextTile + 1) % n;
+      const v = this.tiles.view(t.tx, t.tz);
+      if (!v || v === t.view) continue;
+      t.view = v;
+      for (const i of t.marks) this.wait(i);
     }
   }
 
@@ -262,4 +302,23 @@ export class RoadMarks {
     this.meshes = [];
     this.pending = [];
   }
+}
+
+/** The marks that lie on the ground (`which`) by the tiles their two ends are on. */
+export function byTile(marks: readonly Mark[], which: readonly number[]): OnTile[] {
+  const out = new Map<string, OnTile>();
+  for (const i of which) {
+    const m = marks[i]!;
+    for (const [x, z] of [
+      [m.ax, m.az],
+      [m.bx, m.bz],
+    ] as const) {
+      const [tx, tz] = [Math.floor(x / TILE), Math.floor(z / TILE)];
+      const key = `${tx},${tz}`;
+      let t = out.get(key);
+      if (!t) out.set(key, (t = { tx, tz, marks: [], view: null }));
+      if (t.marks[t.marks.length - 1] !== i) t.marks.push(i);
+    }
+  }
+  return [...out.values()];
 }

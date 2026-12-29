@@ -90,7 +90,9 @@ export class PuddleLayer {
         this.list.splice(k, 1);
         continue;
       }
-      if (Number.isNaN(p.y)) p.y = this.tiles.heightAt(p.x, p.z) + ROAD_LIFT + 0.03;
+      // (every time: finer ground may have come in under it)
+      const g = this.tiles.heightAt(p.x, p.z);
+      if (!Number.isNaN(g)) p.y = g + ROAD_LIFT + 0.03;
       if (Number.isNaN(p.y)) continue;
       this.m.makeScale(p.r, 1, p.r).setPosition(p.x, p.y, p.z);
       this.mesh.setMatrixAt(n++, this.m);

@@ -17,6 +17,18 @@ export function prop(S: Solid, k: Prop, ground: GroundAt, i: number, forms: Read
   const seed = Math.round(x * 13 + z * 7) + i;
   switch (kind) {
     case 'rock':
+      if (forms.has('elephant') && size > 0.6) {
+        // Údolí slonů: pillars of sandstone blocks laid on each other
+        S.paint(0xc2a273, MAT.rock, 0.85 + 0.25 * hash(seed));
+        let up = 0;
+        for (let k = 0, n = 2 + Math.floor(3 * hash(seed, 9)); k < n; k++) {
+          const h = 0.5 + 0.35 * hash(seed, k + 11);
+          const w = size * (1.5 - 0.12 * k) * (0.85 + 0.25 * hash(seed, k + 21));
+          S.box(x, y + up - (k ? 0 : 0.5), z, a + 0.5 * hash(seed, k + 31), w, h + (k ? 0 : 0.5), w * 0.8);
+          up += h;
+        }
+        break;
+      }
       S.paint(STONE, MAT.rock, 0.75 + 0.45 * hash(seed));
       S.boulder(x, y, z, size, seed, 0.55 + 0.4 * hash(seed, 2), 0.8 + 0.4 * hash(seed, 6));
       break;

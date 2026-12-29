@@ -45,6 +45,9 @@ export class Picker {
   /** The animal under a ray (follow/wild.ts). */
   animals: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
 
+  /** An enclosure of the zoo whose ground a ray meets (render/zoo); after everything that stands there. */
+  yards: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
+
   /** Someone at a film shoot under a ray. */
   cast: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
 
@@ -88,6 +91,8 @@ export class Picker {
     const vehicle = this.vehicles?.(this.ray.ray);
     if (vehicle && (!hit || vehicle.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, vehicle: vehicle.id };
+    const yard = this.yards?.(this.ray.ray);
+    if (yard && (!hit || yard.distance <= hit.distance)) return { id: -1, tx: 0, tz: 0, animal: yard.id };
     if (!hit || !hit.face) return null;
     const lm = this.landmarks?.at(hit.object, hit.face.a);
     // a landmark without a building of its own (a statue on a square) has pick id -1: a place

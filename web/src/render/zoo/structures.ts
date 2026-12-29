@@ -1,9 +1,10 @@
 // The zoo's own buildings of posts and planks: the entrances, the seats before the sea lions, the building site of
 // Arktida.
 import type { GroundAt } from './barriers';
-import { hash, MAT, type Solid, type V3 } from './build';
+import { hash, MAT, SHEET, type Sheets, type Solid, type V3 } from './build';
 import { inRing, middle, type ZooFile } from './data';
-import { roof } from './furniture';
+import { poolLevel, roof } from './furniture';
+import { liftWorks } from './lift';
 import { facing } from './still';
 
 const TIMBER = 0x7a5d40;
@@ -41,12 +42,18 @@ export function arch(S: Solid, zoo: ZooFile, e: ZooFile['entrances'][number], g:
   }
 }
 
-type Task = [x: number, z: number, (S: Solid) => void];
+type Task = [x: number, z: number, (S: Solid, T: Sheets) => void];
+
+/** Pools into which water falls over rocks, as photos on Wikimedia Commons show: how high (m). */
+const CASCADES: Readonly<Record<string, number>> = { 'sloni-zapad': 3.4, 'sloni-vychod': 2.6, lachtani: 2.4 };
 
 export function extras(zoo: ZooFile, g: GroundAt): Task[] {
-  const out: Task[] = [];
+  const [ax, az, bx, bz] = zoo.lift.ends as [number, number, number, number];
+  const out: Task[] = [[(ax + bx) / 2, (az + bz) / 2, (S) => liftWorks(S, zoo, g)]];
   for (const e of zoo.enclosures) {
     const [mx, mz] = middle(e.ring);
+    const high = CASCADES[e.id];
+    if (high) out.push([mx, mz, (S, T) => cascade(S, T, e, high, g)]);
     if (e.has.site) out.push([mx, mz, (S) => site(S, e.ring, g)]);
     if (e.has.stand && e.look.length) out.push([mx, mz, (S) => stand(S, e.look, g)]);
   }
@@ -114,4 +121,58 @@ function stand(S: Solid, look: readonly (readonly number[])[], g: GroundAt): voi
       S.box(px, g(px, pz) - 0.2, pz, a + Math.PI / 2, 1.5, 0.5 + row * 0.3, 0.3);
     }
   }
+}
+
+/** Blocks of sandstone piled up at the back of a pool, with water that runs over them. */
+function cascade(S: Solid, T: Sheets, e: ZooFile['enclosures'][number], high: number, g: GroundAt): void {
+  const pools = [...e.pools, ...e.holes.filter((h) => h[1]).map((h) => h[2])];
+  const pool = pools.sort((a, b) => b[0]!.length - a[0]!.length)[0];
+  if (!pool) return;
+  const r = pool[0]!;
+  // where the edge of the water is nearest to a barrier and furthest from the visitors: nobody walks there
+  let best = -1;
+  let score = -Infinity;
+  for (let i = 0; i < r.length; i += 2) {
+    const [x, z] = [r[i]!, r[i + 1]!];
+    const fence = Math.min(...e.lines.map((l) => toLine(l[3], x, z)));
+    const guest = Math.min(40, ...e.look.map((q) => Math.hypot(q[0] - x, q[1] - z)));
+    const s = 0.25 * guest - fence;
+    if (s > score) [score, best] = [s, i];
+  }
+  const [mx, mz] = middle(r);
+  const [x, z] = [r[best]!, r[best + 1]!];
+  const d = Math.hypot(mx - x, mz - z) || 1;
+  const [ux, uz] = [(mx - x) / d, (mz - z) / d];
+  const level = poolLevel(pool, g);
+  const y = g(x, z);
+  if (Number.isNaN(y) || Number.isNaN(level)) return;
+  const p = (out: number, side: number, h: number): V3 => [
+    x + ux * out - uz * side,
+    h,
+    z + uz * out + ux * side,
+  ];
+  for (let k = 0; k < 9; k++) {
+    const side = (k - 4) * 0.95;
+    const tall = high * (1 - 0.13 * Math.abs(k - 4)) * (0.85 + 0.25 * hash(k, 3));
+    const c = p(-0.5 - 0.4 * hash(k, 1), side, 0);
+    S.paint(0xb08d62, MAT.rock, 0.85 + 0.25 * hash(k, 7));
+    S.block(c[0], level, c[2], hash(k, 5) * 3, 1.5 + 0.4 * hash(k, 2), tall + y - level, 1.3, k);
+  }
+  const top = y + high * 0.86;
+  T.upright(p(0.42, -0.75, 0), p(0.42, 0.75, 0), level - 0.05, top, SHEET.fall);
+  S.paint(0xe8f1f2, MAT.plain);
+  for (let k = 0; k < 5; k++) {
+    const q = p(0.6 + 0.35 * hash(k), (k - 2) * 0.36, 0);
+    S.boulder(q[0], level - 0.12, q[2], 0.2 + 0.08 * hash(k, 2), k, 0.7, 1);
+  }
+}
+
+function toLine(l: readonly number[], x: number, z: number): number {
+  let d = Infinity;
+  for (let i = 0; i + 3 < l.length; i += 2) {
+    const [dx, dz] = [l[i + 2]! - l[i]!, l[i + 3]! - l[i + 1]!];
+    const t = Math.max(0, Math.min(1, ((x - l[i]!) * dx + (z - l[i + 1]!) * dz) / (dx * dx + dz * dz || 1)));
+    d = Math.min(d, Math.hypot(x - l[i]! - t * dx, z - l[i + 1]! - t * dz));
+  }
+  return d;
 }

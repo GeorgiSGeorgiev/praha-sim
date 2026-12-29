@@ -107,7 +107,16 @@ export interface ZooFile {
   paths: number[][];
   rock: number[][][];
   cliff: number[][];
-  lift: { ends: number[]; chairs: number; length: number; rise: number; season: [string, string] };
+  /** `pylons`: shares of the line; `halls`: the stations' houses [x, z, turn, length, width]. */
+  lift: {
+    ends: number[];
+    pylons: number[];
+    halls: number[][];
+    chairs: number;
+    length: number;
+    rise: number;
+    season: [string, string];
+  };
   entrances: { name: string; x: number; z: number; way: number; at: number }[];
   places: { k: 'food' | 'shop' | 'wc' | 'play' | 'map' | 'view' | 'table'; x: number; z: number; name: string; way: number; at: number }[]; // prettier-ignore
   hours: Record<string, unknown>;

@@ -21,6 +21,7 @@ import { FolkCard } from './FolkCard';
 import { PersonCard } from './PersonCard';
 import { VehicleCard } from './VehicleCard';
 import { AnimalCard } from './AnimalCard';
+import { ZooCard } from './ZooCard';
 import { FilmCamView } from './film-cam';
 import { FlyoverWords } from './flyover';
 import { FollowBar, FollowButton } from './follow';
@@ -295,7 +296,17 @@ export function App({ state, tier }: Props) {
             }}
           />
         )}
-        {app && selection?.animal && (
+        {app && selection?.animal?.startsWith('zoo:') && (
+          <ZooCard
+            id={selection.animal}
+            look={app.zooAt}
+            onClose={() => {
+              app.interaction.select(null);
+              document.getElementById('scene')?.focus();
+            }}
+          />
+        )}
+        {app && selection?.animal && !selection.animal.startsWith('zoo:') && (
           <AnimalCard
             id={selection.animal}
             look={app.animalAt}

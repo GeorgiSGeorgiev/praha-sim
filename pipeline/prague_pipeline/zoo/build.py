@@ -62,17 +62,25 @@ def _hours(rec: dict) -> dict:
     return {k: v for k, v in rec.items() if k not in ("sources", "verified", "confidence", "notes", "note")}
 
 
-def _drawn(ground, bld, hide) -> tuple[object, list[int]]:
-    """The city's own houses in the zoo without the hidden ones, and those ones' ids."""
+def _drawn(ground, bld, hide) -> tuple[object, list[int], list[list[float]]]:
+    """The city's own houses in the zoo without the hidden ones, those ones' ids and places."""
     box = shapely.box(-1650, -3850, -650, -2950)
     i = np.flatnonzero(shapely.intersects(ground.houses, box))
     ids = bld["building_id"].to_numpy()
-    keep, gone = [], []
+    keep, gone, where = [], [], []
     for k in i:
         g = ground.houses[k]
         inside = hide is not None and g.intersection(hide).area > HIDE_SHARE * g.area
-        gone.append(int(ids[k])) if inside else keep.append(g)
-    return shapely.union_all(keep), sorted(gone)
+        if not inside:
+            keep.append(g)
+            continue
+        gone.append(int(ids[k]))
+        # (a little more than the house: its doors stand on the wall)
+        where += [
+            _flat(np.asarray(p.exterior.coords)[:-1], 1)
+            for p in shapely.get_parts(g.buffer(0.6, join_style="mitre"))
+        ]
+    return shapely.union_all(keep), sorted(gone), where
 
 
 def build(ctx, ground, bld) -> tuple[dict, dict]:
@@ -81,7 +89,8 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
     records = {r["id"]: r for r in load_curated("zoo_enclosures")}
     aviaries = [by_osm[r["outline"]["osm"]] for r in records.values()
                 if r["has"].get("hidehouse") and r["outline"].get("osm") in by_osm]  # fmt: skip
-    drawn, gone = _drawn(ground, bld, shapely.union_all(aviaries).buffer(0.8) if aviaries else None)
+    halls = [t.geom for t in things.values() if t.tags.get("aerialway") == "station" and t.geom.area > 9]
+    drawn, gone, gone_at = _drawn(ground, bld, shapely.union_all([*aviaries, *halls]).buffer(0.8))
     found = resolve(things, outline, drawn)
     wet = shapely.union_all(
         [t.geom for t in things.values() if t.tags.get("natural") == "water" and t.geom.area > 6]
@@ -201,6 +210,8 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
     for p in visit["zoo-entrances"]["points"]:
         x, y = wgs84_to_scene(p["lon"], p["lat"])
         doors_in.append({"name": p["name"], "x": _r(x), "z": _r(y)})
+    if len(halls) != 2:
+        problems.append(f"chairlift: {len(halls)} stations")
     for d in doors_in:
         i, along, far = find.at(d["x"], d["z"])
         d |= {"way": i, "at": _r(along, 1)}
@@ -242,6 +253,7 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
         "enclosures": rows,
         "pavilions": houses_in,
         "gone": gone,
+        "gone_at": gone_at,
         "bare": _bare(rows, found, wet, ends),
         "ways": [_flat(w, 1) for w in ways],
         "steps": steps,
@@ -250,7 +262,8 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
         "paths": [_flat(w, 1) for w in extra_ways],
         "rock": _rings(rock.simplify(0.4)),
         "cliff": [_flat(g.simplify(0.3).coords, 1) for c in cliff for g in shapely.get_parts(c)],
-        "lift": {"ends": [v for p in ends for v in p], "chairs": lift["chairs"], "length": lift["length_m"],
+        "lift": {"ends": [v for p in ends for v in p], **_line(things, halls, ends),
+                 "chairs": lift["chairs"], "length": lift["length_m"],
                  "rise": lift["rise_m"], "season": _dates(lift["season_2026"])},  # fmt: skip
         "entrances": doors_in,
         "places": spots,
@@ -277,7 +290,22 @@ def publish(src, web, idx: dict) -> None:
     (web / "zoo.json").write_text(text, encoding="utf-8")
     idx["globals"]["zoo"] = "zoo.json"
     idx["gone"] = doc["gone"]
+    idx["goneAt"] = doc["gone_at"]
     idx["bare"] = doc["bare"]
+
+
+def _line(things: dict, halls: list, ends: list) -> dict:
+    """The chairlift's pylons as shares of its line, and its stations' houses [x, z, turn, length, width]."""
+    line = LineString(ends)
+    masts = [t.geom.centroid for t in things.values() if t.tags.get("aerialway") == "pylon"]
+    rows = []
+    for g in sorted(halls, key=lambda g: line.project(g.centroid)):
+        c = np.asarray(shapely.minimum_rotated_rectangle(g).exterior.coords)
+        u, v = c[1] - c[0], c[2] - c[1]
+        row = (g.centroid.x, g.centroid.y, np.arctan2(u[1], u[0]), np.hypot(*u), np.hypot(*v))
+        rows.append([_r(q, 3) for q in row])
+    on = sorted(line.project(p, normalized=True) for p in masts if line.distance(p) < 3)
+    return {"pylons": [_r(q, 3) for q in on], "halls": rows}
 
 
 def _bare(rows: list[dict], found: list[Enclosure], water, ends: list) -> list[list[float]]:

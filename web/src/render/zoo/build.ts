@@ -243,7 +243,7 @@ const ROCKS: Float32Array[] = [0, 1, 2, 3, 4].map((k) => {
 });
 
 /** What mesh, glass and rope a sheet is made of (look.ts draws it). */
-export const SHEET = { mesh: 0, glass: 1, rope: 2, bars: 3, wires: 4, fine: 5, water: 6 } as const;
+export const SHEET = { mesh: 0, glass: 1, rope: 2, bars: 3, wires: 4, fine: 5, water: 6, fall: 7 } as const;
 
 /** Upright or lying sheets with metres along and up as their own coordinates. */
 export class Sheets {

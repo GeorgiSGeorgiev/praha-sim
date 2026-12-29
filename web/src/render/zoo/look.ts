@@ -107,13 +107,19 @@ const WIRES: readonly [number, number, number, number][] = [
   [0, 0.22, 0.008, 0xc9c4b0],
   [0.03, 0.03, 0.0028, 0x4a5450],
   [0, 0, 0, 0x24464a],
+  [0, 0, 0, 0xdce8ea],
 ];
 
 const SHEETS = /* glsl */ `
 {
   int zk = int(vSheet.z + 0.5);
   vec4 wire = uWire[zk];
-  if (zk == 1 || zk == 6) {
+  if (zk == 7) {
+    // water that falls: streaks that run down, thinner at the sides
+    float run = zNoise(vec2(vSheet.x * 9.0, vSheet.y * 1.1 + uZooTime * 3.0)) * 0.6 + zNoise(vec2(vSheet.x * 23.0, vSheet.y * 2.6 + uZooTime * 4.5)) * 0.4;
+    diffuseColor.rgb = uWireC[zk] * (0.7 + 0.45 * run);
+    diffuseColor.a = (0.35 + 0.6 * run) * smoothstep(0.0, 0.25, vSheet.x) * (1.0 - smoothstep(1.25, 1.5, vSheet.x));
+  } else if (zk == 1 || zk == 6) {
     // a pane: nearly clear seen straight on, the sky in it seen along
     vec3 look = normalize(cameraPosition - vZp);
     float f = pow(1.0 - abs(dot(look, normalize(vZn))), 3.0);
@@ -176,6 +182,6 @@ export function sheetMaterial(): THREE.MeshLambertMaterial {
       )
       .replace('#include <map_fragment>', SHEETS);
   };
-  m.customProgramCacheKey = () => 'zoo-sheet-v1';
+  m.customProgramCacheKey = () => 'zoo-sheet-v2';
   return m;
 }

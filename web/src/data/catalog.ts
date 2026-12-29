@@ -68,6 +68,10 @@ export interface DataIndex {
   near?: { size: number; path: string; squares: number[] };
   /** Houses of the map that are not drawn as houses: the zoo's aviaries (building ids). */
   gone?: number[];
+  /** Where those houses stand: no door of theirs is drawn. */
+  goneAt?: number[][];
+  /** Where no tree of the map is drawn: the zoo's pools (x, z pairs in scene metres). */
+  bare?: number[][];
   attribution: string[];
   content: string;
 }

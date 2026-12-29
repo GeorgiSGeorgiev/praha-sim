@@ -93,6 +93,7 @@ import { GROUND_NATURAL, paletteBytes } from './style';
 import { MeshPool } from './tiles/mesh-pool';
 import { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
+import { insideRing } from '../edits/houses';
 import { editMode, EditStore } from '../edits/store';
 import type { WorldEdits } from '../edits/model';
 import { openProjects, type ProjectStore } from '../projects/store';
@@ -173,7 +174,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
         })
     : Promise.resolve(null);
   // (the zoo's aviaries are houses on the map, and are drawn by render/zoo)
-  const drawnEdits = (p: { compose(): WorldEdits }): WorldEdits => ({ ...p.compose(), gone: index.gone });
+  const drawnEdits = (p: { compose(): WorldEdits }): WorldEdits => {
+    const e = p.compose();
+    return { ...e, gone: index.gone, clear: [...(e.clear ?? []), ...(index.bare ?? [])] };
+  };
   const pool = new MeshPool(
     tier.workers,
     landmarkFile.then((f) => (noLandmarks ? null : clipList(f))),
@@ -415,7 +419,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     if (disposed || (!g && !e)) return;
     for (const m of props?.meshes ?? []) scene.remove(m);
     props?.dispose();
-    props = new StreetProps(g, e);
+    // (a house that the zoo draws itself has no door of the city's)
+    const still = (r: number[]): boolean => !index.goneAt?.some((h) => insideRing(h, r[0]!, r[1]!));
+    props = new StreetProps(g, e && { ...e, entrances: e.entrances.filter(still) });
     for (const m of props.meshes) scene.add(m);
   };
   void Promise.all([optional<GatesFile>('wallGates'), near]).then(async ([g, n]) => {
@@ -455,7 +461,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     dataUrl(g.railSignals),
   );
   const wild = new Wild(animals, birdsLayer, () => agents.layer?.companions ?? null);
-  interaction.setAnimals(wild.pick);
+  interaction.setAnimals((ray) => {
+    const [a, b] = [wild.pick(ray), zoo.layer?.pickAnimal(ray) ?? null];
+    return a && b ? (a.distance < b.distance ? a : b) : (a ?? b);
+  });
+  interaction.setYards((ray) => zoo.layer?.pickYard(ray) ?? null);
   interaction.setCast((ray) => street.pick(ray));
   interaction.setFolk(fairsLayer.pickFolk);
   const follow = new Follow(
@@ -785,6 +795,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     birdStats: () => birdsLayer.stats(),
     playStats: () => parkPlay.stats(),
     zooStats: () => ({ ...zoo.stats(), idle: zoo.idle }),
+    zooAnimal: (id) => zoo.layer?.wild.biggest(id) ?? null,
+    zooAt: (id) => zoo.layer?.at(id) ?? null,
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
     filmView: (id, animate = true) => {

@@ -34,6 +34,7 @@ export interface Interaction {
   setMarkers(layers: MarkerLayer[]): void;
   setPeople(pick: Picker['people'], vehicles: Picker['vehicles']): void;
   setAnimals(pick: Picker['animals']): void;
+  setYards(pick: Picker['yards']): void;
   setCast(pick: Picker['cast']): void;
   setFolk(pick: Picker['folk']): void;
   /** While this says something else than undefined a press means only that (null: nobody is there, what was chosen is let go). */
@@ -172,6 +173,9 @@ export function createInteraction(
     },
     setAnimals(pick) {
       picker.animals = pick;
+    },
+    setYards(pick) {
+      picker.yards = pick;
     },
     setCast(pick) {
       picker.cast = pick;

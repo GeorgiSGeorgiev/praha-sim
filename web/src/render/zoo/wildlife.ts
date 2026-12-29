@@ -47,8 +47,9 @@ interface HerdAt {
 
 export interface Hit {
   enclosure: number;
-  species: string | null;
-  at: readonly [number, number, number];
+  /** Its number in the herd. */
+  which: number;
+  d: number;
 }
 
 export class Wildlife {
@@ -266,7 +267,7 @@ export class Wildlife {
   }
 
   /** The animal that a ray meets first, or null. */
-  pick(ray: THREE.Ray, most: number): { hit: Hit; d: number } | null {
+  pick(ray: THREE.Ray, most: number): Hit | null {
     let best: Shown | null = null;
     let near = most;
     const c = new THREE.Vector3();
@@ -278,8 +279,20 @@ export class Wildlife {
       if (d - r < near && ray.distanceToPoint(c) < r) [near, best] = [d - r, s];
     }
     if (!best) return null;
-    const a = best.a;
-    return { hit: { enclosure: this.zoo.enclosures.indexOf(best.h.e), species: a.species, at: [a.x, a.y, a.z] }, d: near }; // prettier-ignore
+    return {
+      enclosure: this.zoo.enclosures.indexOf(best.h.e),
+      which: best.h.herd.animals.indexOf(best.a),
+      d: near,
+    };
+  }
+
+  /** The largest animal that is out in an enclosure, for pictures. */
+  biggest(id: string): { x: number; z: number; size: number; heading: number; species: string } | null {
+    let best: Shown | null = null;
+    for (const s of this.shown) if (s.h.e.id === id && !s.a.inside && (!best || s.size > best.size)) best = s;
+    return (
+      best && { x: best.a.x, z: best.a.z, size: best.size, heading: best.a.heading, species: best.a.species }
+    );
   }
 
   stats(): Record<string, unknown> {

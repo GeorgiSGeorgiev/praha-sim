@@ -1,4 +1,5 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type { ZooCardNow } from './zoo/card';
 import type { FolkNow } from './fairs/visitors';
 import type { Written } from './lettering';
 import type { StreetLayer } from './street/layer';
@@ -97,6 +98,10 @@ export interface AppHandle {
   playStats(): { people: number; dogs: number };
   /** Prague Zoo (render/zoo); empty until the camera comes near. */
   zooStats(): Record<string, unknown>;
+  /** What the card of an animal or an enclosure of the zoo says now: "zoo:<enclosure>[:<animal>]". */
+  zooAt(id: string): ZooCardNow | null;
+  /** The largest animal that is out in an enclosure of the zoo. */
+  zooAnimal(id: string): { x: number; z: number; size: number; heading: number; species: string } | null;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   /** The view from beside the camera of a film set. */

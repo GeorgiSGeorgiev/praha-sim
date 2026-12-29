@@ -135,7 +135,12 @@ function off(px: number, pz: number, ax: number, az: number, bx: number, bz: num
 const round = (a: Animal): number => 0.42 * a.row.L * a.scale;
 const slim = (a: Animal): number => Math.min(0.2 * a.row.L, 0.3 * a.row.H + 0.1) * a.scale;
 
+/** Room a keeper takes. */
+const GUEST_R = 0.6;
+
 export class Herd {
+  /** A keeper in the yard, from the gate to where they work: the animals keep off that way. */
+  guest: { x: number; z: number; tx: number; tz: number } | null = null;
   readonly animals: Animal[] = [];
   private readonly rng: Rng;
   private readonly near: number[][][];
@@ -236,6 +241,8 @@ export class Herd {
     const [ax, az, bx, bz] = [p[4 * from]!, p[4 * from + 1]!, p[4 * to]!, p[4 * to + 1]!];
     const lo = Math.min(p[4 * from + 3]!, p[4 * to + 3]!);
     const hi = Math.max(p[4 * from + 3]!, p[4 * to + 3]!);
+    const k = this.guest;
+    if (k && lo < 2 && apart(ax, az, bx, bz, k.x, k.z, k.tx, k.tz) < round(a) + GUEST_R) return false;
     for (const b of this.animals) {
       if (b === a || b.inside) continue;
       const q = this.g(b).p;
@@ -536,6 +543,42 @@ export class Herd {
       a.doing = 'stands';
       a.left = 0;
     }
+  }
+
+  /** A place on land that a keeper can walk to straight from a gate, with no animal on the way; or null. */
+  spotFrom(x: number, z: number, most: number): [number, number] | null {
+    let best: [number, number] | null = null;
+    let far = 2;
+    for (const g of this.e.animals)
+      for (let i = 0; i < g.p.length; i += 4) {
+        const [px, pz] = [g.p[i]!, g.p[i + 1]!];
+        const d = Math.hypot(px - x, pz - z);
+        if (g.p[i + 2] !== PLACE.land || d > most || d < far) continue;
+        const free = this.animals.every((b) => {
+          if (b.inside) return true;
+          const q = this.g(b).p;
+          const end = b.to < 0 ? b.at : b.to;
+          return (
+            apart(x, z, px, pz, q[4 * b.at]!, q[4 * b.at + 1]!, q[4 * end]!, q[4 * end + 1]!) >
+            round(b) + GUEST_R
+          );
+        });
+        const clear = this.clear(x, z, px, pz);
+        if (free && clear) [far, best] = [d, [px, pz]];
+      }
+    return best;
+  }
+
+  /** Whether a straight line on the ground meets no pool and no thing that stands there. */
+  private clear(ax: number, az: number, bx: number, bz: number): boolean {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
+    for (let i = 1; i <= n; i++) {
+      const [x, z] = [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n];
+      if (i > 2 && !inRing(this.e.ring, x, z)) return false;
+      if (this.pools.some((p) => inRing(p.rings[0]!, x, z)) || this.e.holes.some((h) => inRing(h[2][0]!, x, z))) return false; // prettier-ignore
+      for (const p of this.e.props) if (Math.hypot(p[1] - x, p[2] - z) < (p[0] === 'trunk' ? 0.5 : 0.6) * p[4] + 0.35) return false; // prettier-ignore
+    }
+    return true;
   }
 
   /** The water that is over the ground here, or NaN. */

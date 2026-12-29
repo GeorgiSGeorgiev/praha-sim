@@ -148,6 +148,10 @@ def _shapes(
         "tunnel_vertices": tunnel_v,
         "under": under_counts,
     }
+    counts["bus_vertices_kept_on_street_over_tunnels"] = hm.kept_on_street
+    counts["bus_stretches_over_tunnels_x_z_m_share_kept"] = [
+        list(t) for t in sorted({tuple(t) for t in hm.stretches}, key=lambda t: t[3])
+    ]
     counts["tram_vertices_kept_off_road_decks"] = hm.tram_kept_off_road_decks
     counts["tram_kept_cells_x_z"] = sorted(hm.tram_kept_at)[:80]
     counts["network_and_transit_vertices_dips_filled"] = hm.dips_filled

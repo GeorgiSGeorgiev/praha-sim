@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import shapely
 from shapely.geometry import LineString, Polygon
 
 from prague_pipeline.pack import deck_ends as de
@@ -179,3 +180,44 @@ def test_one_vertex_jumping_off_both_neighbours_takes_the_line_between_them():
     assert sh.fill_deck_dips(hm, xz, y, f) == 1 and abs(y[1] - 183.0) < 0.01
     hill = np.array([183.0, 185.0, 187.0, 189.0])  # a steady climb is no spike
     assert sh.fill_deck_dips(hm, xz, hill, np.zeros(4, dtype=np.uint8)) == 0
+
+
+def test_a_bus_goes_underground_only_through_a_mouth():
+    # Milady Horákové lies over the Blanka tunnel: shapes a few metres off the street sank in its middle
+    from types import SimpleNamespace
+
+    df = _lines(
+        [
+            ([(-300.0, 0.0), (300.0, 0.0)], ln.KIND_ROAD, 4, 8.0, False, 0),  # the street on top
+            ([(-200.0, -8.0), (200.0, -8.0)], ln.KIND_ROAD_TUNNEL, 4, 8.0, False, -1),
+            ([(200.0, -8.0), (330.0, -8.0)], ln.KIND_ROAD, 4, 8.0, False, 0),  # the way into it
+            ([(-200.0, -8.0), (-330.0, -8.0)], ln.KIND_ROAD, 4, 8.0, False, 0),
+        ]
+    )
+    grid = _dem(lambda x, z: np.full(np.shape(x), 195.0))
+    th = SimpleNamespace(heights=lambda r, xz: np.full(len(xz), 185.0))
+    hm = sh.HeightModel(df, ln.bridge_heights(df, grid), th, grid)
+    gate = sh.road_bridge_gate(
+        df["geometry"].to_numpy(), np.zeros(4, bool), np.array([False, True, False, False])
+    )
+    x = np.arange(-300.0, 301.0, 20.0)
+    street = np.column_stack([x, np.where(np.abs(x) < 90, -8.0, 0.0)])  # strays over the tunnel for 160 m
+    assert not (sh.annotate(hm, street, "road", road_gate=gate)[1] & sh.V_UNDER).any()
+    assert hm.kept_on_street > 5
+    through = np.column_stack([x, np.full(len(x), -8.0)])
+    assert (sh.annotate(hm, through, "road", road_gate=gate)[1] & sh.V_UNDER).sum() > 15
+    # a line that leaves the street for the tunnel under a park, its mouth not found: it stays underground
+    lost = np.column_stack([x, np.full(len(x), -8.0)])[8:-8]
+    under = np.ones(len(lost), bool)
+    under[[0, 6, -1]] = False  # (a gap: a street crosses above)
+    hm.open[ln.KIND_ROAD] = None
+    assert (hm.driven_in(lost, under) == under).all()
+    # ... also where streets of the blocks above only cross it
+    cross = _lines(
+        [
+            ([(float(k), -60.0), (float(k), 60.0)], ln.KIND_ROAD, 4, 8.0, False, 0)
+            for k in range(-300, 301, 30)
+        ]
+    )
+    hm.open[ln.KIND_ROAD] = shapely.STRtree(cross["geometry"].to_numpy())
+    assert (hm.driven_in(lost, under) == under).all()

@@ -48,6 +48,12 @@ def to_u16(y: np.ndarray) -> np.ndarray:
     return np.clip(np.rint((np.asarray(y, dtype=float) - H_OFFSET_M) * 100), 0, DRAPE - 1).astype(np.uint16)
 
 
+MOUTH_M = 40.0  # a bus goes underground this near to where a tunnel meets the open road
+STREET_ALONG_M = 12.0  # ... and is on a street over the tunnel when one runs along its way this near
+STREET_AHEAD_M = 15.0  # (as near this far ahead and behind too: a street that only crosses is not)
+STRETCH_GAP_M = 150.0  # stretches underground this near to each other are one
+
+
 def _tree(geoms: np.ndarray):
     return shapely.STRtree(geoms) if len(geoms) else None
 
@@ -78,6 +84,19 @@ class HeightModel:
         for k, tk in ((ln.KIND_ROAD, ln.KIND_ROAD_TUNNEL), (ln.KIND_RAIL, ln.KIND_RAIL_TUNNEL)):
             rows = np.flatnonzero(kind == tk)
             self.tunnel[k] = (rows, _tree(geoms[rows]))
+        # where a road tunnel meets the open road
+        ends = {}
+        for k in (ln.KIND_ROAD_TUNNEL, ln.KIND_ROAD):
+            g = geoms[np.flatnonzero(kind == k)]
+            ends[k] = shapely.get_coordinates(
+                [*shapely.get_point(g, 0), *shapely.get_point(g, -1)] if len(g) else []
+            )
+        inner, outer = ends[ln.KIND_ROAD_TUNNEL], ends[ln.KIND_ROAD]
+        met = self._nearest(_tree(shapely.points(outer)) if len(outer) else None, inner, 3.0)[0]
+        self.mouths = shapely.multipoints(inner[np.unique(met)]) if len(met) else None
+        # stretches not at mouths: [x, z, metres, share with a street along, kept on it]
+        self.stretches: list = []
+        self.kept_on_street = 0  # vertices of buses on a street over a tunnel they never drove into
         # rail tunnels by the mode that runs in them: a tram crossing over the metro tube under
         # Malostranská took the tube's height and vanished for a moment (user 2026-12-09)
         cls = lines["cls"].to_numpy()
@@ -201,6 +220,57 @@ class HeightModel:
             sel = i[j == r]
             y[sel] = self.th.heights(int(rows[r]), xz[sel])
         return y, np.isfinite(y)
+
+    def _street_along(self, xz: np.ndarray) -> np.ndarray:
+        """Per vertex: an open road runs along the line here, not only across it."""
+        along = np.zeros(len(xz), dtype=bool)
+        tree = self.open.get(ln.KIND_ROAD)
+        i, j, _ = self._nearest(tree, xz, STREET_ALONG_M)
+        if not len(i):
+            return along
+        way = np.gradient(xz, axis=0)
+        way *= STREET_AHEAD_M / np.maximum(np.hypot(*way.T), 1e-9)[:, None]
+        road = tree.geometries[j]
+        near = [shapely.distance(shapely.points(xz[i] + k * way[i]), road) <= STREET_ALONG_M for k in (-1, 1)]
+        # (a road is mapped in pieces: at the end of one, one of the two is enough)
+        ends = shapely.distance(shapely.points(xz[i]), shapely.boundary(road)) <= STREET_AHEAD_M
+        along[i] = (near[0] & near[1]) | (ends & (near[0] | near[1]))
+        return along
+
+    def driven_in(self, xz: np.ndarray, under: np.ndarray) -> np.ndarray:
+        """`under` without the stretches a bus spends on a street over the tunnel: the timetable's shapes lie
+        some metres off the street, and over the Blanka tunnel (Milady Horákové, Patočkova) buses went
+        underground in its middle. A stretch is in the tunnel if it begins and ends at a mouth (or with the
+        polyline), or if no street runs along most of it (the lines through Blanka under Stromovka). Pieces a
+        short way apart are one stretch."""
+        out = under.copy()
+        d = np.flatnonzero(np.diff(np.r_[False, under, False].astype(int)))
+        if not len(d):
+            return out
+        s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(xz, axis=0).T))]
+        on_street = self._street_along(xz)
+        first, last = d[::2], d[1::2] - 1  # under[first:last + 1]
+        new = np.flatnonzero(np.r_[True, s[first[1:]] - s[last[:-1]] > STRETCH_GAP_M])
+        for a, b in zip(first[new], last[np.r_[new[1:] - 1, len(last) - 1]], strict=True):
+            run = under[a : b + 1]
+            if not any(
+                0 <= i
+                and j < len(xz)
+                and (
+                    self.mouths is None
+                    or shapely.distance(shapely.LineString(xz[[i, j]]), self.mouths) > MOUTH_M
+                )
+                for i, j in ((a - 1, a), (b, b + 1))
+            ):
+                continue
+            share = float(on_street[a : b + 1][run].mean())
+            keep = share >= 0.5
+            at = xz[(a + b) // 2]
+            self.stretches.append([int(at[0]), int(at[1]), int(s[b] - s[a]), round(share, 2), keep])
+            if keep:
+                out[a : b + 1] = False
+                self.kept_on_street += int(run.sum())
+        return out
 
     def ground(self, xz: np.ndarray) -> np.ndarray:
         return sample_dem(self.dem, xz[:, 0], xz[:, 1])
@@ -331,7 +401,7 @@ def annotate(
         yt, under = hm.tunnel_heights(xz, tk)
         under &= ~on
         if k == ln.KIND_ROAD and road_edge_bridge is None and getattr(road_gate, "tunnel", None):
-            under &= road_gate.tunnel(xz)
+            under = hm.driven_in(xz, under & road_gate.tunnel(xz))
         y[under] = yt[under]
         flags[under] |= V_UNDER
     fill_deck_gaps(hm, xz, y, flags)

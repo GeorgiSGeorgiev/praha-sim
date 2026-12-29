@@ -29,6 +29,7 @@ page.on('pageerror', (e) => console.error('pageerror', e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') console.error('console', m.text().slice(0, 300));
 });
+if (process.env.BLOCK) await page.route(process.env.BLOCK, (r) => r.abort());
 await page.goto(new URL(query, base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });

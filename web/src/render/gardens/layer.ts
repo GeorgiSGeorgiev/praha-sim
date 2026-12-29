@@ -19,6 +19,7 @@ import {
   stretches,
   type Stretch,
 } from './fence-mesh';
+import { clumpDepth, SHRUB_NEAR_M, shrubForm, shrubGeometry, shrubMaterials } from './shrub-look';
 import { AREA, type GardenSquare } from './style';
 import { reachOf, thingMaterial } from './thing-look';
 import { CAR_KINDS, DRAWN, THING, thingGeometry } from './thing-models';
@@ -26,6 +27,9 @@ import { CAR_KINDS, DRAWN, THING, thingGeometry } from './thing-models';
 const PATCH_M = 125;
 /** Height of the shrub's model (dm). */
 const SHRUB_DM = 14.5;
+/** Keys from here on: the leafy shrubs near the camera, by form. */
+const NEAR_SHRUB = 1000;
+const ownOf = (v: number): number => (v % 100) / 100 + 0.005;
 const POSE = new THREE.Matrix4();
 const SIZE = new THREE.Vector3();
 const LOADS = 3; // files at a time
@@ -44,7 +48,7 @@ interface Patch {
   box: THREE.Box2;
   runs: Stretch[];
   areas: AreaRow[];
-  /** kind, x, z, turn, variant 0 – 999. */
+  /** kind, x, z, turn (degrees), own number (a shrub's holds its height too). */
   things: number[][];
   group: THREE.Group | null;
   lod: number;
@@ -70,6 +74,8 @@ export class Gardens {
   private readonly ground = areaMaterial(false);
   private readonly sheds = areaMaterial(true);
   private readonly things = new Map(DRAWN.map((k) => [k, thingMaterial(k)]));
+  private readonly shrubs = shrubMaterials();
+  private readonly clump = clumpDepth();
   private loading = 0;
   private disposed = false;
   private readonly at = new THREE.Vector2();
@@ -194,7 +200,7 @@ export class Gardens {
     for (const [kind, cx, cz, turn, own] of d.things as [number, number, number, number, number][]) {
       const [x, z] = [d.x + cx / 100, d.z + cz / 100];
       const p = slot(x, z);
-      p.things.push([kind, x, z, (turn * Math.PI) / 180, own]);
+      p.things.push([kind, x, z, turn, own]);
       p.box.expandByPoint(v.set(x, z));
     }
     q.patches = patches.filter((p) => p.runs.length + p.areas.length + p.things.length > 0);
@@ -249,35 +255,42 @@ export class Gardens {
     return true;
   }
 
-  /** The things of a patch, one instanced mesh per kind. */
+  /** The things of a patch, one instanced mesh per kind and form. */
   private putThings(list: number[][], heights: number[], born: number, into: THREE.Group): void {
     const by = new Map<number, number[]>();
-    list.forEach((t, i) => {
-      const key = t[0]! + (t[0] === THING.car ? 100 * (t[4]! % CAR_KINDS) : 0);
+    const put = (key: number, i: number): void => {
       (by.get(key) ?? by.set(key, []).get(key)!).push(i);
+    };
+    list.forEach(([kind, , , , v], i) => {
+      if (kind === THING.car) return put(THING.car + 100 * (v! % CAR_KINDS), i);
+      put(kind!, i);
+      if (kind === THING.shrub) put(NEAR_SHRUB + shrubForm(ownOf(v!), Math.floor(v! / 100) / 10), i);
     });
     for (const [key, rows] of by) {
-      const kind = key % 100;
-      const shape = thingGeometry(kind, Math.floor(key / 100));
-      const mat = this.things.get(kind);
+      const near = key >= NEAR_SHRUB;
+      const kind = near ? THING.shrub : key % 100;
+      const shape = near ? shrubGeometry(key - NEAR_SHRUB) : thingGeometry(kind, Math.floor(key / 100));
+      const mat = near ? this.shrubs.look : this.things.get(kind);
       if (!shape || !mat) continue;
       // (the instances' own numbers go into a geometry of their own that shares the shape)
       const g = new THREE.BufferGeometry();
-      borrow(g, shape, ['position', 'normal', 'aPaint']);
+      borrow(g, shape, ['position', 'normal', near ? 'aCard' : 'aPaint']);
       const own = new Float32Array(2 * rows.length);
       const m = new THREE.InstancedMesh(g, mat, rows.length);
       rows.forEach((i, k) => {
         const [, x, z, turn, v] = list[i]! as [number, number, number, number, number];
         // (a shrub's number holds its height in decimetres too: gardens/things.py)
-        const s = kind === THING.shrub ? Math.floor(v / 100) / SHRUB_DM : 1;
-        POSE.makeRotationY(-turn).scale(SIZE.set(s, s * (0.85 + 0.3 * ((v * 7) % 10) * 0.1), s));
+        const s = kind === THING.shrub ? Math.floor(v / 100) / (near ? 10 : SHRUB_DM) : 1;
+        const spin = kind === THING.shrub ? v : (-turn * Math.PI) / 180;
+        POSE.makeRotationY(spin).scale(SIZE.set(s, s * (0.85 + 0.3 * ((v * 7) % 10) * 0.1), s));
         m.setMatrixAt(k, POSE.setPosition(x, heights[i]! + 0.03, z));
-        own.set([kind === THING.shrub ? (v % 100) / 100 + 0.005 : v / 1000 + 0.0005, born], 2 * k);
+        own.set([kind === THING.shrub ? ownOf(v) : v / 1000 + 0.0005, born], 2 * k);
       });
       g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(own, 2));
       m.computeBoundingSphere();
       m.castShadow = m.receiveShadow = true;
-      m.userData.reach = reachOf(kind)[1];
+      if (kind === THING.shrub) m.customDepthMaterial = near ? this.shrubs.depth : this.clump;
+      m.userData.reach = near ? SHRUB_NEAR_M[1] : reachOf(kind)[1];
       into.add(m);
     }
   }
@@ -304,7 +317,14 @@ export class Gardens {
     this.disposed = true;
     for (const q of this.squares) this.drop(q);
     this.root.removeFromParent();
-    for (const m of [...Object.values(this.fences), this.ground, this.sheds, ...this.things.values()])
+    for (const m of [
+      ...Object.values(this.fences),
+      this.ground,
+      this.sheds,
+      ...this.things.values(),
+      ...Object.values(this.shrubs),
+      this.clump,
+    ])
       (m as THREE.Material).dispose();
   }
 }

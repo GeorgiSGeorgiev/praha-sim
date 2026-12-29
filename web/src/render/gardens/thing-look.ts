@@ -4,6 +4,7 @@ import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
 import { LEAF_GLSL, uLeafDay } from '../weather-look';
 import { BORN_S, uGardenNow } from './fence-look';
+import { SHRUB_NEAR_M } from './shrub-look';
 import { THING } from './thing-models';
 
 /** Small things are gone where one could not make them out anyway; shrubs stay longer. */
@@ -17,6 +18,11 @@ export function reachOf(kind: number): readonly [number, number] {
 export function thingMaterial(kind: number): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
   const [from, to] = reachOf(kind);
+  // (near the camera a shrub has leaves of its own: shrub-look.ts)
+  const near =
+    kind === THING.shrub
+      ? `if (${FADE_NOISE_GLSL} < 1.0 - smoothstep(${SHRUB_NEAR_M[0].toFixed(1)}, ${SHRUB_NEAR_M[1].toFixed(1)}, distance(vTp, cameraPosition))) discard;`
+      : '';
   m.onBeforeCompile = (s) => {
     s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uSnowG = shared.uSnow;
@@ -71,6 +77,7 @@ float tHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758
         `{
   float f = min(vBorn, 1.0 - smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, distance(vTp, cameraPosition)));
   if (f < 0.999 && ${FADE_NOISE_GLSL} >= f) discard;
+  ${near}
   float part = floor(vPaint.w + 0.5);
   vec3 c = vPaint.rgb;
   float k = fract(vOwn * 5.0) * 5.0;

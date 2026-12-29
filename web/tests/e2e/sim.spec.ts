@@ -206,9 +206,10 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
     await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.sim().tick),
   );
   // enough frames compared (every CI run so far had 116 or more); how many are skipped as stalled is the
-  // speed of the machine (0 on the dev PC, 5 to 14 on most runners, 30 on a slow one with the same build)
+  // speed of the machine (0 on the dev PC; 2, 32 and 61 on CI with nothing
+  // else changed: the skipped ones come on top of the frames compared)
   expect(pops.frames).toBeGreaterThan(90);
-  expect(pops.gapFrames).toBeLessThan(pops.frames / 2);
+  expect(pops.gapFrames).toBeLessThan(pops.frames);
   expect(pops.inView).toBeGreaterThan(5); // not vacuous: vehicles were on screen
   expect(pops.events).toEqual([]);
   expect(pops.popIn + pops.popOut).toBe(0);

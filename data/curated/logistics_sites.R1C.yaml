@@ -1,0 +1,77 @@
+# Police stations of ring 1, part C (format of logistics_sites.police.yaml). Checked 2026-12-29.
+# Fire station no. 2 Petřiny and the ambulance bases at ÚVN and in Hradčany are already in
+# emergency_stations.yaml; no other fire or ambulance site in these cadastres was located.
+# Not recorded: the municipal beat stations at Hermelínská 1203/6 and Na Větrníku 1431/3 (no position).
+
+- id: police-municipal-or-praha-6
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 6", en: "Municipal Police District Directorate Praha 6" }
+  location: { lat: 50.10402, lon: 14.40324, osm: "node/4328108316" }
+  district: "Praha 6"
+  summary:
+    en: "District directorate of the city police for Praha 6, in Českomalínská in Bubeneč, with several beat stations around the district."
+    cs: "Obvodní ředitelství městské policie pro Prahu 6 v Českomalínské v Bubenči s několika okrskovými služebnami."
+  address: "Českomalínská 25, 160 00 Praha 6"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-6", title: "Městská policie hl. m. Prahy, OŘ Praha 6", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/4328108316", title: "OpenStreetMap node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-beat-brevnov-belohorska
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Břevnov", en: "Municipal Police beat station Břevnov" }
+  location: { lat: 50.08426, lon: 14.36695, osm: "node/296727208" }
+  district: "Praha 6"
+  summary:
+    en: "Beat station of the city police on Bělohorská, visited by arrangement; not staffed around the clock."
+    cs: "Okrsková služebna městské policie na Bělohorské, návštěva po domluvě, není obsazena nepřetržitě."
+  address: "Bělohorská 110, 169 00 Praha 6"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-6", title: "Městská policie hl. m. Prahy, OŘ Praha 6", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296727208", title: "OpenStreetMap address node (1655/110 Bělohorská)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-state-mop-dejvice
+  type: police_station
+  force: state
+  name: { cs: "Policie ČR, místní oddělení Dejvice", en: "Police CR local department Dejvice" }
+  location: { lat: 50.09829, lon: 14.40720, osm: "node/13797695902" }
+  district: "Praha 6"
+  summary:
+    en: "Local state-police department in Pelléova, under the Praha I district directorate."
+    cs: "Místní oddělení státní policie v Pelléově, spadá pod Obvodní ředitelství Praha I."
+  address: "Pelléova 1050/21, 160 00 Praha 6"
+  sources:
+    - { url: "https://en.firmy.cz/company/2178559-policie-cr-mistni-oddeleni-dejvice-praha-bubenec.html", title: "Firmy.cz: MOP Dejvice (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/13797695902", title: "OpenStreetMap police node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The official police site answered with an error; address from a directory and OpenStreetMap."
+  estimate: false
+  image: null
+
+- id: police-state-mop-brevnov
+  type: police_station
+  force: state
+  name: { cs: "Policie ČR, místní oddělení Břevnov", en: "Police CR local department Břevnov" }
+  location: { lat: 50.08808, lon: 14.36686, osm: "node/674758024" }
+  district: "Praha 6"
+  summary:
+    en: "Local state-police department in Ve Střešovičkách, under the Praha I district directorate."
+    cs: "Místní oddělení státní policie v ulici Ve Střešovičkách, spadá pod Obvodní ředitelství Praha I."
+  address: "Ve Střešovičkách 1990/55, 169 00 Praha 6"
+  sources:
+    - { url: "https://policie.gov.cz/SCRIPT/imapa.aspx?area=pha&docid=672&nid=269&num=1", title: "Policie ČR contacts (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/674758024", title: "OpenStreetMap police node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null

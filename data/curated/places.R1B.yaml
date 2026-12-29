@@ -1,0 +1,170 @@
+# Malls, theatres, cemeteries, a town hall and venues in Smíchov, Nusle and Podolí (batch R1B), researched 2026-12-29.
+# Pankrác prison, the High Court, the police headquarters, Praha 5 town hall, Malostranský and Malvazinky cemeteries and
+# the Podolí pools are already in places.G2/K1/P1.yaml.
+
+- id: nuselska-radnice
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Nuselská radnice", en: "Nusle Town Hall" }
+  location: { lat: 50.06264, lon: 14.44163, osm: "node/383705475" }
+  district: "Praha 4"
+  summary: { en: "The old town hall of Nusle, from the time the suburb had its own council, near náměstí Bratří Synků.", cs: "Stará nuselská radnice z doby, kdy předměstí mělo vlastní samosprávu, poblíž náměstí Bratří Synků." }
+  sources:
+    - { url: "https://www.openstreetmap.org/node/383705475", title: "OpenStreetMap: Radnice Prahy 4", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Only the map was read; which offices use the house today was not checked."
+  estimate: false
+  image: null
+
+- id: divadlo-na-fidlovacce
+  type: tourism
+  subtype: theatre
+  name: { cs: "Divadlo Na Fidlovačce", en: "Na Fidlovačce Theatre" }
+  location: { lat: 50.06456, lon: 14.43574, osm: "way/42800603" }
+  district: "Praha 4"
+  summary: { en: "Repertory theatre in Nusle on Křesomyslova.", cs: "Repertoárové divadlo v Nuslích v Křesomyslově ulici." }
+  address: "Křesomyslova 625/4, 140 00 Praha 4"
+  sources:
+    - { url: "https://www.openstreetmap.org/way/42800603", title: "OpenStreetMap: Divadlo Na Fidlovačce", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: divadlo-na-jezerce
+  type: tourism
+  subtype: theatre
+  name: { cs: "Divadlo Na Jezerce", en: "Na Jezerce Theatre" }
+  location: { lat: 50.05792, lon: 14.44449, osm: "node/1290561563" }
+  district: "Praha 4"
+  summary: { en: "Small theatre in Nusle on Na Jezerce.", cs: "Menší divadlo v Nuslích v ulici Na Jezerce." }
+  address: "Na Jezerce 1451/2a, 140 00 Praha 4"
+  sources:
+    - { url: "https://www.openstreetmap.org/node/1290561563", title: "OpenStreetMap: Divadlo Na Jezerce", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: svandovo-divadlo
+  type: tourism
+  subtype: theatre
+  name: { cs: "Švandovo divadlo na Smíchově", en: "Švandovo Theatre in Smíchov" }
+  location: { lat: 50.07780, lon: 14.40390, osm: "way/30733896" }
+  district: "Praha 5"
+  summary: { en: "City theatre on Štefánikova in Smíchov that also takes part in neighbourhood open days.", cs: "Městské divadlo ve Štefánikově ulici na Smíchově, které pořádá i dny otevřených dveří." }
+  address: "Štefánikova 57, 150 00 Praha 5"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/svandovo-divadlo-na-smichove/", title: "Prague.eu: Švandovo theatre", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/30733896", title: "OpenStreetMap: Švandovo divadlo", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: obchodni-centrum-novy-smichov
+  type: service
+  subtype: shopping-mall
+  name: { cs: "Obchodní centrum Nový Smíchov", en: "Nový Smíchov shopping centre" }
+  location: { lat: 50.07315, lon: 14.40216, osm: "way/382843342" }
+  district: "Praha 5"
+  summary: { en: "Large shopping centre by the Anděl crossing, opened in 2001.", cs: "Velké nákupní centrum u křižovatky Anděl, otevřené v roce 2001." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Nov%C3%BD_Sm%C3%ADchov", title: "Wikipedia: Nový Smíchov (facts only: opened 2001)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/382843342", title: "OpenStreetMap: Nový Smíchov", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: arkady-pankrac
+  type: service
+  subtype: shopping-mall
+  name: { cs: "Arkády Pankrác", en: "Arkády Pankrác shopping centre" }
+  location: { lat: 50.05089, lon: 14.43796, osm: "way/318479303" }
+  district: "Praha 4"
+  summary: { en: "Shopping centre beside the Pankrác metro station.", cs: "Nákupní centrum u stanice metra Pankrác." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/318479303", title: "OpenStreetMap: Arkády Pankrác", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: kongresove-centrum-praha
+  type: service
+  subtype: congress-centre
+  name: { cs: "Kongresové centrum Praha", en: "Prague Congress Centre" }
+  location: { lat: 50.06215, lon: 14.42859, osm: "way/8102317", wikidata: "Q12030040" }
+  district: "Praha 4"
+  summary: { en: "Congress and concert centre on the edge of Pankrác above the Nusle valley; a new exhibition hall is being added until 2028.", cs: "Kongresové a koncertní centrum na okraji Pankráce nad Nuselským údolím; do roku 2028 k němu přibývá nová výstavní hala." }
+  address: "5. května 1640/65, 140 00 Praha 4"
+  sources:
+    - { url: "https://www.newstream.cz/reality/na-pankraci-zacina-velka-stavba-kcp-se-rozsiri-o-novou-halu", title: "Newstream: the new hall (2026-08-27)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/8102317", title: "OpenStreetMap: Kongresové centrum Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: upmd-podoli-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Porodnice v Podolí (Ústav pro péči o matku a dítě)", en: "Podolí maternity hospital (Institute for Mother and Child Care)" }
+  location: { lat: 50.06230, lon: 14.41974, osm: "way/24376651" }
+  district: "Praha 4"
+  summary: { en: "Specialised state maternity and women's hospital on the riverside in Podolí.", cs: "Specializovaná státní porodnice a zdravotnický ústav pro ženy na podolském nábřeží." }
+  address: "Podolské nábřeží 157/36, 147 00 Praha 4"
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00023698", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/24376651", title: "OpenStreetMap: hospital outline", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: podoli-cemetery
+  type: cemetery
+  subtype: city-cemetery
+  name: { cs: "Podolský hřbitov", en: "Podolí Cemetery" }
+  location: { lat: 50.05342, lon: 14.42615, osm: "relation/14220487" }
+  district: "Praha 4"
+  summary: { en: "District cemetery on the slope above Podolí, below Kavčí hory.", cs: "Čtvrťový hřbitov ve svahu nad Podolím pod Kavčími horami." }
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/14220487", title: "OpenStreetMap: Podolský hřbitov", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: new-jewish-cemetery-smichov
+  type: cemetery
+  subtype: jewish-cemetery
+  name: { cs: "Nový židovský hřbitov na Smíchově", en: "New Jewish Cemetery in Smíchov" }
+  location: { lat: 50.06178, lon: 14.38428, osm: "way/361267202" }
+  district: "Praha 5"
+  summary: { en: "Jewish cemetery on the Malvazinky side, used from the early 20th century after the old Smíchov ground, and still occasionally today.", cs: "Židovský hřbitov na straně Malvazinek, užívaný od počátku 20. století po starém smíchovském hřbitově a občas dodnes." }
+  sources:
+    - { url: "https://cdp.jewishgen.org/krhp", title: "JewishGen cemetery project (seen as a search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/361267202", title: "OpenStreetMap: Nový židovský hřbitov na Smíchově", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Dates come from a search summary."
+  estimate: false
+  image: null
+
+- id: stadion-dekanka
+  type: sports
+  subtype: stadium
+  name: { cs: "Stadion Děkanka", en: "Děkanka stadium" }
+  location: { lat: 50.05438, lon: 14.43046, osm: "way/4672687" }
+  district: "Praha 4"
+  summary: { en: "Sports ground on Pankrác near Kavčí hory.", cs: "Sportovní areál na Pankráci poblíž Kavčích hor." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/4672687", title: "OpenStreetMap: Stadion Děkanka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Only the map was read; the club and use today were not checked."
+  estimate: false
+  image: null

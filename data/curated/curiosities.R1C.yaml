@@ -1,0 +1,178 @@
+# Curiosities of ring 1, part C "west and north" (format of curiosities.C4.yaml). Checked 2026-12-29.
+- id: rudolf-tunnel-stromovka
+  name: { cs: "Rudolfova štola", en: "Rudolf's water tunnel" }
+  location: { lat: 50.10432, lon: 14.41960, osm: "node/6911362376" }
+  district: "Praha 7"
+  kind: technology
+  hint: { en: "In the old royal park a stone portal is the end of a river that was led under a hill.", cs: "Ve staré královské oboře je kamenný portál koncem řeky vedené pod kopcem." }
+  reveal_radius_m: 100
+  summary: { en: "A tunnel about a kilometre long under Letná, finished in 1593 under Rudolf II to bring Vltava water to the ponds of the royal game park. The portal in Stromovka carries his emblem and the year.", cs: "Asi kilometr dlouhá štola pod Letnou, dokončená roku 1593 za Rudolfa II., přiváděla vltavskou vodu do rybníků Královské obory. Portál ve Stromovce nese jeho znak a letopočet." }
+  sources:
+    - { url: "https://expats.cz/czech-news/article/prague-uncovered-emperor-rudolf-iis-water-tunnel-runs-45-meters-beneath-letna", title: "Expats.cz: Rudolf II's water tunnel (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/6911362376", title: "OpenStreetMap: Rudolfova štola", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: brahe-kepler-statue-pohorelec
+  name: { cs: "Sousoší Tychona Braha a Johannese Keplera", en: "Tycho Brahe and Johannes Kepler statue" }
+  location: { lat: 50.08798, lon: 14.38791, osm: "node/330656598" }
+  district: "Praha 6"
+  kind: sculpture
+  hint: { en: "Above Pohořelec two astronomers still look up, outside a school named after one of them.", cs: "Nad Pohořelcem dva astronomové stále hledí vzhůru před školou nesoucí jméno jednoho z nich." }
+  reveal_radius_m: 100
+  summary: { en: "Josef Vajce's pair of the two astronomers who worked together in Rudolf II's Prague, put up in 1984 by the Jan Kepler grammar school in Parléřova.", cs: "Sousoší Josefa Vajceho dvou astronomů, kteří spolu pracovali v rudolfinské Praze, osazené roku 1984 u Gymnázia Jana Keplera v Parléřově." }
+  sources:
+    - { url: "https://gjk.cz/wp-content/uploads/2022/05/22-2_130-133_RuzickaValenta_Keplerovo-jmeno-na-Pohorelci.pdf", title: "Gymnázium Jana Keplera: Kepler's name at Pohořelec (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/330656598", title: "OpenStreetMap: statue node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Sources give 1983 for completion and 1984 for placing."
+  estimate: false
+  image: null
+
+- id: interbrigady-konev-square
+  name: { cs: "Náměstí Interbrigády bez maršála", en: "Interbrigády Square without the marshal" }
+  location: { lat: 50.10600, lon: 14.39584, osm: "relation/13802969" }
+  district: "Praha 6"
+  kind: history
+  hint: { en: "A Bubeneč square where a bronze marshal stood for forty years and then was lifted away.", cs: "Bubenečské náměstí, kde čtyřicet let stál bronzový maršál, než ho odvezli." }
+  reveal_radius_m: 100
+  summary: { en: "A statue of Soviet Marshal Konev by Zdeněk Krybus stood here from 1980. Prague 6 removed it on 3 April 2020, to strong Russian objections, and set it aside for a museum.", cs: "Od roku 1980 tu stála socha sovětského maršála Koněva od Zdeňka Krybuse. Praha 6 ji 3. dubna 2020 přes ostré protesty Ruska odstranila a určila pro muzeum." }
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/regiony/konev-miri-do-depozitare-praha-6-odstranila-sochu-sovetskeho-marsala-51254", title: "ČT24: statue removed (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/13802969", title: "OpenStreetMap: náměstí Interbrigády", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: nemtsov-politkovskaya-names
+  name: { cs: "Jména kolem ruské ambasády", en: "The names around the Russian embassy" }
+  location: { lat: 50.10372, lon: 14.41415, osm: "node/14224988323" }
+  district: "Praha 7"
+  kind: history
+  hint: { en: "Near an embassy at the edge of Stromovka the street signs honour two murdered critics.", cs: "U ambasády na okraji Stromovky připomínají cedule dva zavražděné kritiky." }
+  reveal_radius_m: 120
+  summary: { en: "In February 2020 Prague named the square by the Russian embassy after Boris Nemtsov and a promenade in Stromovka after journalist Anna Politkovskaya. Moscow objected.", cs: "V únoru 2020 Praha pojmenovala náměstí u ruské ambasády po Borisi Němcovovi a promenádu ve Stromovce po novinářce Anně Politkovské. Moskva protestovala." }
+  sources:
+    - { url: "https://cnn.iprima.cz/praha-prejmenuje-namesti-kde-sidli-ruska-ambasada-na-namesti-borise-nemcova-1821", title: "CNN Prima News: renaming (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/14224988323", title: "OpenStreetMap: embassy node on promenáda Anny Politkovské", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: zoo-chairlift-troja
+  name: { cs: "Sedačková lanovka v zoo", en: "Zoo chairlift" }
+  location: { lat: 50.11690, lon: 14.40569, osm: "way/29293516", wikidata: "Q12032736" }
+  district: "Praha-Troja"
+  kind: transport
+  hint: { en: "Empty chairs glide up a slope among the animals on a very short ride.", cs: "Sedačky stoupají po svahu mezi zvířaty na velmi krátké cestě." }
+  reveal_radius_m: 150
+  summary: { en: "A chairlift of about 106 m climbing 50 m inside the zoo, opened in 1977, halted in 1978 and running under the city transit company since 1981. It is billed as the shortest chairlift in the country.", cs: "Zhruba 106 m dlouhá lanovka s převýšením 50 m uvnitř zoo, otevřená 1977, roku 1978 zastavená a od 1981 provozovaná dopravním podnikem. Uvádí se jako nejkratší sedačková lanovka v zemi." }
+  sources:
+    - { url: "http://www.dpp.cz/en/chairlift-at-the-zoo", title: "DPP: chairlift at the zoo", accessed: 2026-12-29 }
+    - { url: "https://www.kudyznudy.cz/ceska-nej/dopravni/lanovka-v-zoo-praha", title: "Kudy z nudy: shortest chairlift (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: gaston-sea-lion-statue
+  name: { cs: "Socha lachtana Gastona", en: "Statue of Gaston the sea lion" }
+  location: { lat: 50.11600, lon: 14.40600, osm: "node/1813147518" }
+  district: "Praha-Troja"
+  kind: memorial
+  hint: { en: "In the zoo a bronze swimmer remembers the one who followed the flood too far.", cs: "V zoo připomíná bronzový plavec toho, kdo se s povodní vydal příliš daleko." }
+  reveal_radius_m: 60
+  summary: { en: "Gaston was swept out of the zoo by the 2002 flood and swam down the Vltava and Elbe into Germany, where he was caught but did not survive. He became the symbol of that flood.", cs: "Gastona odnesla povodeň v roce 2002 ze zoo, doplaval Vltavou a Labem do Německa, kde ho odchytili, ale nepřežil. Stal se symbolem té povodně." }
+  sources:
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/468901-symbol-povodni-gastonuv-pribeh-chyta-za-srdce-i-po-dvaceti-letech", title: "TN.cz: Gaston's story twenty years on (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/1813147518", title: "OpenStreetMap: node Gaston", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The OSM node is named only Gaston; that it is the statue is our reading. Sculptor and date not found."
+  estimate: false
+  image: null
+
+- id: zoo-przewalski-studbook
+  name: { cs: "Koně Převalského v Troji", en: "Przewalski's horses in Troja" }
+  location: { lat: 50.11759, lon: 14.40537, osm: "node/4638766186" }
+  district: "Praha-Troja"
+  kind: nature
+  hint: { en: "A herd of short-maned wild horses lives where their family records are kept.", cs: "Stádo divokých koní s krátkou hřívou žije tam, kde se vede jejich rodokmen." }
+  reveal_radius_m: 100
+  summary: { en: "Prague Zoo has kept Przewalski's horses since 1932 and has run the species' international studbook since 1959. It has also flown horses back to the steppes.", cs: "Zoo Praha chová koně Převalského od roku 1932 a od roku 1959 vede jejich mezinárodní plemennou knihu. Koně také vrací letecky do stepí." }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2487870", title: "ČTK: studbook led by Prague since 1959 (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/4638766186", title: "OpenStreetMap: enclosure node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: dja-gorillas-above-flood
+  name: { cs: "Gorily nad velkou vodou", en: "Gorillas above the flood" }
+  location: { lat: 50.12070, lon: 14.40376, osm: "way/931445010", wikidata: "Q21167458" }
+  district: "Praha-Troja"
+  kind: nature
+  hint: { en: "The great apes moved uphill, and the river is the reason.", cs: "Lidoopi se přestěhovali do kopce a může za to řeka." }
+  reveal_radius_m: 100
+  summary: { en: "The gorillas' old house stood where a big flood made evacuating them very risky, so the zoo built the Dja Reserve high on the slope below the Sklenářka vineyard house.", cs: "Starý pavilon goril stál tam, kde by evakuace při velké povodni byla velmi riskantní, proto zoo postavila Rezervaci Dja vysoko ve svahu pod usedlostí Sklenářka." }
+  sources:
+    - { url: "https://www.e15.cz/domaci/prazska-zoo-kvuli-hrozbe-povodni-prestehuje-gorily-postavi-novy-pavilon-za-ctvrt-miliardy-1360201", title: "E15: new gorilla house because of floods (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.zoopraha.cz/dja", title: "Zoo Praha: Dja Reserve", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: brevnov-cemetery-kryl-patocka
+  name: { cs: "Břevnovský hřbitov: Kryl a Patočka", en: "Břevnov Cemetery: Kryl and Patočka" }
+  location: { lat: 50.08566, lon: 14.35166, osm: "relation/8274572" }
+  district: "Praha 6"
+  kind: grave
+  hint: { en: "Behind the old monastery a quiet graveyard keeps a singer of protest and a philosopher.", cs: "Za starým klášterem tichý hřbitov chrání písničkáře protestu a filozofa." }
+  reveal_radius_m: 100
+  summary: { en: "Jan Patočka, philosopher and Charter 77 spokesman who died in 1977 after police interrogation, and Karel Kryl, the protest singer who died in 1994, are buried here.", cs: "Jsou tu pochováni Jan Patočka, filozof a mluvčí Charty 77, který roku 1977 zemřel po policejních výsleších, a písničkář Karel Kryl, zemřelý 1994." }
+  sources:
+    - { url: "https://praguepeacetrail.org/a-tram-ride-to-brevnov-cemetery", title: "Prague Peace Trail: Břevnov Cemetery (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/8274572", title: "OpenStreetMap: Břevnovský hřbitov", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: stresovice-belfry
+  name: { cs: "Střešovická zvonička", en: "Střešovice belfry" }
+  location: { lat: 50.09268, lon: 14.37356, osm: "way/259750773" }
+  district: "Praha 6"
+  kind: oddity
+  hint: { en: "A little bell tower is left over from the village that villas swallowed.", cs: "Malá zvonička zbyla z vesnice, kterou pohltily vily." }
+  reveal_radius_m: 80
+  summary: { en: "A small historicist belfry in Nad Hradním vodojemem, probably built along with St Norbert's church at the end of the 19th century. A local association saved it from ruin from 1997.", cs: "Malá historizující zvonička v ulici Nad Hradním vodojemem, zřejmě z doby stavby kostela sv. Norberta na konci 19. století. Od roku 1997 ji z trosek zachraňoval místní spolek." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/stresovicka-zvonicka", title: "Kudy z nudy: Střešovice belfry (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/259750773", title: "OpenStreetMap: Zvonička", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: victory-square-open-quadrant
+  name: { cs: "Nedostavěné náměstí", en: "The unfinished square" }
+  location: { lat: 50.10050, lon: 14.39550, osm: "way/502786275" }
+  district: "Praha 6"
+  kind: oddity
+  hint: { en: "A great round square in Dejvice has a corner that never got its building.", cs: "Velkému kruhovému náměstí v Dejvicích jedno nároží dodnes chybí." }
+  reveal_radius_m: 150
+  summary: { en: "Vítězné náměstí was planned as the heart of the new Dejvice of the 1920s, yet its north-western quarter stayed empty. A block for that corner won a design competition only in 2023.", cs: "Vítězné náměstí mělo být srdcem nových Dejvic 20. let, severozápadní čtvrtina ale zůstala prázdná. Návrh na ni vzešel ze soutěže až v roce 2023." }
+  sources:
+    - { url: "https://www.earch.cz/revue/clanek/o-dostavbe-vitezneho-namesti-rozhodne-mezinarodni-architektonicka-soutez", title: "earch.cz: competition for completing the square (seen as a search result)", accessed: 2026-12-29 }
+    - { url: "https://praha.camp/en/prague-tomorrow/project/4th-quadrant", title: "CAMP: 4th quadrant", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null

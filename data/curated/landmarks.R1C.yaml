@@ -1,0 +1,805 @@
+# Landmarks R1C: ring 1, part C "west and north" (cadastres Dejvice, Střešovice, Břevnov, Troja, new parts of Bubeneč and Hradčany).
+# Positions: OpenStreetMap (Overpass, 2026-12-29). `note` holds what was and was not found.
+# Sources marked "(fact cross-check)" are Wikipedia pages used for facts only.
+# Not repeated here, already recorded elsewhere: Great Strahov Stadium (places.P1), Old Wastewater Plant in Bubeneč (places.U1),
+# Public Transport Museum Střešovice (curiosities.C4).
+
+- id: brevnov-monastery
+  name: { cs: "Břevnovský klášter s bazilikou svaté Markéty", en: "Břevnov Monastery with St Margaret's Basilica" }
+  location: { lat: 50.08474, lon: 14.35643, osm: "way/31064702", wikidata: "Q27678958" }
+  district: "Praha 6"
+  summary:
+    en: "The oldest men's monastery in Bohemia, founded in 993 and rebuilt in the Baroque. Its basilica of St Margaret by Christoph Dientzenhofer has a wavy front; the Benedictines live here again."
+    cs: "Nejstarší mužský klášter v Čechách, založený roku 993 a přestavěný v baroku. Bazilika svaté Markéty od Kryštofa Dientzenhofera má zvlněné průčelí; benediktini zde znovu žijí."
+  built: [1708, 1740]
+  architect: "Kryštof Dientzenhofer, Kilián Ignác Dientzenhofer"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: { value: 59, source: 2 }
+  facts:
+    - { en: "The monastery was founded in 993 by Duke Boleslaus II and Bishop Adalbert.", cs: "Klášter založili roku 993 kníže Boleslav II. a biskup Vojtěch." }
+    - { en: "The present church was built in 1708-1715 and consecrated in 1715.", cs: "Dnešní kostel vznikl v letech 1708-1715 a byl vysvěcen roku 1715." }
+    - { en: "Petr Brandl painted altar pictures for the church.", cs: "Oltářní obrazy pro kostel maloval Petr Brandl." }
+    - { en: "Remains of an 11th-century crypt survive under the choir.", cs: "Pod kněžištěm se dochovaly pozůstatky krypty z 11. století." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/B%C5%99evnovsk%C3%BD_kl%C3%A1%C5%A1ter", title: "cs.wikipedia: Břevnovský klášter (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-margaret-in-brevnov", title: "Prague of a hundred towers: St Margaret in Břevnov", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/123144897", title: "OpenStreetMap building:part: tower 59 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "No officially published dimensions; the tower height is the OSM tag. The tower stands at the back of the church with an octagonal onion dome and lantern. The record sits on the church outline; the monastery complex is OSM way/1075829711 (Q959499)."
+  image: null
+
+- id: muller-villa
+  name: { cs: "Müllerova vila", en: "Müller Villa" }
+  location: { lat: 50.09258, lon: 14.37845, osm: "way/31985572", wikidata: "Q1468582" }
+  district: "Praha 6"
+  summary:
+    en: "A white cube with a flat roof by Adolf Loos, built for the contractor František Müller. Inside, rooms sit at different levels after Loos's spatial plan. The City of Prague Museum runs it."
+    cs: "Bílá krychle s plochou střechou od Adolfa Loose, postavená pro stavebního podnikatele Františka Müllera. Uvnitř jsou místnosti v různých úrovních podle Loosova prostorového plánu. Spravuje ji Muzeum města Prahy."
+  built: [1928, 1930]
+  architect: "Adolf Loos, Karel Lhota"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1928-1930 with a reinforced-concrete frame and brick.", cs: "Vznikla v letech 1928-1930 ze železobetonové kostry a cihel." }
+    - { en: "Officials objected to the smooth front and the height before the permit was issued in June 1929.", cs: "Úřady namítaly proti hladkému průčelí a výšce, stavební povolení přišlo až v červnu 1929." }
+    - { en: "After reconstruction it reopened to the public in autumn 2026.", cs: "Po rekonstrukci se na podzim 2026 znovu otevřela veřejnosti." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/M%C3%BCllerova_vila", title: "cs.wikipedia: Müllerova vila (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.muzeumprahy.cz/en/visit-research-sdcn-historie-stavby/", title: "City of Prague Museum: history of construction", accessed: 2026-12-29 }
+    - { url: "https://www.newstream.cz/reality/kam-se-driv-nesmelo-mullerova-vila-otevira-sest-dalsich-mistnosti", title: "Newstream: reopening 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "No dimensions or height published in what was read. Sources give the reopening as 30 September or 1 October 2026."
+  image: null
+
+- id: national-technical-library
+  name: { cs: "Národní technická knihovna", en: "National Technical Library" }
+  location: { lat: 50.10393, lon: 14.39065, osm: "way/28090508", wikidata: "Q630893" }
+  district: "Praha 6"
+  summary:
+    en: "A library shaped as a rounded square in a skin of glass, on the Dejvice campus. Six floors surround a tall atrium with a skylight and drawings by Dan Perjovschi on bare concrete."
+    cs: "Knihovna ve tvaru zaobleného čtverce se skleněným pláštěm v dejvickém kampusu. Šest podlaží obklopuje vysoké atrium se světlíkem a kresbami Dana Perjovschiho na holém betonu."
+  built: [2006, 2008]
+  architect: "Roman Brychta, Adam Halíř, Ondřej Hofmeister, Petr Lešek (Projektil architekti)"
+  style: { en: "Contemporary", cs: "současná architektura" }
+  height_m: null
+  facts:
+    - { en: "The footprint is a rounded square of about 70 x 70 m.", cs: "Půdorys je zaoblený čtverec asi 70 x 70 m." }
+    - { en: "It has six floors above ground and three below.", cs: "Má šest nadzemních a tři podzemní podlaží." }
+    - { en: "It was opened ceremonially on 9 September 2009.", cs: "Slavnostně byla otevřena 9. září 2009." }
+    - { en: "The underground stores hold about 1.3 million volumes.", cs: "Podzemní sklady pojmou asi 1,3 milionu svazků." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/N%C3%A1rodn%C3%AD_technick%C3%A1_knihovna", title: "cs.wikipedia: Národní technická knihovna (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Height and facade colours not published in what was read."
+  image: null
+
+- id: hotel-international
+  name: { cs: "Hotel International", en: "Hotel International" }
+  location: { lat: 50.10935, lon: 14.39317, osm: "way/25550853", wikidata: "Q1874734" }
+  district: "Praha 6"
+  summary:
+    en: "Prague's clearest piece of Socialist Realism: a three-winged hotel with a central tower, a copper chalice and a five-pointed star. It was built for the army in the 1950s and is protected."
+    cs: "Nejvýraznější pražská ukázka socialistického realismu: trojkřídlý hotel se střední věží, měděným kalichem a pěticípou hvězdou. Vznikl v 50. letech pro armádu a je chráněn."
+  built: [1952, 1956]
+  architect: "František Jeřábek, František Trmač, Milan Brzák"
+  style: { en: "Socialist Realism", cs: "socialistický realismus (sorela)" }
+  height_m: { value: 88, source: 0 }
+  facts:
+    - { en: "The roof is at 67 m and the top of the tower at 88 m.", cs: "Střecha je ve výšce 67 m a vrchol věže v 88 m." }
+    - { en: "It was first called Družba and renamed Grandhotel International in 1957.", cs: "Původně se jmenoval Družba, na Grandhotel International byl přejmenován roku 1957." }
+    - { en: "Brown sgraffito bands run under the cornice on all fronts.", cs: "Pod římsou obíhají všechna průčelí hnědé sgrafitové pásy." }
+    - { en: "It has been a listed cultural monument since 2000.", cs: "Od roku 2000 je kulturní památkou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/International_(hotel_v_Praze)", title: "cs.wikipedia: International, hotel v Praze (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Dimensions: 16-floor central tower; roof 67 m, chalice 10 m, star 1.5 m. Other sources give 14 or 15 floors."
+  image: null
+
+- id: general-staff-building
+  name: { cs: "Budova Generálního štábu", en: "General Staff Building" }
+  location: { lat: 50.09987, lon: 14.39373, osm: "way/12218667", wikidata: "Q12018142" }
+  district: "Praha 6"
+  summary:
+    en: "A monumental neoclassical army headquarters of 1937 on the round Vítězné náměstí in Dejvice. It is one of the few parts of Antonín Engel's plan for the square that was built."
+    cs: "Monumentální neoklasicistní sídlo armády z roku 1937 na kruhovém Vítězném náměstí v Dejvicích. Je jednou z mála postavených částí Englova plánu náměstí."
+  built: 1937
+  style: { en: "Neoclassicism", cs: "neoklasicismus" }
+  height_m: null
+  facts:
+    - { en: "Antonín Engel designed the square after winning a competition in 1920.", cs: "Antonín Engel navrhl náměstí poté, co roku 1920 vyhrál soutěž." }
+    - { en: "The building dates from 1937.", cs: "Budova pochází z roku 1937." }
+    - { en: "Today it is the seat of the General Staff of the Czech Armed Forces, at Vítězné náměstí 5.", cs: "Dnes sídlo Generálního štábu Armády ČR na Vítězném náměstí 5." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/generalni-stab-armady-ceske-republiky/", title: "Prague City Tourism: Generální štáb", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Gener%C3%A1ln%C3%AD_%C5%A1t%C3%A1b_Arm%C3%A1dy_%C4%8Cesk%C3%A9_republiky", title: "cs.wikipedia: Generální štáb AČR (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "The architect of the building itself was not confirmed (Engel is credited with the square plan); no dimensions found."
+  image: null
+
+- id: baba-estate
+  name: { cs: "Osada Baba", en: "Baba Estate" }
+  location: { lat: 50.11584, lon: 14.38404, osm: "way/995640155" }
+  district: "Praha 6"
+  summary:
+    en: "A garden colony of functionalist family houses on the Baba ridge, built from 1932 by the Czechoslovak Werkbund. Pavel Janák set them on a chequerboard so that each keeps its view over the city."
+    cs: "Zahradní kolonie funkcionalistických rodinných domů na hřebeni Baby, stavěná od roku 1932 Svazem československého díla. Pavel Janák je rozmístil šachovnicově, aby si každý držel výhled na město."
+  built: [1932, 1936]
+  architect: "Pavel Janák"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: null
+  facts:
+    - { en: "Building began on 25 April 1932 and the first 20 houses were finished by autumn.", cs: "Stavět se začalo 25. dubna 1932 a do podzimu stálo prvních 20 domů." }
+    - { en: "Thirty-three houses were planned; one plot was never built because of archaeological finds.", cs: "Plánováno bylo 33 domů, jedna parcela zůstala kvůli archeologickým nálezům prázdná." }
+    - { en: "Every house was commissioned by its own client.", cs: "Každý dům si objednal jeho vlastní stavebník." }
+    - { en: "It has been a city heritage zone since 1993.", cs: "Od roku 1993 je městskou památkovou zónou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Osada_Baba", title: "cs.wikipedia: Osada Baba (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/995640155", title: "OpenStreetMap: Sídliště Baba", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Point is the OSM area of the estate; single villas are in notable_buildings.R1C."
+  image: null
+
+- id: bilek-villa
+  name: { cs: "Bílkova vila", en: "Bílek Villa" }
+  location: { lat: 50.09520, lon: 14.40839, osm: "way/24449573", wikidata: "Q3509283" }
+  district: "Praha 6"
+  summary:
+    en: "The sculptor František Bílek's own house and studio of 1911: a curved front of bare brick with tall columns like sheaves of corn. It is now a museum of Prague City Gallery."
+    cs: "Vlastní dům a ateliér sochaře Františka Bílka z roku 1911: prohnuté průčelí z režných cihel s vysokými sloupy jako snopy obilí. Dnes muzeum Galerie hlavního města Prahy."
+  built: 1911
+  architect: "František Bílek"
+  style: { en: "Art Nouveau turning to modernism", cs: "secese směřující k moderně" }
+  height_m: null
+  facts:
+    - { en: "It is one of the first flat-roofed houses in Prague.", cs: "Patří k prvním domům s plochou střechou v Praze." }
+    - { en: "The front columns carry the cornices and are only partly preserved.", cs: "Sloupy před průčelím nesou římsy a dochovaly se jen zčásti." }
+    - { en: "Restored in 2008-2010, it reopened on 24 September 2010.", cs: "Po obnově v letech 2008-2010 se znovu otevřela 24. září 2010." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/B%C3%ADlkova_vila", title: "cs.wikipedia: Bílkova vila (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Two storeys, curved (convex) plan, exposed brick; no dimensions found."
+  image: null
+
+- id: governors-summer-palace
+  name: { cs: "Místodržitelský letohrádek", en: "Governor's Summer Palace" }
+  location: { lat: 50.10462, lon: 14.41418, osm: "way/28549931", wikidata: "Q12039260" }
+  district: "Praha 7"
+  summary:
+    en: "A royal hunting lodge in Stromovka, begun in late Gothic times and given a neo-Gothic face in the early 19th century, with a stair tower at one corner. The National Museum library uses it."
+    cs: "Královský letohrádek ve Stromovce, založený v pozdní gotice a na počátku 19. století převlečený do novogotiky, se schodišťovou věží v nároží. Užívá ho knihovna Národního muzea."
+  built: [1495, 1821]
+  architect: "Benedikt Rejt, Hans Spiess, Georg Fischer"
+  style: { en: "Neo-Gothic over late Gothic", cs: "novogotika na pozdně gotickém základu" }
+  height_m: null
+  facts:
+    - { en: "Vladislaus II had it rebuilt from 1495.", cs: "Vladislav II. ho dal od roku 1495 přestavět." }
+    - { en: "The neo-Gothic front was finished in 1821, one of the first of Czech Romanticism.", cs: "Novogotické průčelí z roku 1821 patří k prvním projevům romantismu u nás." }
+    - { en: "Round pilasters split the south front into eight bays, each with a pair of windows.", cs: "Oblé pilastry dělí jižní průčelí na osm os s dvojicemi oken." }
+    - { en: "The National Museum has used it since 1948.", cs: "Od roku 1948 ho užívá Národní muzeum." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/M%C3%ADstodr%C5%BEitelsk%C3%BD_letohr%C3%A1dek", title: "cs.wikipedia: Místodržitelský letohrádek (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "No dimensions found. Stromovka is in the Bubeneč cadastre."
+  image: null
+
+- id: troja-chateau
+  name: { cs: "Trojský zámek", en: "Troja Château" }
+  location: { lat: 50.11640, lon: 14.41286, osm: "way/23607662", wikidata: "Q80843" }
+  district: "Praha-Troja"
+  summary:
+    en: "A Roman-style Baroque summer palace for Count Sternberg, with a double staircase down to the garden where stone Titans fight the gods. Prague City Gallery runs it."
+    cs: "Barokní letní sídlo hraběte ze Šternberka po římském vzoru, s dvouramenným schodištěm do zahrady, kde kamenní Titáni bojují s bohy. Spravuje ho Galerie hlavního města Prahy."
+  built: [1679, 1685]
+  architect: "Jean-Baptiste Mathey, Giovanni Domenico Orsi"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "Jean-Baptiste Mathey took over the design; Silvestro Carlone built it.", cs: "Návrh převzal Jean-Baptiste Mathey, stavěl Silvestro Carlone." }
+    - { en: "The sculptors Heermann of Dresden carved the staircase figures.", cs: "Sochy na schodišti vytvořili drážďanští sochaři Heermannové." }
+    - { en: "The property was given to the state in 1922 and now belongs to the city.", cs: "Roku 1922 byl areál darován státu, dnes patří městu." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Trojsk%C3%BD_z%C3%A1mek", title: "cs.wikipedia: Trojský zámek (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.ghmp.cz/en/buildings/troja-chateau/", title: "Prague City Gallery: Troja Château", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Sources differ on the end of building (1685 or 1691). No dimensions found; there are two belvedere stair turrets."
+  image: null
+
+- id: st-norbert-stresovice
+  name: { cs: "Kostel svatého Norberta", en: "Church of St Norbert" }
+  location: { lat: 50.09157, lon: 14.37791, osm: "way/27166951", wikidata: "Q12030950" }
+  district: "Praha 6"
+  summary:
+    en: "A small neo-Romanesque basilica of the Premonstratensians in Střešovice, with a front tower under an eight-sided helmet roof."
+    cs: "Malá novorománská bazilika premonstrátů ve Střešovicích s průčelní věží pod osmibokou helmicí."
+  built: [1890, 1891]
+  architect: "František Rožánek"
+  style: { en: "Neo-Romanesque", cs: "novorománský sloh" }
+  height_m: { value: 40, source: 1 }
+  facts:
+    - { en: "The church is 44 m long, 13 m wide and 15 m high.", cs: "Kostel je dlouhý 44 m, široký 13 m a vysoký 15 m." }
+    - { en: "It was consecrated on 12 July 1891.", cs: "Vysvěcen byl 12. července 1891." }
+    - { en: "The tower holds a bell of 1611 brought from a village church.", cs: "Ve věži visí zvon z roku 1611, přenesený z venkovského kostela." }
+  sources:
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-norbert-in-stresovice", title: "Prague of a hundred towers: St Norbert, Střešovice", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/1336431358", title: "OpenStreetMap building:part: tower 40 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Dimensions: 44 x 13 m, height 15 m (nave); tower height 40 m is the OSM tag. Bells: one of 1611 and one called Felix, plus a Sanctus bell of 1891."
+  image: null
+
+- id: strahov-transmitter-tower
+  name: { cs: "Vysílač Strahov", en: "Strahov Transmitter Tower" }
+  location: { lat: 50.07985, lon: 14.37583, osm: "way/455101370" }
+  district: "Praha 6"
+  summary:
+    en: "A concrete television and radio tower of 1959 on the Strahov plateau, with platforms full of dishes. It belongs to the company České Radiokomunikace."
+    cs: "Betonová televizní a rozhlasová věž z roku 1959 na strahovské pláni s plošinami plnými antén. Patří společnosti České Radiokomunikace."
+  built: 1959
+  style: null
+  height_m: { value: 63, source: 0 }
+  facts:
+    - { en: "It was built in 1959 for Czechoslovak television.", cs: "Vznikla roku 1959 pro Československou televizi." }
+    - { en: "It carries regional radio transmitters and microwave links.", cs: "Nese regionální rozhlasové vysílače a radioreléové spoje." }
+    - { en: "A statue by Olbram Zoubek looking into space stands in the grounds.", cs: "V areálu stojí socha Olbrama Zoubka Pohled do vesmíru." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vys%C3%ADla%C4%8D_Strahov", title: "cs.wikipedia: Vysílač Strahov (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.lupa.cz/clanky/strahov-se-predstavil-verejnosti-v-novem-i-do-budoucna-bude-slouzit-digitalu/", title: "Lupa.cz: Strahov transmitter", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/455101370", title: "OpenStreetMap: Televizní věž", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Height 63 m per cs.wikipedia; OpenStreetMap tags the tower 50 m and neighbouring masts up to 62 m."
+  image: null
+
+- id: st-matthew-dejvice
+  name: { cs: "Kostel svatého Matěje", en: "Church of St Matthew" }
+  location: { lat: 50.11324, lon: 14.37749, osm: "way/25397201", wikidata: "Q12030903" }
+  district: "Praha 6"
+  summary:
+    en: "A late Baroque village church on a hill above Dejvice, with a square tower and a graveyard around it."
+    cs: "Pozdně barokní venkovský kostel na kopci nad Dejvicemi s hranolovou věží a hřbitovem okolo."
+  built: [1770, 1771]
+  style: { en: "Late Baroque", cs: "pozdní baroko" }
+  height_m: null
+  facts:
+    - { en: "The present church was consecrated on 29 September 1771.", cs: "Dnešní kostel byl vysvěcen 29. září 1771." }
+    - { en: "A church here is first reliably recorded in 1404.", cs: "Kostel je na tomto místě spolehlivě doložen roku 1404." }
+    - { en: "Lightning struck the tower in 1840 and the fire melted the bells.", cs: "Roku 1840 udeřil do věže blesk a požár roztavil zvony." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Mat%C4%9Bje_(Praha)", title: "cs.wikipedia: Kostel sv. Matěje (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Architect unknown; west tower with pyramid roof, nave with cut corners; no dimensions found."
+  image: null
+
+- id: st-adalbert-dejvice
+  name: { cs: "Kostel svatého Vojtěcha (Dejvice)", en: "Church of St Adalbert (Dejvice)" }
+  location: { lat: 50.10239, lon: 14.38665, osm: "way/28550114", wikidata: "Q12031052" }
+  district: "Praha 6"
+  summary:
+    en: "A three-aisled seminary basilica of the 1920s with a large dome over the crossing, set between the archbishop's seminary and the Catholic theological faculty."
+    cs: "Trojlodní seminární bazilika z 20. let s velkou kupolí nad křížením, mezi arcibiskupským seminářem a katolickou teologickou fakultou."
+  built: [1925, 1927]
+  architect: "František Havlena"
+  style: { en: "Interwar classicism", cs: "meziválečný klasicismus" }
+  height_m: null
+  facts:
+    - { en: "It was consecrated on 6 November 1927.", cs: "Vysvěcen byl 6. listopadu 1927." }
+    - { en: "In the communist era it served other purposes, among them a recording studio.", cs: "Za komunismu sloužil jinak, mimo jiné jako nahrávací studio." }
+    - { en: "It was returned to the Church in 1990.", cs: "Církvi byl vrácen roku 1990." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Vojt%C4%9Bcha_(Dejvice)", title: "cs.wikipedia: Kostel sv. Vojtěcha, Dejvice (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  note: "The style label is our classification; no dimensions found."
+  image: null
+
+- id: st-gotthard-bubenec
+  name: { cs: "Kostel svatého Gotharda", en: "Church of St Gotthard" }
+  location: { lat: 50.10408, lon: 14.40818, osm: "way/30084934", wikidata: "Q12030728" }
+  district: "Praha 6"
+  summary:
+    en: "The old parish church of Bubeneč, a single hall rebuilt in 1801 with a square tower that kept its older foundations."
+    cs: "Starý farní kostel v Bubenči, jednolodní sál přestavěný roku 1801 s hranolovou věží na starších základech."
+  built: 1801
+  style: { en: "Classicism on Baroque foundations", cs: "klasicismus na barokních základech" }
+  height_m: null
+  facts:
+    - { en: "A church is first recorded here in 1313.", cs: "Kostel je zde poprvé zmíněn roku 1313." }
+    - { en: "The new church was consecrated on 18 October 1801.", cs: "Nový kostel byl vysvěcen 18. října 1801." }
+    - { en: "Vojtěch Lanna the younger paid for the tower clock in 1870.", cs: "Věžní hodiny zaplatil roku 1870 Vojtěch Lanna mladší." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Gotharda_(Bubene%C4%8D)", title: "cs.wikipedia: Kostel sv. Gotharda (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Sources differ on the style; no dimensions found."
+  image: null
+
+- id: pisek-gate
+  name: { cs: "Písecká brána", en: "Písek Gate" }
+  location: { lat: 50.09525, lon: 14.40583, osm: "way/1568419031", wikidata: "Q7264767" }
+  district: "Praha 6"
+  summary:
+    en: "A Baroque city gate of 1721 in the Marian fortifications below Prague Castle, now a gallery and café."
+    cs: "Barokní městská brána z roku 1721 v mariánském opevnění pod Pražským hradem, dnes galerie a kavárna."
+  built: 1721
+  architect: "Giovanni Battista Alliprandi, Kryštof Dientzenhofer"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "Dientzenhofer built it to Alliprandi's design.", cs: "Dientzenhofer ji postavil podle Alliprandiho návrhu." }
+    - { en: "It is one of four surviving early modern gates of Prague.", cs: "Je jednou ze čtyř dochovaných novověkých pražských bran." }
+    - { en: "It stands on K Brusce street between two bastions.", cs: "Stojí v ulici K Brusce mezi dvěma baštami." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/P%C3%ADseck%C3%A1_br%C3%A1na", title: "cs.wikipedia: Písecká brána (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Cadastre Hradčany. Materials and dimensions not found."
+  image: null
+
+- id: petschek-villa
+  name: { cs: "Vila Otto Petschka", en: "Petschek Villa" }
+  location: { lat: 50.10026, lon: 14.40501, osm: "way/257763451", wikidata: "Q15094405" }
+  district: "Praha 6"
+  summary:
+    en: "A palace-like villa in the French classical manner built for the banker Otto Petschek in Bubeneč. Since 1945 it has been the residence of the United States ambassador."
+    cs: "Palácová vila ve francouzském klasicistním stylu postavená pro bankéře Otto Petschka v Bubenči. Od roku 1945 je rezidencí velvyslance USA."
+  built: [1924, 1930]
+  architect: "Max Spielmann"
+  style: { en: "French neo-classical and neo-Baroque", cs: "francouzský neoklasicismus a neobaroko" }
+  height_m: null
+  facts:
+    - { en: "Matěj Blecha's firm built it.", cs: "Stavěla ji firma Matěje Blechy." }
+    - { en: "The family left in 1938 before the occupation.", cs: "Rodina odešla roku 1938 před okupací." }
+    - { en: "During the occupation it served the German military.", cs: "Za okupace sloužila německé armádě." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/petschek-villa-residence-of-the-us-ambassador/", title: "Prague City Tourism: Petschek Villa", accessed: 2026-12-29 }
+    - { url: "https://en.wikipedia.org/wiki/Petschek_Villa", title: "Wikipedia: Petschek Villa (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Private diplomatic residence; only visible from public ground."
+  image: null
+
+- id: lanna-villa
+  name: { cs: "Lannova vila", en: "Lanna Villa" }
+  location: { lat: 50.10252, lon: 14.40713, osm: "way/41772327", wikidata: "Q7929989" }
+  district: "Praha 6"
+  summary:
+    en: "A neo-Renaissance villa of about 1870 in the manner of an Italian country house, on the edge of Stromovka."
+    cs: "Novorenesanční vila z doby kolem roku 1870 ve stylu italského venkovského sídla na okraji Stromovky."
+  built: [1868, 1872]
+  architect: "Vojtěch Ignác Ullmann, Antonín Viktor Barvitius"
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1868-1872 for the Lanna family.", cs: "Postavena byla v letech 1868-1872 pro rodinu Lannů." }
+    - { en: "The architects are only presumed, as the plans are unsigned.", cs: "Autorství se jen předpokládá, plány nejsou podepsány." }
+    - { en: "It is a protected cultural monument.", cs: "Je kulturní památkou." }
+  sources:
+    - { url: "https://www.novinky.cz/clanek/bydleni-jako-na-italskem-predmesti-kolem-honosne-lannovy-vily-chodila-smetanka-do-stromovky-40431315", title: "Novinky.cz: Lanna Villa", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q7929989", title: "Wikidata: Lannova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Attribution and dates rest on a news article; Wikidata lists further architects."
+  image: null
+
+- id: hus-house-dejvice
+  name: { cs: "Husův sbor v Dejvicích", en: "Hus Congregation House, Dejvice" }
+  location: { lat: 50.09761, lon: 14.39696, osm: "way/26488728", wikidata: "Q19970469" }
+  district: "Praha 6"
+  summary:
+    en: "A church of the Czechoslovak Hussite Church from the 1920s in a late neo-Gothic manner with round-arched windows."
+    cs: "Sbor Církve československé husitské z 20. let v pozdní novogotice s obloukovými okny."
+  built: [1925, 1927]
+  architect: "Jiří Stibral, Alois Zima"
+  style: { en: "Neo-Gothic with pseudo-Romanesque windows", cs: "novogotika s pseudorománskými okny" }
+  height_m: null
+  facts:
+    - { en: "The sanctuary opened on 19 October 1928.", cs: "Modlitebna byla otevřena 19. října 1928." }
+    - { en: "It is counted as the most conservative Prague building of the 1920s.", cs: "Bývá označován za nejkonzervativnější pražskou stavbu 20. let." }
+    - { en: "It has been a cultural monument since 1990.", cs: "Od roku 1990 je kulturní památkou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hus%C5%AFv_sbor_(Dejvice)", title: "cs.wikipedia: Husův sbor, Dejvice (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "On Wuchterlova street; the source gives two house numbers."
+  image: null
+
+- id: faculty-of-architecture-ctu
+  name: { cs: "Fakulta architektury ČVUT", en: "Faculty of Architecture, CTU" }
+  location: { lat: 50.10510, lon: 14.38975, osm: "way/100959765", wikidata: "Q11154174" }
+  district: "Praha 6"
+  summary:
+    en: "The newer CTU building at Thákurova 9 in Dejvice, home of the Faculty of Architecture and joined by a bridge to the civil engineering block beside it."
+    cs: "Novější budova ČVUT v Thákurově 9 v Dejvicích, sídlo Fakulty architektury, spojená mostem se sousední stavební fakultou."
+  style: { en: "Contemporary", cs: "současná architektura" }
+  height_m: { value: 30, source: 0 }
+  facts:
+    - { en: "The building stands at Thákurova 9.", cs: "Budova stojí na adrese Thákurova 9." }
+    - { en: "It has underground garages and is run by the Faculty of Architecture.", cs: "Má podzemní garáže a spravuje ji Fakulta architektury." }
+    - { en: "A bridge links it with building A of civil engineering.", cs: "Mostem je spojena s budovou A stavební fakulty." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/100959765", title: "OpenStreetMap: ČVUT budova T9 (height 30 m)", accessed: 2026-12-29 }
+    - { url: "https://fa.cvut.cz/fakulta/uredni-deska/provozni-rad-budovy/provozni-rad-od-1.9.24_fa_sd_2024_10_v01_vr.pdf", title: "FA CTU: operating rules of the building", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Year and architect not found; facts seen only in search excerpts."
+  image: null
+
+- id: uct-prague-main-building
+  name: { cs: "VŠCHT Praha, budova A", en: "University of Chemistry and Technology, building A" }
+  location: { lat: 50.10285, lon: 14.38919, osm: "relation/19986" }
+  district: "Praha 6"
+  summary:
+    en: "The main building of the chemical university on Technická, part of the Dejvice university campus laid out in the 1920s after Antonín Engel's plan."
+    cs: "Hlavní budova vysoké školy chemické v Technické ulici, součást dejvického univerzitního kampusu založeného ve 20. letech podle plánu Antonína Engela."
+  style: { en: "Interwar classicism", cs: "meziválečný klasicismus" }
+  height_m: { value: 16, source: 0 }
+  facts:
+    - { en: "The university's seat is at Technická 5.", cs: "Sídlo školy je v Technické 5." }
+    - { en: "The foundation stone of the campus was laid on 21 June 1925.", cs: "Základní kámen kampusu byl položen 21. června 1925." }
+    - { en: "Engel's regulatory plan for the campus dates from 1924.", cs: "Englův regulační plán kampusu pochází z roku 1924." }
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/19986", title: "OpenStreetMap: VŠCHT budova A (height 16 m)", accessed: 2026-12-29 }
+    - { url: "https://vydavatelstvi.vscht.cz/book/227-hledani-zakladniho-kamene-cvut-i-urbanisticke-vize-dejvickeho-kampusu", title: "UCT Press: the campus foundation stone", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Building year and architect of this block not confirmed; style label is our classification."
+  image: null
+
+- id: masaryk-college
+  name: { cs: "Masarykova kolej", en: "Masaryk College" }
+  location: { lat: 50.10100, lon: 14.38649, osm: "way/8062297", wikidata: "Q63344362" }
+  district: "Praha 6"
+  summary:
+    en: "A large student hall of the 1920s in Dejvice with a giant order on plain fronts; today a dormitory, hotel and conference centre of the CTU."
+    cs: "Velká studentská kolej z 20. let v Dejvicích s vysokým řádem na prostých průčelích; dnes kolej, hotel a kongresové centrum ČVUT."
+  built: 1927
+  architect: "Antonín Engel"
+  style: { en: "Interwar classicism", cs: "meziválečný klasicismus" }
+  height_m: null
+  facts:
+    - { en: "It came into use in 1927.", cs: "Do provozu byla uvedena roku 1927." }
+    - { en: "Antonín Engel gave it its form.", cs: "Podobu jí dal Antonín Engel." }
+    - { en: "Its fronts use a colossal order on almost unadorned walls.", cs: "Průčelí pracují s vysokým řádem na téměř nezdobených stěnách." }
+  sources:
+    - { url: "https://www.suz.cvut.cz/en/hotels/the-masarykova-dormitory", title: "CTU accommodation services: Masaryk Dormitory", accessed: 2026-12-29 }
+    - { url: "https://media.cvut.cz/sites/media/files/content/publications/b516f819-6494-43ea-b4af-e180b4c68db1/30050cf8-b179-4d6e-81e2-5d623b0dcc2f.pdf", title: "CTU publication (search excerpt on the college)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Architect and style seen only in a search excerpt."
+  image: null
+
+- id: pyramida-hotel
+  name: { cs: "Hotel Pyramida", en: "Hotel Pyramida" }
+  location: { lat: 50.08586, lon: 14.37992, osm: "way/30029791", wikidata: "Q68167138" }
+  district: "Praha 6"
+  summary:
+    en: "A stepped, pyramid-shaped hotel on the Bělohorská road, built as the trade unions' central recreation house in the late socialist era."
+    cs: "Odstupňovaný hotel ve tvaru pyramidy na Bělohorské, postavený v pozdním socialismu jako ústřední rekreační dům odborů."
+  built: [1979, 1987]
+  architect: "Miloslav Cajthaml, Neda Cajthamlová"
+  style: { en: "Late modernism", cs: "pozdní modernismus" }
+  height_m: null
+  facts:
+    - { en: "It was built for the Revolutionary Trade Union Movement (ROH).", cs: "Vznikl pro Revoluční odborové hnutí (ROH)." }
+    - { en: "Its address is Bělohorská 24.", cs: "Adresa je Bělohorská 24." }
+    - { en: "It now operates as a hotel with a pool and conference rooms.", cs: "Dnes je hotelem s bazénem a konferenčními sály." }
+  sources:
+    - { url: "https://www.kathmanduandbeyond.com/?p=251536", title: "Hotel Pyramida (construction 1979-1987, architects)", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/ubytovani/orea-hotel-pyramida/", title: "Prague City Tourism: OREA Hotel Pyramida", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q68167138", title: "Wikidata: Dům rekreace ROH", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Construction years come from one unofficial page; no dimensions found."
+  image: null
+
+- id: imperial-mill
+  name: { cs: "Císařský mlýn", en: "Imperial Mill" }
+  location: { lat: 50.10890, lon: 14.40504, osm: "way/74572041", wikidata: "Q31465099" }
+  district: "Praha 6"
+  summary:
+    en: "A medieval mill at the edge of Stromovka that Rudolf II turned into a retreat. Later a paper mill and flats, it now holds an embassy, a kindergarten and a hotel."
+    cs: "Středověký mlýn na okraji Stromovky, z něhož Rudolf II. udělal letní útočiště. Později papírna a byty, dnes velvyslanectví, mateřská školka a hotel."
+  built: [1584, 1606]
+  architect: "Antonio Valenti, Giovanni Gargiolli"
+  style: { en: "Renaissance, later rebuilt", cs: "renesance, později přestavěno" }
+  height_m: null
+  facts:
+    - { en: "The imperial chamber bought the site in 1584.", cs: "Císařská komora koupila areál roku 1584." }
+    - { en: "A grotto in Rudolf's residence here was finished in 1594.", cs: "Grotta v Rudolfově sídle zde byla dokončena roku 1594." }
+    - { en: "It has been a cultural monument since 1964.", cs: "Od roku 1964 je kulturní památkou." }
+  sources:
+    - { url: "https://www.wikiwand.com/cs/C%C3%ADsa%C5%99sk%C3%BD_ml%C3%BDn_(Praha,_Bubene%C4%8D)", title: "Císařský mlýn (encyclopedia mirror, fact cross-check, search excerpt)", accessed: 2026-12-29 }
+    - { url: "https://dspace.cuni.cz/handle/20.500.11956/30970", title: "Charles University thesis: the paper mill Císařský mlýn", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Facts seen as search excerpts; the date range of the Renaissance rebuilding comes from one source."
+  image: null
+
+- id: glass-palace-bubenec
+  name: { cs: "Skleněný palác", en: "Glass Palace" }
+  location: { lat: 50.10124, lon: 14.39901, osm: "way/30279937", wikidata: "Q12054459" }
+  district: "Praha 6"
+  summary:
+    en: "A white functionalist apartment palace of the Land Bank, its long bands of windows and conservatories alternating with ceramic tiles."
+    cs: "Bílý funkcionalistický činžovní palác Zemské banky, kde se dlouhé pásy oken a zimních zahrad střídají s keramickým obkladem."
+  built: [1936, 1938]
+  architect: "Richard Ferdinand Podzemný"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: null
+  facts:
+    - { en: "It was built for the Land Bank as housing.", cs: "Zemská banka ho postavila k bydlení." }
+    - { en: "It is a three-winged corner block at náměstí Svobody.", cs: "Je to trojkřídlý nárožní blok na náměstí Svobody." }
+    - { en: "It is a listed cultural monument and still mainly housing.", cs: "Je kulturní památkou a stále slouží hlavně k bydlení." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/skleneny-palac-v-praze", title: "CzechTourism: Skleněný palác", accessed: 2026-12-29 }
+    - { url: "https://archiweb.cz/en/b/domy-zemske-banky-skleneny-palac", title: "Archiweb: Houses of the Land Bank", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Sources differ slightly on the years (1935-1938)."
+  image: null
+
+- id: rothmayer-villa
+  name: { cs: "Rothmayerova vila", en: "Rothmayer Villa" }
+  location: { lat: 50.09128, lon: 14.36426, osm: "way/45100265", wikidata: "Q21296267" }
+  district: "Praha 6"
+  summary:
+    en: "The architect Otto Rothmayer's own house in Břevnov, a quiet modern villa with a garden that Josef Sudek often photographed. The City of Prague Museum shows it."
+    cs: "Vlastní dům architekta Otty Rothmayera v Břevnově, tichá moderní vila se zahradou, kterou často fotil Josef Sudek. Ukazuje ji Muzeum města Prahy."
+  built: [1928, 1929]
+  architect: "Otto Rothmayer"
+  style: { en: "Modern, in the circle of Plečnik", cs: "moderna z Plečnikova okruhu" }
+  height_m: null
+  facts:
+    - { en: "Rothmayer was a pupil and co-worker of Josip Plečnik.", cs: "Rothmayer byl Plečnikův žák a spolupracovník." }
+    - { en: "He shared the house with the textile artist Božena Rothmayerová.", cs: "Žil v něm s textilní výtvarnicí Boženou Rothmayerovou." }
+    - { en: "The house is at U Páté baterie 896/50.", cs: "Dům stojí na adrese U Páté baterie 896/50." }
+  sources:
+    - { url: "https://muzeumprahy.cz/en/visit-villa-rothmayer/", title: "City of Prague Museum: Villa Rothmayer", accessed: 2026-12-29 }
+    - { url: "https://www.seznamzpravy.cz/clanek/308067", title: "Seznam Zprávy: Rothmayer villa", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Some sources give 1929-1930."
+  image: null
+
+- id: dejvice-station
+  name: { cs: "Nádraží Praha-Dejvice", en: "Praha-Dejvice Station" }
+  location: { lat: 50.09713, lon: 14.39952, osm: "way/30031243" }
+  district: "Praha 6"
+  summary:
+    en: "A small 19th-century station house of the Buštěhrad line. A planned rebuild of the airport line would put the trains underground here."
+    cs: "Malá nádražní budova Buštěhradské dráhy z 19. století. Plánovaná přestavba trati na letiště má vlaky na tomto místě svést pod zem."
+  built: 1873
+  style: { en: "19th-century railway architecture", cs: "nádražní architektura 19. století" }
+  height_m: null
+  facts:
+    - { en: "The station building dates from 1873.", cs: "Nádražní budova pochází z roku 1873." }
+    - { en: "Správa železnic listed the underground station as in preparation, with works forecast for 2027-2030.", cs: "Správa železnic vedla podzemní stanici jako přípravu s předpokladem stavby 2027-2030." }
+    - { en: "It is on the line towards Kladno.", cs: "Leží na trati směrem na Kladno." }
+  sources:
+    - { url: "https://mapy.spravazeleznic.cz/letaky/S631500650_202511181044.pdf", title: "Správa železnic leaflet, November 2025", accessed: 2026-12-29 }
+    - { url: "https://www.technickytydenik.cz/rubriky/archiv/dejvicke-nadrazi-nejstarsi-v-praze-se-stava-modernim-kulturnim-centrem_15058.html", title: "Technický týdeník: Dejvice station", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "State as of the November 2025 leaflet; whether works have started by December 2026 was not confirmed."
+  image: null
+
+- id: troja-bridge
+  name: { cs: "Trojský most", en: "Troja Bridge" }
+  location: { lat: 50.11248, lon: 14.43613, osm: "way/173751818", wikidata: "Q12059724" }
+  district: "Praha-Troja"
+  summary:
+    en: "A steel network-arch bridge of 2014 with one low, wide arch over the Vltava, carrying trams, cars, bikes and walkers to Troja."
+    cs: "Ocelový síťový obloukový most z roku 2014 s jediným nízkým širokým obloukem přes Vltavu, po němž do Troji jezdí tramvaje, auta, cyklisté i chodci."
+  built: [2010, 2014]
+  architect: "Libor Kábrt"
+  style: { en: "Contemporary engineering", cs: "současné inženýrské stavitelství" }
+  height_m: null
+  facts:
+    - { en: "It is 262 m long and 30 m wide.", cs: "Je dlouhý 262 m a široký 30 m." }
+    - { en: "The main arch spans 200.4 m.", cs: "Hlavní oblouk má rozpětí 200,4 m." }
+    - { en: "It opened on 4 October 2014, replacing a temporary tram bridge.", cs: "Otevřel 4. října 2014 a nahradil provizorní tramvajový most." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Trojsk%C3%BD_most", title: "cs.wikipedia: Trojský most (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Shared between Praha 7 and Troja. A source figure of about 34 m above high water was not used."
+  image: null
+
+- id: st-clare-chapel-troja
+  name: { cs: "Kaple svaté Kláry", en: "St Clare's Chapel" }
+  location: { lat: 50.11799, lon: 14.41418, osm: "way/28550164", wikidata: "Q12028011" }
+  district: "Praha-Troja"
+  summary:
+    en: "A little Baroque chapel at the top of the vineyard above Troja Château, part of the Prague Botanical Garden."
+    cs: "Malá barokní kaple na vrcholu vinice nad Trojským zámkem, součást pražské botanické zahrady."
+  built: 1695
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "Count Sternberg of Troja Château commissioned it, probably in 1695.", cs: "Nechal ji postavit hrabě ze Šternberka, majitel zámku, pravděpodobně roku 1695." }
+    - { en: "It burned in 1924 and got a new roof and turret.", cs: "Roku 1924 vyhořela a dostala novou střechu a vížku." }
+    - { en: "It joined the botanical garden in 1995 with the vineyard.", cs: "Roku 1995 přešla i s vinicí pod botanickou zahradu." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kaple_svat%C3%A9_Kl%C3%A1ry_(Troja)", title: "cs.wikipedia: Kaple sv. Kláry (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Build year uncertain (c. 1695-1700); three round-arched windows on each side, gabled roof."
+  image: null
+
+- id: fata-morgana-greenhouse
+  name: { cs: "Skleník Fata Morgana", en: "Fata Morgana Greenhouse" }
+  location: { lat: 50.12211, lon: 14.41403, osm: "way/23607681", wikidata: "Q11996481" }
+  district: "Praha-Troja"
+  summary:
+    en: "A long, gently S-shaped tropical greenhouse of the Botanical Garden, sunk into the rocky slope above Troja."
+    cs: "Dlouhý, mírně esovitý tropický skleník botanické zahrady zapuštěný do skalnatého svahu nad Trojou."
+  built: [2003, 2004]
+  architect: "Zdeněk Deyl"
+  style: { en: "Contemporary", cs: "současná architektura" }
+  height_m: null
+  facts:
+    - { en: "It opened to the public on 12 June 2004.", cs: "Veřejnosti se otevřel 12. června 2004." }
+    - { en: "The house is 130 m long.", cs: "Skleník je dlouhý 130 m." }
+    - { en: "Zdeněk Deyl won the design competition of 1995.", cs: "Soutěž z roku 1995 vyhrál Zdeněk Deyl." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/prague-botanical-garden-fata-morgana-greenhouse-botanicka-zahrada-sklenik-fata-morgana/", title: "Prague City Tourism: Fata Morgana", accessed: 2026-12-29 }
+    - { url: "https://www.botanicka.cz/media-files/images/Tiskove-zpravy/TZ-2024/TZ---Sklenik-Fata-Morgana-slavi-20-let---12.6.2024.docx", title: "Botanical Garden: 20 years of Fata Morgana", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Deyl won the competition; whether the built design is solely his was not confirmed."
+  image: null
+
+- id: zoo-indonesian-jungle
+  name: { cs: "Indonéská džungle (Zoo Praha)", en: "Indonesian Jungle, Prague Zoo" }
+  location: { lat: 50.11755, lon: 14.41018, osm: "way/43285112", wikidata: "Q63302031" }
+  district: "Praha-Troja"
+  summary:
+    en: "A large glazed pavilion of Prague Zoo that keeps a slice of Southeast Asian rainforest and its animals."
+    cs: "Velký prosklený pavilon pražské zoo s výsekem deštného pralesa jihovýchodní Asie a jeho zvířaty."
+  built: 2004
+  style: { en: "Contemporary", cs: "současná architektura" }
+  height_m: null
+  facts:
+    - { en: "It opened in 2004.", cs: "Otevřen byl roku 2004." }
+    - { en: "At the time it was the most expensive building in a Czech zoo.", cs: "V té době šlo o nejdražší stavbu v českých zoo." }
+    - { en: "It is a giant greenhouse.", cs: "Jde o obří skleník." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Zoologick%C3%A1_zahrada_hlavn%C3%ADho_m%C4%9Bsta_Prahy", title: "cs.wikipedia: Zoo Praha (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/objevujte/zoologicka-zahrada-hl-m-prahy/", title: "Prague City Tourism: Prague Zoo", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Architect, dome shape and dimensions not found."
+  image: null
+
+- id: zoo-elephant-valley
+  name: { cs: "Údolí slonů (Zoo Praha)", en: "Elephant Valley, Prague Zoo" }
+  location: { lat: 50.11960, lon: 14.40528, osm: "way/276717460" }
+  district: "Praha-Troja"
+  summary:
+    en: "Prague Zoo's big elephant house and outdoor enclosure in the upper part of the grounds, opened in 2013."
+    cs: "Velký sloní dům s výběhem v horní části pražské zoo, otevřený roku 2013."
+  built: 2013
+  architect: "d-plus, AND"
+  style: { en: "Contemporary", cs: "současná architektura" }
+  height_m: null
+  facts:
+    - { en: "Its ceremonial opening was set for 30 March 2013.", cs: "Slavnostní otevření bylo stanoveno na 30. března 2013." }
+    - { en: "It was the largest and costliest building in the zoo's history at the time.", cs: "Šlo o největší a nejdražší stavbu v dosavadní historii zoo." }
+    - { en: "Elephants and hippos moved in a few months before the floods of 2013.", cs: "Sloni a hroši se přestěhovali několik měsíců před povodní 2013." }
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/udoli-slonu", title: "Archiweb: Valley of the Elephants", accessed: 2026-12-29 }
+    - { url: "https://tn.nova.cz/udoli-slonu-tady-ziji-oblibenci-deti-v-prazske-zoo.html", title: "TN.cz: Valley of the Elephants", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Dimensions not found; the OSM outline is the elephant pavilion."
+  image: null
+
+- id: slechta-restaurant
+  name: { cs: "Šlechtova restaurace", en: "Šlechta Restaurant" }
+  location: { lat: 50.10471, lon: 14.41741, osm: "way/30025202", wikidata: "Q10407935" }
+  district: "Praha 7"
+  summary:
+    en: "A Baroque lodge in Stromovka turned neo-Gothic and run for decades as Šlechta's restaurant. Ruined by fire and flood, it has been under restoration since 2017."
+    cs: "Barokní letohrádek ve Stromovce přestavěný novogoticky a po desetiletí Šlechtova restaurace. Zničený požáry a povodní se od roku 2017 obnovuje."
+  built: [1689, 1692]
+  architect: "Jan Jakub Antonín Canevalle, Bernhard Grueber"
+  style: { en: "Neo-Gothic remodelling of a Baroque lodge", cs: "novogotická přestavba barokního letohrádku" }
+  height_m: null
+  facts:
+    - { en: "It was remodelled in neo-Gothic style in 1855-1858.", cs: "V letech 1855-1858 byl přestavěn novogoticky." }
+    - { en: "Václav Šlechta ran the restaurant from 1882.", cs: "Restauraci vedl Václav Šlechta od roku 1882." }
+    - { en: "The 2002 flood reached about 4 m here.", cs: "Povodeň 2002 zde vystoupala asi do 4 m." }
+    - { en: "Restoration started in June 2017 and reopening has been postponed several times.", cs: "Obnova začala v červnu 2017 a otevření se několikrát odložilo." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C5%A0lechtova_restaurace", title: "cs.wikipedia: Šlechtova restaurace (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.e15.cz/domaci/rekonstrukce-slechtovky-se-zdrzi-o-nekolik-mesicu-pamatkari-zkoumaji-nove-nalezy-1349364", title: "E15: restoration delayed", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Current state as of December 2026 (fully open or not) could not be confirmed."
+  image: null
+
+- id: ladronka
+  name: { cs: "Ladronka", en: "Ladronka Homestead" }
+  location: { lat: 50.07854, lon: 14.35648, osm: "way/166152845", wikidata: "Q12032660" }
+  district: "Praha 6"
+  summary:
+    en: "A Baroque homestead in the middle of a wide park on the Břevnov plateau, squatted in the 1990s and now a cultural and sports centre."
+    cs: "Barokní usedlost uprostřed rozlehlého parku na břevnovské pláni, v 90. letech squat, dnes kulturní a sportovní centrum."
+  built: 1688
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "Count de la Crone bought the land in 1688 and built a coaching inn.", cs: "Hrabě de la Crone koupil roku 1688 pozemek a postavil zájezdní hostinec." }
+    - { en: "Squatters held it from 1993 until the eviction of 2000.", cs: "Od roku 1993 ji obsadili squatteři, vyklizeni byli roku 2000." }
+    - { en: "A new centre opened in September 2005 after reconstruction.", cs: "Po rekonstrukci se v září 2005 otevřelo nové centrum." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Ladronka", title: "cs.wikipedia: Ladronka (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Named after Count de la Crone, or after the Italian word for robber."
+  image: null
+
+- id: baba-ruin
+  name: { cs: "Zřícenina Baba", en: "Baba Ruin" }
+  location: { lat: 50.11881, lon: 14.39066, osm: "way/457945333", wikidata: "Q10859598" }
+  district: "Praha 6"
+  summary:
+    en: "A small ruin on a rock above the Vltava: a vineyard summer house of the 17th century, reshaped by the railway in 1858 into a romantic castle ruin."
+    cs: "Malá zřícenina na skále nad Vltavou: viniční letohrádek ze 17. století, který dráha roku 1858 upravila na romantickou hradní zříceninu."
+  built: 1650
+  style: { en: "Romantic ruin", cs: "romantická zřícenina" }
+  height_m: null
+  facts:
+    - { en: "Servác Engel built a villa with a wine press here in 1650.", cs: "Servác Engel zde roku 1650 postavil letohrádek s viničním lisem." }
+    - { en: "It was damaged during the War of the Austrian Succession.", cs: "Poškozen byl během válek o rakouské dědictví." }
+    - { en: "It has been floodlit since 2006.", cs: "Od roku 2006 je v noci nasvícena." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Baba_(z%C5%99%C3%ADcenina)", title: "cs.wikipedia: Zřícenina Baba (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Sources disagree on its origin (chapel or romantic building)."
+  image: null

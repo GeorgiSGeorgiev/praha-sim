@@ -1,0 +1,199 @@
+# Construction projects of ring 1, part B "south" (Smíchov, Nusle, Podolí, Radlice, Košíře). Format: constructions.C1.yaml.
+# Checked 2026-12-29. All are `left_out`: the game shows at most 12 projects and the slots are taken, and none of these
+# has published outlines. Metro D, Smíchov City, the Smíchov terminal and the Výtoň bridge are already in C2 and C3.
+
+- id: con-dvorecky-most
+  left_out: "Finished in April 2026; the bridge belongs to today's map, not to the projects."
+  name: { cs: "Dvorecký most", en: "Dvorecký Bridge" }
+  area: pilot
+  kind: bridge
+  location: { lat: 50.05026, lon: 14.41238, osm: "way/1038337228", wikidata: "Q12038733" }
+  district: "Praha 4, Praha 5"
+  status: completed                 # opened 2026-04-17, trams and buses from 2026-04-18
+  start: { value: "2022", source: 0 }
+  expected_end: { value: "2026-04-17", source: 0 }
+  owner: "Hlavní město Praha"
+  summary: { en: "A new Vltava bridge between Podolí and Smíchov, opened on 17 April 2026. Trams, buses, emergency vehicles, cyclists and walkers use it from 18 April; private cars may not.", cs: "Nový most přes Vltavu mezi Podolím a Smíchovem otevřený 17. dubna 2026. Od 18. dubna po něm jezdí tramvaje, autobusy, záchranné složky, cyklisté a chodí pěší; auta na něj nesmějí." }
+  before: { en: "No crossing between the Palacký area bridges and the Barrandov bridge for trams and walkers.", cs: "Mezi železničním mostem na Výtoni a Barrandovským mostem chybělo spojení pro tramvaje a pěší." }
+  after: { en: "A white concrete bridge with tram track, bus lanes, pavements and cycle paths; several tram and bus lines were rerouted.", cs: "Most z bílého betonu s tramvajovou tratí, pruhy pro autobusy, chodníky a cyklostezkami; řada linek tramvají a autobusů změnila trasu." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 800, estimate: true }
+    happiness_delta: { value: 5, estimate: true }
+    network_changes:
+      - { en: "Daytime trams 20 and 21 and buses 118, 124, 196 and 197 use the bridge.", cs: "Přes most jezdí denní tramvaje 20 a 21 a autobusy 118, 124, 196 a 197." }
+    figures:
+      - { what: { en: "Cost excluding VAT, with the light park and surroundings", cs: "Cena bez DPH včetně světelného parku a okolí" }, value: 1.624, unit: "billion CZK", source: 0 }
+  sources:
+    - { url: "https://praha.eu/w/praha-otevrela-dvorecky-most-stavba-vyrazne-usnadni-presun-cestujicim-mestskou-hromadnou-dopravou-cyklistum-a-pesim-ale-zlepsi-i-prujezd-sanitkam", title: "Praha: Dvorecký most opened (2026-04)", accessed: 2026-12-29 }
+    - { url: "https://www.denik.cz/regiony/dvorecky-most-v-praze-otevira-brany-tramvaje-a-autobusy-ceka-velka-premiera-2026.html", title: "Deník: opening and line changes", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/1038337228", title: "OpenStreetMap: Dvorecký most", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  note: "Line numbers 20, 21, 118, 124, 196, 197 are those reported at the opening; later timetable changes were not checked."
+
+- id: con-kcp-nova-hala
+  left_out: "No published outline or height of the new hall."
+  name: { cs: "Nová výstavní hala Kongresového centra Praha", en: "New exhibition hall of the Prague Congress Centre" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.06215, lon: 14.42859, osm: "way/8102317", wikidata: "Q12030040" }
+  district: "Praha 4"
+  status: under_construction        # Newstream 2026-08-27
+  start: { value: "2026-08", source: 0 }
+  expected_end: { value: "2028", source: 0 }
+  owner: "Kongresové centrum Praha, a.s."
+  summary: { en: "An exhibition hall of about 5,000 m² is being added at the Congress Centre, with a park on the Pankrác side and a new northern terrace with a café and viewpoint. Main works began in August 2026; the hall is to open in 2028.", cs: "U Kongresového centra přibývá výstavní hala o ploše asi 5 000 m², park na pankrácké straně a upravená severní terasa s kavárnou a vyhlídkou. Hlavní práce začaly v srpnu 2026, otevření se čeká v roce 2028." }
+  before: { en: "The Congress Centre with its terraces over the Nusle valley and a building site with cranes.", cs: "Kongresové centrum s terasami nad Nuselským údolím a staveniště s jeřáby." }
+  after: { en: "More than 21,000 m² of exhibition space, a park and a public viewpoint.", cs: "Přes 21 000 m² výstavních ploch, park a veřejná vyhlídka." }
+  site:                              # rough estimate around the centre, not the mapped fence
+    - [50.06170, 14.42780]
+    - [50.06170, 14.42940]
+    - [50.06260, 14.42940]
+    - [50.06260, 14.42780]
+  today: { progress: { value: 0.15, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 300, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Investment", cs: "Investice" }, value: 1.35, unit: "billion CZK", source: 0 }
+      - { what: { en: "New exhibition space", cs: "Nová výstavní plocha" }, value: 5000, unit: "m2", source: 0 }
+  sources:
+    - { url: "https://www.newstream.cz/reality/na-pankraci-zacina-velka-stavba-kcp-se-rozsiri-o-novou-halu", title: "Newstream: construction of the new hall (2026-08-27)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/8102317", title: "OpenStreetMap: Kongresové centrum Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: con-boka-pankrac
+  left_out: "No published outline or height."
+  name: { cs: "BOKA Pankrác", en: "BOKA Pankrác" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.05366, lon: 14.43413 }
+  district: "Praha 4"
+  status: under_construction        # CAMP project page read 2026-12-29
+  start: { value: "2025", source: 0 }
+  expected_end: { value: "2027", source: 0 }
+  owner: "Crestyl"
+  summary: { en: "An office house with a supermarket and shops by the Kotorská tram stop on Na Pankráci, replacing two older buildings. About 11,000 m² of offices; completion is listed for the third quarter of 2027.", cs: "Kancelářský dům se supermarketem a obchody u zastávky Kotorská v ulici Na Pankráci nahradí dva starší objekty. Asi 11 000 m² kanceláří, dokončení se uvádí ve 3. čtvrtletí 2027." }
+  before: { en: "A building site on Na Pankráci.", cs: "Staveniště v ulici Na Pankráci." }
+  after: { en: "A new office building with terraces and shops at street level.", cs: "Nová kancelářská budova s terasami a obchody v přízemí." }
+  site:                              # rough estimate by the tram stop, not the parcel
+    - [50.05340, 14.43380]
+    - [50.05340, 14.43450]
+    - [50.05390, 14.43450]
+    - [50.05390, 14.43380]
+  today: { progress: { value: 0.4, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 250, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Office space, about", cs: "Kanceláře, přibližně" }, value: 11000, unit: "m2", source: 0 }
+  sources:
+    - { url: "https://praha.camp/en/prague-tomorrow/project/boka-pankrac", title: "CAMP: BOKA Pankrác", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Position is the Kotorská street by the stop, not the parcel. No dated report of the works' progress was found."
+
+- id: con-radlicka-radiala
+  left_out: "Not permitted yet; only a route, partly in tunnels, with no confirmed dates."
+  name: { cs: "Radlická radiála", en: "Radlice radial road" }
+  area: overview
+  kind: road
+  location: { lat: 50.05811, lon: 14.38775 }
+  district: "Praha 5"
+  status: planned                   # ČTK 2026-11-28: zoning decision expected 2027
+  start: null
+  expected_end: { value: "2034", source: 0 }
+  owner: "Hlavní město Praha"
+  summary: { en: "The planned 5.5 km road from the Rozvadov link to Zlíchov, mostly in tunnels (Nové Butovice, Butovice, Radlice). A zoning decision is expected in 2027; the designer puts opening in 2033–2034. Cost estimate 35 billion CZK without VAT.", cs: "Plánovaná silnice dlouhá 5,5 km od Rozvadovské spojky na Zlíchov, převážně v tunelech (Nové Butovice, Butovice, Radlice). Územní rozhodnutí se čeká v roce 2027, projektant odhaduje provoz v letech 2033–2034. Odhad 35 mld. Kč bez DPH." }
+  before: { en: "Through traffic to the south-west runs on Radlická street and other surface roads.", cs: "Průjezdná doprava na jihozápad jede Radlickou a dalšími ulicemi po povrchu." }
+  after: { en: "A tunnelled radial road takes through traffic off the streets of Radlice and Jinonice.", cs: "Radiála v tunelech odvede průjezdnou dopravu z ulic Radlic a Jinonic." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 900, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "A new radial road with a junction at Zlíchov on the City Ring.", cs: "Nová radiála s křižovatkou na Městském okruhu na Zlíchově." }
+    figures:
+      - { what: { en: "Length of the whole road", cs: "Délka celé radiály" }, value: 5.5, unit: "km", source: 0 }
+      - { what: { en: "Cost estimate without VAT", cs: "Odhad ceny bez DPH" }, value: 35, unit: "billion CZK", source: 0 }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2907996", title: "ČTK: designer on the Radlice radial road (2026-11-28)", accessed: 2026-12-29 }
+    - { url: "https://radlickaradiala.info/aktualni-stav-09-2026/", title: "Project site: state as of September 2026 (seen as a search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Point is in Radlice by the metro station, not a surveyed spot on the route. The dates are a designer's estimate."
+
+- id: con-radlicka-rozsireni
+  left_out: "Street works without outlines; only dates and scope are published."
+  name: { cs: "Rekonstrukce a rozšíření Radlické ulice", en: "Radlická street reconstruction and widening" }
+  area: pilot
+  kind: road
+  location: { lat: 50.06263, lon: 14.40444, osm: "way/620366128" }
+  district: "Praha 5"
+  status: under_construction        # CAMP entry updated 2026-08-17
+  start: { value: "2026", source: 0 }
+  expected_end: { value: "2027", source: 0 }
+  owner: "Technická správa komunikací hl. m. Prahy, a.s."
+  summary: { en: "The city road administrator is rebuilding and widening Radlická street in Smíchov; the project runs from early 2026 to the end of 2027.", cs: "Technická správa komunikací přestavuje a rozšiřuje Radlickou ulici na Smíchově; akce běží od začátku roku 2026 do konce roku 2027." }
+  before: { en: "A busy street with works along it.", cs: "Rušná ulice s pracemi podél vozovky." }
+  after: { en: "A rebuilt and wider Radlická street.", cs: "Obnovená a širší Radlická ulice." }
+  site:                              # rough estimate around the point, the stretch is not published
+    - [50.06200, 14.40420]
+    - [50.06200, 14.40470]
+    - [50.06330, 14.40480]
+    - [50.06330, 14.40430]
+  today: { progress: { value: 0.4, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 300, estimate: true }
+    happiness_delta: { value: 1, estimate: true }
+    network_changes: []
+  sources:
+    - { url: "https://praha.camp/en/prague-tomorrow/project/rekonstrukce-a-rozsireni-ulice-radlicka", title: "CAMP: reconstruction and widening of Radlická (updated 2026-08-17)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The exact stretch is not given by the source; the point is one segment of Radlická in Smíchov."
+
+- id: con-side-smichov
+  left_out: "Only the first house is permitted; no outlines published."
+  name: { cs: "SIDE Smíchov Living (dříve Vltava Meadows)", en: "SIDE Smíchov Living (formerly Vltava Meadows)" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.06200, lon: 14.41030 }
+  district: "Praha 5"
+  status: planned                   # first building permit reported May 2026; start not confirmed
+  start: null
+  expected_end: { value: "2029", source: 0 }
+  owner: "UDI Group"
+  summary: { en: "A housing quarter on a former brownfield between Strakonická and Nádražní, about 1,200 flats after eleven years of permitting. The first house (373 flats) has a permit and is to be finished around the turn of 2028 and 2029.", cs: "Obytná čtvrť na bývalém brownfieldu mezi Strakonickou a Nádražní, asi 1 200 bytů po jedenácti letech povolování. První dům (373 bytů) má povolení a hotov má být na přelomu let 2028 a 2029." }
+  before: { en: "Unused land by the Smíchov port.", cs: "Nevyužité pozemky u smíchovského přístavu." }
+  after: { en: "Apartment houses with services between the river road and the station.", cs: "Bytové domy se službami mezi nábřežní komunikací a nádražím." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 300, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Flats on the whole site, about", cs: "Byty v celé čtvrti, přibližně" }, value: 1200, unit: "flats", source: 0 }
+      - { what: { en: "Flats in the first building", cs: "Byty v prvním domě" }, value: 373, unit: "flats", source: 0 }
+  sources:
+    - { url: "https://e15.cz/byznys/reality-a-stavebnictvi/po-11-letech-povolovani-miri-na-smichov-dalsi-miliardovy-projekt-udi-tam-postavi-1200-bytu-1432725", title: "E15: UDI Group on Smíchov (2026-05-11)", accessed: 2026-12-29 }
+    - { url: "https://www.property-forum.eu/news/udi-group-starts-construction-of-resi-complex-in-prague/21483", title: "Property Forum: UDI Group construction (seen as a search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Position is an estimate between the two streets. One headline says works began, another report puts a building's start in 2027; sources also give about 1,000 flats."

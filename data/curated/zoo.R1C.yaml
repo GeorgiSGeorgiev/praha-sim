@@ -1,0 +1,247 @@
+# Zoo Praha: large animals seen outdoors, opening hours and the chairlift, for a later zoo with stylized
+# animals. Checked 2026-12-29. Not read by the game yet (no schema; only id, name, sources, verified are
+# checked, and check-coords does not look at this file). Positions are OpenStreetMap enclosure nodes,
+# mapped by volunteers at unknown dates: confidence medium. Outdoor visibility by season was not checked.
+# `animal` is a stylized-model key; `scene` = x, z metres.
+
+- id: zoo-hours
+  name: { cs: "Otevírací doba Zoo Praha", en: "Prague Zoo opening hours" }
+  kind: hours
+  open: "09:00"
+  close_by_month: { 1: "16:00", 2: "16:00", 3: "17:00", 4: "18:00", 5: "18:00", 6: "19:00", 7: "19:00", 8: "19:00", 9: "18:00", 10: "17:00", 11: "16:00", 12: "16:00" }
+  notes: "Every day of the year. July and August: grounds may be used until 21:00. October closes 16:00 after the clock change. 24 December: until 14:00."
+  sources:
+    - { url: "https://www.zoopraha.cz/navsteva/oteviraci-doba", title: "Zoo Praha: opening hours 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+
+- id: zoo-chairlift
+  name: { cs: "Lanovka v Zoo Praha", en: "Prague Zoo chairlift" }
+  kind: chairlift
+  osm: "way/29293516"
+  wikidata: "Q12032736"
+  ends: [[50.116420, 14.405659], [50.117378, 14.405691]]
+  length_m: 105.9
+  rise_m: 50.1
+  chairs: 60
+  capacity_per_hour: 720
+  season_2026: "2026-03-20 to 2027-01-03, closed on some days"
+  hours: "9:30-16:00; to 18:00 in April, May and 9-30 September; to 19:00 June-August"
+  fare_czk: 40
+  sources:
+    - { url: "https://www.zoopraha.cz/navsteva/sluzby-navstevnikum/16-lanova-draha", title: "Zoo Praha: chairlift", accessed: 2026-12-29 }
+    - { url: "http://www.dpp.cz/en/chairlift-at-the-zoo", title: "DPP: chairlift technical data", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/29293516", title: "OpenStreetMap: Lanová dráha v Zoo", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  note: "Which end is the lower station is not stated here; end points are OSM nodes 322121465 and 322121468."
+
+- id: zoo-entrances
+  name: { cs: "Vchody Zoo Praha", en: "Prague Zoo entrances" }
+  kind: entrances
+  points:
+    - { name: "hlavní vchod", lat: 50.11682, lon: 14.41087, osm: "node/3446252504" }
+    - { name: "jižní vchod", lat: 50.11502, lon: 14.40825, osm: "node/504702355" }
+    - { name: "severní vchod", lat: 50.11878, lon: 14.40896, osm: "node/297623470" }
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-elephants
+  name: { cs: "Sloni (Údolí slonů)", en: "Elephants (Elephant Valley)" }
+  animal: elephant
+  location: { lat: 50.11939, lon: 14.40528, osm: "node/10848334732" }
+  sources: [{ url: "https://www.openstreetmap.org/node/10848334732", title: "OpenStreetMap: sloni", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-giraffe-savanna
+  name: { cs: "Africká savana: žirafy, zebry, pštrosi, antilopy", en: "African savanna: giraffes, zebras, ostriches, antelopes" }
+  animal: [giraffe, zebra, ostrich, oryx, eland]
+  location: { lat: 50.12026, lon: 14.40567, osm: "node/4636225666" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636225666", title: "OpenStreetMap: savanna enclosure", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-hippos
+  name: { cs: "Pavilon hrochů", en: "Hippo house" }
+  animal: hippo
+  location: { lat: 50.11845, lon: 14.40809, osm: "node/6881092325" }
+  sources: [{ url: "https://www.openstreetmap.org/node/6881092325", title: "OpenStreetMap: hroch", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-gorillas-dja
+  name: { cs: "Gorily (Rezervace Dja)", en: "Gorillas (Dja Reserve)" }
+  animal: gorilla
+  location: { lat: 50.12070, lon: 14.40376, osm: "way/931445010", wikidata: "Q21167458" }
+  sources:
+    - { url: "https://www.zoopraha.cz/dja", title: "Zoo Praha: Dja Reserve", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/931445010", title: "OpenStreetMap: Rezervace Dja", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "OSM still has an older gorilla node near 50.11576, 14.40519; it is not used."
+
+- id: zoo-polar-bears
+  name: { cs: "Lední medvědi", en: "Polar bears" }
+  animal: polar_bear
+  location: { lat: 50.11756, lon: 14.40941, osm: "way/469918967" }
+  sources: [{ url: "https://www.openstreetmap.org/way/469918967", title: "OpenStreetMap: lední medvědi", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+  note: "Current enclosure; a new one (Arktida) is being built in the north-west, see constructions.R1C.yaml."
+
+- id: zoo-sea-lions
+  name: { cs: "Lachtani", en: "Sea lions" }
+  animal: sea_lion
+  location: { lat: 50.11602, lon: 14.41065, osm: "node/449828396" }
+  sources: [{ url: "https://www.openstreetmap.org/node/449828396", title: "OpenStreetMap: lachtani", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-penguins
+  name: { cs: "Tučňáci", en: "Penguins" }
+  animal: penguin
+  location: { lat: 50.11610, lon: 14.41013, osm: "node/4791797924" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4791797924", title: "OpenStreetMap: tučňáci", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-lions
+  name: { cs: "Lvi", en: "Lions" }
+  animal: lion
+  location: { lat: 50.11605, lon: 14.40314, osm: "node/4791798031" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4791798031", title: "OpenStreetMap: lvi", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-tigers
+  name: { cs: "Tygři", en: "Tigers" }
+  animal: tiger
+  location: { lat: 50.11648, lon: 14.40324, osm: "node/4639672145" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4639672145", title: "OpenStreetMap: tygři", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+  note: "OSM shows a second tiger node at 50.11995, 14.40324."
+
+- id: zoo-cheetahs
+  name: { cs: "Gepardi", en: "Cheetahs" }
+  animal: cheetah
+  location: { lat: 50.11592, lon: 14.40434, osm: "node/4639672112" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4639672112", title: "OpenStreetMap: gepardi", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-camels
+  name: { cs: "Velbloudi", en: "Camels" }
+  animal: camel
+  location: { lat: 50.11804, lon: 14.40330, osm: "node/4636937682" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636937682", title: "OpenStreetMap: velbloudi", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-bison
+  name: { cs: "Bizoni", en: "American bison" }
+  animal: bison
+  location: { lat: 50.11839, lon: 14.40284, osm: "node/4636937683" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636937683", title: "OpenStreetMap: bizoni", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-wisent
+  name: { cs: "Zubři", en: "European bison" }
+  animal: bison
+  location: { lat: 50.11897, lon: 14.40310, osm: "node/4636937685" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636937685", title: "OpenStreetMap: zubři", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-przewalski-horses
+  name: { cs: "Koně Převalského", en: "Przewalski's horses" }
+  animal: wild_horse
+  location: { lat: 50.11759, lon: 14.40537, osm: "node/4638766186" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4638766186", title: "OpenStreetMap: koně Převalského", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-kiangs
+  name: { cs: "Kiangové", en: "Kiangs" }
+  animal: wild_ass
+  location: { lat: 50.11767, lon: 14.40427, osm: "node/4638766188" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4638766188", title: "OpenStreetMap: kiangové", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-wolves
+  name: { cs: "Vlci", en: "Wolves" }
+  animal: wolf
+  location: { lat: 50.11896, lon: 14.40436, osm: "node/4636938092" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636938092", title: "OpenStreetMap: vlci", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-reindeer
+  name: { cs: "Sobi", en: "Reindeer" }
+  animal: reindeer
+  location: { lat: 50.11926, lon: 14.40328, osm: "node/4636938093" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636938093", title: "OpenStreetMap: sobi", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-moose
+  name: { cs: "Losi", en: "Moose" }
+  animal: moose
+  location: { lat: 50.11910, lon: 14.40252, osm: "node/4636938094" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636938094", title: "OpenStreetMap: losi", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-takins
+  name: { cs: "Takini", en: "Takins" }
+  animal: takin
+  location: { lat: 50.11890, lon: 14.40384, osm: "node/4636937684" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4636937684", title: "OpenStreetMap: takini", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-kangaroos
+  name: { cs: "Klokani", en: "Kangaroos" }
+  animal: kangaroo
+  location: { lat: 50.11763, lon: 14.40826, osm: "node/4639672136" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4639672136", title: "OpenStreetMap: klokani", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-flamingos
+  name: { cs: "Plameňáci", en: "Flamingos" }
+  animal: flamingo
+  location: { lat: 50.11611, lon: 14.40701, osm: "node/4639672096" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4639672096", title: "OpenStreetMap: plameňáci", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-komodo-dragons
+  name: { cs: "Varani komodští", en: "Komodo dragons" }
+  animal: monitor_lizard
+  location: { lat: 50.11775, lon: 14.40979, osm: "way/469918968" }
+  sources: [{ url: "https://www.openstreetmap.org/way/469918968", title: "OpenStreetMap: varani", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+  note: "Mostly indoors by the Indonesian jungle house."
+
+- id: zoo-red-pandas
+  name: { cs: "Pandy červené", en: "Red pandas" }
+  animal: red_panda
+  location: { lat: 50.11702, lon: 14.41035, osm: "node/4639672131" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4639672131", title: "OpenStreetMap: pandy červené", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium
+
+- id: zoo-gibbons
+  name: { cs: "Giboni", en: "Gibbons" }
+  animal: gibbon
+  location: { lat: 50.11588, lon: 14.40756, osm: "node/4639672095" }
+  sources: [{ url: "https://www.openstreetmap.org/node/4639672095", title: "OpenStreetMap: giboni", accessed: 2026-12-29 }]
+  verified: 2026-12-29
+  confidence: medium

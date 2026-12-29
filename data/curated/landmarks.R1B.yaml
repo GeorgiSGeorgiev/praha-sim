@@ -1,0 +1,627 @@
+# Landmarks R1B: first new districts, part "south" (cadastres Smíchov, Nusle, Podolí, Radlice, Košíře). Facts verified 2026-12-29.
+# Positions: OpenStreetMap (Overpass, 2026-12-29). `note` holds open points; what is not there was not found.
+# Sources marked "(fact cross-check)" are Wikipedia pages used for facts only.
+
+- id: prague-congress-centre
+  name: { cs: "Kongresové centrum Praha", en: "Prague Congress Centre" }
+  location: { lat: 50.06209, lon: 14.42853, osm: "way/8102317", wikidata: "Q12030040" }
+  district: "Praha 4"
+  summary:
+    en: "The huge 1981 Palace of Culture above the Nusle valley, later renamed the Congress Centre. Its glazed front looks across the valley to the old city."
+    cs: "Obří Palác kultury z roku 1981 nad Nuselským údolím, později přejmenovaný na Kongresové centrum. Prosklené průčelí hledí přes údolí k historickému městu."
+  built: [1976, 1981]
+  architect: "Jaroslav Mayer, Antonín Vaněk, Vladimír Ustohal, Josef Karlík"
+  style: { en: "Late modernism", cs: "pozdní modernismus" }
+  height_m: null
+  facts:
+    - { en: "It was officially opened on 2 April 1981.", cs: "Slavnostně bylo otevřeno 2. dubna 1981." }
+    - { en: "The main hall seats 2,764 people.", cs: "Kongresový sál má 2 764 míst." }
+    - { en: "It was renamed from Palace of Culture in 1995 and rebuilt and extended in 1998–2000.", cs: "V roce 1995 se z Paláce kultury stalo Kongresové centrum a v letech 1998–2000 prošlo přestavbou a dostavbou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kongresov%C3%A9_centrum_Praha", title: "cs.wikipedia: Kongresové centrum Praha (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_v_Nusl%C3%ADch", title: "cs.wikipedia: cultural monuments in Nusle, architects of the Palace of Culture (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Height not published; OSM tags 26 m."
+  image: null
+
+- id: podoli-waterworks
+  name: { cs: "Podolská vodárna", en: "Podolí Waterworks" }
+  location: { lat: 50.05618, lon: 14.41975, osm: "relation/325681", wikidata: "Q12045937" }
+  district: "Praha 4"
+  summary:
+    en: "Antonín Engel's monumental waterworks on the Vltava embankment, built like a palace with a central tower and a row of river statues. It still treats drinking water."
+    cs: "Monumentální vodárna Antonína Engela na vltavském nábřeží, postavená jako palác s ústřední věží a řadou soch řek. Dodnes upravuje pitnou vodu."
+  built: [1925, 1965]
+  architect: "Antonín Engel, Maxmilián Koschin"
+  style: { en: "Monumental classicising modernism", cs: "monumentální klasicizující moderna" }
+  height_m: { value: 45, source: 0 }
+  facts:
+    - { en: "The main works were built in 1925–1929 and extended in 1956–1965.", cs: "Hlavní stavba vznikla v letech 1925–1929 a v letech 1956–1965 byla rozšířena." }
+    - { en: "The tower is 45 m tall.", cs: "Věž je vysoká 45 m." }
+    - { en: "Eleven sandstone statues stand for the Vltava and ten of its tributaries.", cs: "Jedenáct pískovcových soch představuje Vltavu a deset jejích přítoků." }
+    - { en: "After new activated-carbon filtration the plant reopened on 18 June 2021.", cs: "Po doplnění filtrace aktivním uhlím byl provoz obnoven 18. června 2021." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Podolsk%C3%A1_vod%C3%A1rna", title: "cs.wikipedia: Podolská vodárna (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "The height is that of the tower. See also places.U1.yaml podolska-vodarna."
+  image: null
+
+- id: plavecky-stadion-podoli
+  name: { cs: "Plavecký stadion Podolí", en: "Podolí Swimming Stadium" }
+  location: { lat: 50.05143, lon: 14.41768, osm: "way/8885559", wikidata: "Q12045555" }
+  district: "Praha 4"
+  summary:
+    en: "A swimming complex set into an old limestone quarry in 1959–1965. The roof of the indoor pool doubles as the curved stand above the outdoor pools."
+    cs: "Plavecký areál zasazený v letech 1959–1965 do bývalého vápencového lomu. Střecha kryté haly slouží zároveň jako zakřivená tribuna nad venkovními bazény."
+  built: [1959, 1965]
+  architect: "Richard Podzemný"
+  style: { en: "Post-war modernism", cs: "poválečná moderna" }
+  height_m: null
+  facts:
+    - { en: "It opened to the public on 24 June 1965.", cs: "Pro veřejnost se otevřel 24. června 1965." }
+    - { en: "The stand on the indoor pool's roof seats 5,000.", cs: "Tribuna na střeše kryté haly má 5 000 míst." }
+    - { en: "There are two 50 m pools, one indoors and one outdoors, and an outdoor 33 m pool with a diving tower.", cs: "Jsou tu dva padesátimetrové bazény, krytý a venkovní, a venkovní 33m bazén se skokanskou věží." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Plaveck%C3%BD_stadion_Podol%C3%AD", title: "cs.wikipedia: Plavecký stadion Podolí (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/8885559", title: "OpenStreetMap way 8885559", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: dvorecky-bridge
+  name: { cs: "Dvorecký most", en: "Dvorecký Bridge" }
+  location: { lat: 50.05026, lon: 14.41236, osm: "way/1038337228", wikidata: "Q12038733" }
+  district: "Praha 4"
+  summary:
+    en: "Prague's new white-concrete bridge between Podolí and Smíchov, opened in April 2026 for trams, buses, cyclists and pedestrians."
+    cs: "Nový pražský most z bílého betonu mezi Podolím a Smíchovem, otevřený v dubnu 2026 pro tramvaje, autobusy, cyklisty a pěší."
+  built: [2022, 2026]
+  architect: "Atelier 6, Tubes"
+  style: { en: "Contemporary", cs: "soudobá architektura" }
+  height_m: null
+  facts:
+    - { en: "It was opened on 17 April 2026; regular tram and bus service began the next day.", cs: "Slavnostně byl otevřen 17. dubna 2026, pravidelný provoz tramvají a autobusů začal o den později." }
+    - { en: "It is 361.4 m long and 16.5 m wide.", cs: "Je dlouhý 361,4 m a široký 16,5 m." }
+    - { en: "The longest span is 87 m.", cs: "Nejdelší pole má rozpětí 87 m." }
+    - { en: "Construction started on 13 September 2022.", cs: "Stavba začala 13. září 2022." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Dvoreck%C3%BD_most", title: "cs.wikipedia: Dvorecký most (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://praha.eu/w/praha-otevrela-dvorecky-most-stavba-vyrazne-usnadni-presun-cestujicim-mestskou-hromadnou-dopravou-cyklistum-a-pesim-ale-zlepsi-i-prujezd-sanitkam", title: "City of Prague: opening of the Dvorecký bridge (found by search)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  note: "The bridge links Praha 4 and Praha 5. Drawn from map data; no landmark model."
+  image: null
+
+- id: nusle-bridge
+  name: { cs: "Nuselský most", en: "Nusle Bridge" }
+  location: { lat: 50.06562, lon: 14.43052, osm: "way/162054137", wikidata: "Q3564622" }
+  district: "Praha 2"
+  summary:
+    en: "The long concrete road bridge over the Nusle valley, with metro line C running inside its hollow box. It joins the New Town with Pankrác."
+    cs: "Dlouhý betonový silniční most přes Nuselské údolí, uvnitř jehož dutého nosníku jezdí metro C. Spojuje Nové Město s Pankrácí."
+  built: [1967, 1973]
+  architect: "Stanislav Hubička, Svatopluk Kobr, Vojtěch Michálek"
+  style: { en: "Engineering modernism", cs: "inženýrská moderna" }
+  height_m: null
+  facts:
+    - { en: "It is 485 m long and 26.5 m wide, on average about 42.5 m above the valley.", cs: "Měří 485 m na délku a 26,5 m na šířku a vede v průměru asi 42,5 m nad údolím." }
+    - { en: "Road traffic started on 22 February 1973 and metro trains on 9 May 1974.", cs: "Silniční provoz začal 22. února 1973, metro 9. května 1974." }
+    - { en: "Until 1990 it carried the name of Klement Gottwald.", cs: "Do roku 1990 neslo jméno Klementa Gottwalda." }
+    - { en: "Four piers carry it, with three middle spans of 115.5 m.", cs: "Stojí na čtyřech pilířích, tři střední pole mají 115,5 m." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Nuselsk%C3%BD_most", title: "cs.wikipedia: Nuselský most (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  note: "Shared by Praha 2 and Praha 4. Drawn from map data; no landmark model."
+  image: null
+
+- id: city-tower-pankrac
+  name: { cs: "City Tower", en: "City Tower" }
+  location: { lat: 50.05037, lon: 14.43616, osm: "way/182957682", wikidata: "Q3489939" }
+  district: "Praha 4"
+  summary:
+    en: "Prague's tallest building: begun in the 1980s for Czechoslovak Radio, left unfinished for years and rebuilt as a glass office tower by 2008."
+    cs: "Nejvyšší budova Prahy: začala se stavět v 80. letech pro Československý rozhlas, dlouho zůstala nedokončená a do roku 2008 se z ní stala prosklená kancelářská věž."
+  built: [1983, 2008]
+  architect: "František Šmolík, Richard Meier, Václav Aulický"
+  style: { en: "Late modernism, rebuilt as a glass tower", cs: "pozdní moderna přestavěná na skleněnou věž" }
+  height_m: { value: 109, source: 0 }
+  facts:
+    - { en: "The roof is at 109 m and there are 27 floors above ground.", cs: "Střecha je ve výšce 109 m a budova má 27 nadzemních podlaží." }
+    - { en: "It was meant to be the seat of Czechoslovak Radio.", cs: "Měla být sídlem Československého rozhlasu." }
+    - { en: "Richard Meier and Václav Aulický led the rebuilding of 2005–2008.", cs: "Přestavbu v letech 2005–2008 vedli Richard Meier a Václav Aulický." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/City_Tower", title: "cs.wikipedia: City Tower (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Highest point 116 m according to the same source. Start of construction is given as 1983 or 1985."
+  image: null
+
+- id: v-tower-pankrac
+  name: { cs: "V Tower", en: "V Tower" }
+  location: { lat: 50.04921, lon: 14.43594, osm: "way/455787585", wikidata: "Q21150764" }
+  district: "Praha 4"
+  summary:
+    en: "A residential tower on the Pankrác plain whose two wings open like a letter V. It was completed in 2018."
+    cs: "Obytná věž na pankrácké pláni, jejíž dvě křídla se rozevírají do písmene V. Dokončena byla v roce 2018."
+  built: [2015, 2018]
+  architect: "Radan Hubička"
+  style: { en: "Contemporary", cs: "soudobá architektura" }
+  height_m: { value: 104, source: 0 }
+  facts:
+    - { en: "The roof is at 104 m and there are 30 floors.", cs: "Střecha je ve výšce 104 m a věž má 30 podlaží." }
+    - { en: "Construction ran from June 2015 to February 2018.", cs: "Stavělo se od června 2015 do února 2018." }
+    - { en: "It holds 130 flats.", cs: "Je v ní 130 bytů." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/V_Tower", title: "cs.wikipedia: V Tower (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: zlaty-andel
+  name: { cs: "Zlatý Anděl", en: "Zlatý Anděl" }
+  location: { lat: 50.07142, lon: 14.40375, osm: "way/30636703", wikidata: "Q5579128" }
+  district: "Praha 5"
+  summary:
+    en: "Jean Nouvel's glass corner building at the Anděl crossroads, printed with lines of literature and a large, faint angel figure."
+    cs: "Skleněný nárožní dům Jeana Nouvela na křižovatce Anděl s útržky literárních textů a velkou, jen tušenou postavou anděla."
+  built: [1999, 2000]
+  architect: "Jean Nouvel"
+  style: { en: "Contemporary glass architecture", cs: "soudobá skleněná architektura" }
+  height_m: null
+  facts:
+    - { en: "It opened in 2000 as the first building of the new development at Anděl.", cs: "Otevřel v roce 2000 jako první dům nové zástavby na Andělu." }
+    - { en: "The glass carries fragments by writers connected with Prague, among them Kafka, Meyrink and Rilke.", cs: "Na skle jsou úryvky autorů spjatých s Prahou, mimo jiné Kafky, Meyrinka a Rilka." }
+    - { en: "The angel on the corner is made of very many tiny dots of translucent film and changes with the light.", cs: "Anděl na nároží je složen z množství drobných teček průsvitné fólie a mění se se světlem." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Zlat%C3%BD_And%C4%9Bl", title: "cs.wikipedia: Zlatý Anděl (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Plze%C5%88sk%C3%A1+344%2F1%2C+Praha+5&format=jsonv2", title: "OpenStreetMap: address 344/1 lies inside way 30636703", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Floor count differs between sources (ten in cs.wikipedia, seven in en.wikipedia), so it is left out. The angel artwork is not reproduced in the game."
+  image: null
+
+- id: winternitz-villa
+  name: { cs: "Winternitzova vila", en: "Winternitz Villa" }
+  location: { lat: 50.06735, lon: 14.38852, osm: "way/49790224", wikidata: "Q28802558" }
+  district: "Praha 5"
+  summary:
+    en: "A plain ivory villa by Adolf Loos and Karel Lhota, with rooms stepped at different levels inside. It was Loos's last building finished in his lifetime."
+    cs: "Prostá slonovinová vila Adolfa Loose a Karla Lhoty s místnostmi v různých výškových úrovních. Byla to Loosova poslední stavba dokončená za jeho života."
+  built: [1931, 1932]
+  architect: "Adolf Loos, Karel Lhota"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: null
+  facts:
+    - { en: "It was built for the lawyer Josef Winternitz.", cs: "Postavena byla pro advokáta Josefa Winternitze." }
+    - { en: "The family was deported in 1943; Josef Winternitz and his son Petr were murdered in Auschwitz.", cs: "Rodina byla roku 1943 deportována; Josef Winternitz a jeho syn Petr byli zavražděni v Osvětimi." }
+    - { en: "The city used the house as a kindergarten; the family got it back in 1997.", cs: "Město v domě mělo mateřskou školu; rodina jej získala zpět v roce 1997." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Winternitzova_vila", title: "cs.wikipedia: Winternitzova vila (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  note: "Privately owned and open only on some occasions."
+  image: null
+
+- id: bertramka
+  name: { cs: "Bertramka", en: "Bertramka" }
+  location: { lat: 50.07037, lon: 14.39518, osm: "way/49788595", wikidata: "Q549551" }
+  district: "Praha 5"
+  summary:
+    en: "An old vineyard homestead remembered for Mozart's visits to the Dušek family. The house has been shut to the public for years and campaigners ask for its repair."
+    cs: "Stará viniční usedlost spojená s Mozartovými návštěvami u rodiny Duškových. Dům je už léta veřejnosti uzavřený a ozývají se výzvy k jeho opravě."
+  built: null
+  architect: null
+  style: { en: "Suburban villa of the 18th century, altered later", cs: "předměstská vila z 18. století, později upravená" }
+  height_m: null
+  facts:
+    - { en: "Josefa Dušková and František Xaver Dušek bought the estate in 1784.", cs: "Josefa Dušková a František Xaver Dušek usedlost koupili v roce 1784." }
+    - { en: "Mozart stayed here in 1787, the year Don Giovanni had its premiere in Prague.", cs: "Mozart tu pobýval v roce 1787, kdy měl v Praze premiéru Don Giovanni." }
+    - { en: "It was declared a national cultural monument in 2019.", cs: "V roce 2019 byla prohlášena národní kulturní památkou." }
+    - { en: "A petition launched in late 2026 asks for a plan to repair and reopen it.", cs: "Petice z konce roku 2026 žádá plán opravy a znovuotevření." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Bertramka", title: "cs.wikipedia: Bertramka (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.irozhlas.cz/zpravy-domov/bertramka-uz-17-let-neni-pristupna-verejnosti-a-chatra-skupina-umelcu-sepsala_2612111022_aha", title: "iROZHLAS, December 2026: petition for the Bertramka (found by search)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Sources disagree on since when it has been closed (2016 or earlier, with short reopenings); see also the curiosity bertramka-mozart."
+  image: null
+
+- id: smichov-station
+  name: { cs: "Nádraží Praha-Smíchov", en: "Praha-Smíchov railway station" }
+  location: { lat: 50.06105, lon: 14.41005, osm: "way/49356820" }
+  district: "Praha 5"
+  summary:
+    en: "Smíchov's railway station with its 1950s functionalist departure building, now in the middle of a long rebuilding and awaiting a large new transport terminal."
+    cs: "Smíchovské nádraží s funkcionalistickou odbavovací budovou z 50. let, právě v dlouhé přestavbě a v očekávání velkého nového dopravního terminálu."
+  built: [1953, 1956]
+  architect: "Jan Zázvorka starší, Ladislav Žák"
+  style: { en: "Late functionalism", cs: "pozdní funkcionalismus" }
+  height_m: null
+  facts:
+    - { en: "The first station here opened in 1862.", cs: "První nádraží tu otevřeli v roce 1862." }
+    - { en: "The present departure building dates from 1953–1956.", cs: "Současná odbavovací budova je z let 1953–1956." }
+    - { en: "A fresco by Richard Wiesner decorates the main hall.", cs: "Hlavní halu zdobí freska Richarda Wiesnera." }
+    - { en: "A new fourth platform and a rebuilt third one opened on 20 October 2026.", cs: "20. října 2026 se otevřelo nové čtvrté a přestavěné třetí nástupiště." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Praha-Sm%C3%ADchov_(n%C3%A1dra%C5%BE%C3%AD)", title: "cs.wikipedia: Praha-Smíchov (nádraží) (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: false
+  note: "Which OSM building is the departure hall is our reading of the outlines (way 49356820, tagged office only). New terminal: constructions.C2.yaml con-smichov-terminal."
+  image: null
+
+- id: csob-headquarters-radlice
+  name: { cs: "Ústředí ČSOB v Radlicích", en: "ČSOB headquarters, Radlice" }
+  location: { lat: 50.0584, lon: 14.3868, osm: "relation/6761366", wikidata: "Q40334447" }
+  district: "Praha 5"
+  summary:
+    en: "A low, wide bank campus with gardens on its roofs: Josef Pleskot's building of 2007 and a second one by Chalupa architekti, joined by a footbridge."
+    cs: "Nízký rozlehlý kampus banky se zahradami na střechách: budova Josefa Pleskota z roku 2007 a druhá od Chalupa architekti, spojené lávkou."
+  built: [2005, 2019]
+  architect: "Josef Pleskot (AP atelier), Chalupa architekti"
+  style: { en: "Contemporary green architecture", cs: "soudobá zelená architektura" }
+  height_m: null
+  facts:
+    - { en: "The first building was built in 2005–2007.", cs: "První budova vznikla v letech 2005–2007." }
+    - { en: "The second was completed in February 2019.", cs: "Druhá byla dokončena v únoru 2019." }
+    - { en: "Both carry roof gardens; on the older one the soil is up to 1.4 m deep.", cs: "Obě mají střešní zahrady; na starší sahá vrstva zeminy až do 1,4 m." }
+    - { en: "A covered footbridge over Radlická street links them.", cs: "Spojuje je krytá lávka přes Radlickou ulici." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C3%9Ast%C5%99ed%C3%AD_%C4%8CSOB", title: "cs.wikipedia: Ústředí ČSOB (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.archiweb.cz/en/b/nova-budova-csob-v-praze-centrala-csob-shq", title: "Archiweb: new ČSOB building (found by search)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: devin-water-tower
+  name: { cs: "Vodárenská věž Děvín", en: "Děvín Water Tower" }
+  location: { lat: 50.05262, lon: 14.39937, osm: "way/50215302", wikidata: "Q107467362" }
+  district: "Praha 5"
+  summary:
+    en: "Three slim coloured steel cylinders on the Dívčí hrady ridge, designed by Karel Hubáček. It damps pressure surges in a water main."
+    cs: "Tři štíhlé barevné ocelové válce na hřebeni Dívčích hradů od Karla Hubáčka. Tlumí tlakové rázy ve vodovodním přivaděči."
+  built: [1976, 1977]
+  architect: "Karel Hubáček, Zdeněk Patrman"
+  style: { en: "Engineering modernism", cs: "inženýrská moderna" }
+  height_m: { value: 50, source: 0 }
+  facts:
+    - { en: "It is 50 m tall.", cs: "Je vysoká 50 m." }
+    - { en: "Three steel cylinders about 1.8 m across stand in a triangle.", cs: "Tři ocelové válce o průměru asi 1,8 m stojí do trojúhelníku." }
+    - { en: "It was renovated in 2019–2020.", cs: "V letech 2019–2020 prošla obnovou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vod%C3%A1rensk%C3%A1_v%C4%9B%C5%BE_D%C4%9Bv%C3%ADn", title: "cs.wikipedia: Vodárenská věž Děvín (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "OSM tags a height of 45 m; the article gives 50 m."
+  image: null
+
+- id: nusle-town-hall
+  name: { cs: "Nuselská radnice", en: "Nusle Town Hall" }
+  location: { lat: 50.06245, lon: 14.44017, osm: "way/220808061", wikidata: "Q12041488" }
+  district: "Praha 4"
+  summary:
+    en: "The town hall of the once independent town of Nusle, with three copper-domed towers. It now houses the Prague 4 district authority."
+    cs: "Radnice někdejšího samostatného města Nusle se třemi věžemi s měděnými kupolemi. Dnes v ní sídlí úřad městské části Praha 4."
+  built: [1908, 1909]
+  architect: "Antonín Turek"
+  style: { en: "Neo-Renaissance with neo-Baroque elements", cs: "novorenesance s novobarokními prvky" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1908–1909, when Nusle was still a town of its own.", cs: "Vznikla v letech 1908–1909, kdy byly Nusle ještě samostatným městem." }
+    - { en: "The central tower carries a clock and a cimbalom-like chime, and its vane bears the year 1908.", cs: "Na prostřední věži jsou hodiny s cimbály a korouhev s letopočtem 1908." }
+    - { en: "The inscription in the main portal reads \"Nusle sobě\" (Nusle to itself).", cs: "V hlavním portálu je nápis „Nusle sobě“." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Nuselsk%C3%A1_radnice", title: "cs.wikipedia: Nuselská radnice (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: st-wenceslas-nusle
+  name: { cs: "Kostel svatého Václava (Nusle)", en: "Church of St Wenceslas (Nusle)" }
+  location: { lat: 50.0615, lon: 14.4425, osm: "way/49729218", wikidata: "Q30083653" }
+  district: "Praha 4"
+  summary:
+    en: "A plain neoclassical church built in 1898 as part of a school complex, later made the parish church of Nusle."
+    cs: "Střízlivý neoklasicistní kostel postavený roku 1898 jako součást školního areálu, později farní kostel Nuslí."
+  built: 1898
+  architect: null
+  style: { en: "Neoclassicism", cs: "neoklasicismus" }
+  height_m: null
+  facts:
+    - { en: "It became a parish church in 1903.", cs: "Farním kostelem se stal v roce 1903." }
+    - { en: "After a fire in 1962 the interior was redesigned by Jaroslav Čermák in 1967–1968.", cs: "Po požáru v roce 1962 upravil interiér v letech 1967–1968 Jaroslav Čermák." }
+    - { en: "A new St Wenceslas bell, cast in Passau, was hung in 1997.", cs: "V roce 1997 byl zavěšen nový zvon svatý Václav ulitý v Pasově." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_V%C3%A1clava_(Nusle)", title: "cs.wikipedia: Kostel svatého Václava (Nusle) (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Architect of the original building not named."
+  image: null
+
+- id: st-pancras-nusle
+  name: { cs: "Kostel svatého Pankráce", en: "Church of St Pancras" }
+  location: { lat: 50.05785, lon: 14.43119, osm: "way/28966980", wikidata: "Q22976077" }
+  district: "Praha 4"
+  summary:
+    en: "The small old church that gave Pankrác its name, on the site of a Romanesque rotunda, with a free-standing Baroque bell tower."
+    cs: "Malý starobylý kostel, po kterém se jmenuje Pankrác, na místě románské rotundy, se samostatnou barokní zvonicí."
+  built: null
+  architect: null
+  style: { en: "Gothic core rebuilt in Baroque", cs: "gotické jádro přestavěné barokně" }
+  height_m: null
+  facts:
+    - { en: "Excavations found the foundations of a rotunda of the late 12th century.", cs: "Archeologové našli základy rotundy z konce 12. století." }
+    - { en: "After 1773 it was no longer used and served as a gunpowder store until 1818.", cs: "Po roce 1773 se přestal užívat a do roku 1818 sloužil jako prachárna." }
+    - { en: "The bell tower is about 19.5 m tall and holds a bell of 1505.", cs: "Zvonice je vysoká asi 19,5 m a visí v ní zvon z roku 1505." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Pankr%C3%A1ce_(Praha)", title: "cs.wikipedia: Kostel svatého Pankráce (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "The source calls the Baroque phase both early and late Baroque."
+  image: null
+
+- id: st-michael-podoli
+  name: { cs: "Kostel svatého Michaela archanděla (Podolí)", en: "Church of St Michael (Podolí)" }
+  location: { lat: 50.05989, lon: 14.42083, osm: "way/28812308", wikidata: "Q22976081" }
+  district: "Praha 4"
+  summary:
+    en: "A small church below Vyšehrad with Romanesque origins, a neo-Romanesque face of the 19th century and a wooden bell tower beside it."
+    cs: "Malý kostel pod Vyšehradem s románskými počátky, novorománskou podobou z 19. století a dřevěnou zvonicí vedle."
+  built: null
+  architect: null
+  style: { en: "Neo-Romanesque over a medieval core", cs: "novorománský sloh na středověkém jádru" }
+  height_m: null
+  facts:
+    - { en: "The first mention is from 1222.", cs: "První zmínka pochází z roku 1222." }
+    - { en: "A rebuilding of 1887 gave it its present look.", cs: "Dnešní podobu mu dala přestavba v roce 1887." }
+    - { en: "The free-standing wooden bell tower dates from the 17th century and holds a bell of 1482.", cs: "Samostatná dřevěná zvonice je ze 17. století a je v ní zvon z roku 1482." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Michaela_archand%C4%9Bla_(Podol%C3%AD)", title: "cs.wikipedia: Kostel svatého Michaela archanděla (Podolí) (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: fidlovacka-theatre
+  name: { cs: "Divadlo Na Fidlovačce", en: "Na Fidlovačce Theatre" }
+  location: { lat: 50.06456, lon: 14.43574, osm: "way/42800603", wikidata: "Q3509613" }
+  district: "Praha 4"
+  summary:
+    en: "A neighbourhood theatre that began in 1921 as a makeshift wooden house in Nusle, was long loved for operetta and reopened in 1998."
+    cs: "Čtvrťové divadlo, které začalo v roce 1921 jako provizorní dřevěná budova v Nuslích, dlouho žilo operetou a znovu otevřelo v roce 1998."
+  built: 1921
+  architect: "Alois Zíma"
+  style: { en: "Interwar theatre, much rebuilt", cs: "meziválečné divadlo, mnohokrát upravené" }
+  height_m: null
+  facts:
+    - { en: "It opened on 5 November 1921 as the Tyl Theatre in Nusle.", cs: "Otevřelo 5. listopadu 1921 jako Tylovo divadlo v Nuslích." }
+    - { en: "Stanislav Langer had it built; Josef Dneboský was the builder.", cs: "Dal ho postavit Stanislav Langer, stavitelem byl Josef Dneboský." }
+    - { en: "After years of decay it reopened on 28 October 1998.", cs: "Po letech chátrání znovu otevřelo 28. října 1998." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Divadlo_Na_Fidlova%C4%8Dce", title: "cs.wikipedia: Divadlo Na Fidlovačce (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: city-empiria
+  name: { cs: "City Empiria", en: "City Empiria" }
+  location: { lat: 50.05024, lon: 14.43921, osm: "way/28498966", wikidata: "Q3490018" }
+  district: "Praha 4"
+  summary:
+    en: "A tower of the 1970s built for the foreign-trade company Motokov, given a new facade by 2005."
+    cs: "Věž ze 70. let postavená pro podnik zahraničního obchodu Motokov, do roku 2005 opatřená novou fasádou."
+  built: [1975, 1977]
+  architect: "Zdeněk Kuna, Zdeněk Stupka, Olivier Honke-Houfek, Milan Valenta, Jaroslav Zdražil"
+  style: { en: "Late modernism", cs: "pozdní modernismus" }
+  height_m: { value: 104, source: 0 }
+  facts:
+    - { en: "The roof is 104 m high and there are 27 floors.", cs: "Střecha je ve výšce 104 m a budova má 27 podlaží." }
+    - { en: "With its antenna it reaches 132 m.", cs: "S anténou dosahuje 132 m." }
+    - { en: "The renovation was finished in 2005 and brought the new name.", cs: "Rekonstrukce skončila v roce 2005 a přinesla nové jméno." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/City_Empiria", title: "cs.wikipedia: City Empiria (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: grand-hotel-prague-towers
+  name: { cs: "Grand Hotel Prague Towers", en: "Grand Hotel Prague Towers" }
+  location: { lat: 50.06277, lon: 14.43205, osm: "way/8102319", wikidata: "Q24081301" }
+  district: "Praha 4"
+  summary:
+    en: "A high-rise hotel of the 1980s next to the Congress Centre, known before as Hotel Forum and Corinthia Towers."
+    cs: "Výškový hotel z 80. let vedle Kongresového centra, dříve známý jako hotel Forum a Corinthia Towers."
+  built: [1984, 1988]
+  architect: "Jaroslav Trávníček"
+  style: { en: "Late modernism", cs: "pozdní modernismus" }
+  height_m: { value: 84, source: 0 }
+  facts:
+    - { en: "The roof is 84 m high; with its antenna the building reaches 90 m.", cs: "Střecha je ve výšce 84 m, s anténou dosahuje budova 90 m." }
+    - { en: "It has 24 floors above ground.", cs: "Má 24 nadzemních podlaží." }
+    - { en: "It took its present name in April 2024.", cs: "Současný název nese od dubna 2024." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Grand_Hotel_Prague_Towers", title: "cs.wikipedia: Grand Hotel Prague Towers (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: high-court-pankrac
+  name: { cs: "Vrchní soud v Praze", en: "High Court in Prague" }
+  location: { lat: 50.05769, lon: 14.43715, osm: "relation/7508371", wikidata: "Q11940858" }
+  district: "Praha 4"
+  summary:
+    en: "The big interwar court building on Pankrác beside the remand prison, grown out of the prison's old entrance block."
+    cs: "Velká meziválečná soudní budova na Pankráci vedle vazební věznice, vzniklá přestavbou její staré vstupní budovy."
+  built: [1929, 1933]
+  architect: "Bedřich Bendelmayer"
+  style: { en: "Interwar monumental classicism", cs: "meziválečný monumentální klasicismus" }
+  height_m: null
+  facts:
+    - { en: "The court moved here from Charles Square in 1933.", cs: "Soud se sem přestěhoval z Karlova náměstí v roce 1933." }
+    - { en: "The architect built in the prison's entrance building and two residential houses.", cs: "Architekt do stavby začlenil vstupní budovu věznice a dva obytné domy." }
+    - { en: "It has been a protected monument since 1992.", cs: "Od roku 1992 je kulturní památkou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vrchn%C3%AD_soud_v_Praze", title: "cs.wikipedia: Vrchní soud v Praze (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_v_Nusl%C3%ADch", title: "cs.wikipedia: cultural monuments in Nusle (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "The monument catalogue gives 1926–1930 for construction. Style label is our own reading."
+  image: null
+
+- id: czech-television-kavci-hory
+  name: { cs: "Česká televize, Kavčí hory", en: "Czech Television centre, Kavčí hory" }
+  location: { lat: 50.05, lon: 14.425, osm: "way/391883587" }
+  district: "Praha 4"
+  summary:
+    en: "The television centre on the Kavčí hory heights above Podolí, built in stages from the 1960s, with studios and a tall office block."
+    cs: "Televizní centrum na Kavčích horách nad Podolím, stavěné po etapách od 60. let, se studii a výškovou budovou."
+  built: [1962, 1979]
+  architect: "František Šmolík"
+  style: { en: "Late modernism", cs: "pozdní modernismus" }
+  height_m: null
+  facts:
+    - { en: "Construction began on 1 July 1962 and was interrupted the following year.", cs: "Stavba začala 1. července 1962 a následující rok byla přerušena." }
+    - { en: "The first part went into operation in October 1970.", cs: "První část zahájila provoz v říjnu 1970." }
+    - { en: "Regular colour broadcasting on the second channel started from here in May 1973.", cs: "Pravidelné barevné vysílání druhého programu odsud začalo v květnu 1973." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Television_Center_Kav%C4%8D%C3%AD_hory", title: "en.wikipedia: Television Center Kavčí hory (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Height of the tall block not found. Facts from one secondary source."
+  image: null
+
+- id: staropramen-brewery
+  name: { cs: "Pivovar Staropramen", en: "Staropramen Brewery" }
+  location: { lat: 50.06843, lon: 14.40789, osm: "relation/6826330", wikidata: "Q13360260" }
+  district: "Praha 5"
+  summary:
+    en: "Smíchov's large brewery, brewing since 1871 and still at work between the streets near the river."
+    cs: "Velký smíchovský pivovar, který vaří od roku 1871 a dodnes pracuje v ulicích nedaleko řeky."
+  built: [1869, 1871]
+  architect: null
+  style: { en: "Industrial architecture", cs: "průmyslová architektura" }
+  height_m: null
+  facts:
+    - { en: "A joint-stock company for the brewery was set up in 1869.", cs: "Akciová společnost pivovaru vznikla v roce 1869." }
+    - { en: "The first beer was brewed on 1 May 1871.", cs: "První várka byla uvařena 1. května 1871." }
+    - { en: "A renewed visitor centre opened in 2011.", cs: "V roce 2011 se otevřelo obnovené návštěvnické centrum." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pivovar_Staropramen", title: "cs.wikipedia: Pivovar Staropramen (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "No architect of the buildings named."
+  image: null
+
+- id: st-john-nepomuk-kosire
+  name: { cs: "Kostel svatého Jana Nepomuckého (Košíře)", en: "Church of St John of Nepomuk (Košíře)" }
+  location: { lat: 50.06883, lon: 14.36614, osm: "way/49776192", wikidata: "Q19970476" }
+  district: "Praha 5"
+  summary:
+    en: "A functionalist church with classical touches and a tall tower on a rocky slope in Košíře, built during the occupation."
+    cs: "Funkcionalistický kostel s klasicizujícími prvky a vysokou věží na skalnatém svahu v Košířích, postavený za okupace."
+  built: [1940, 1942]
+  architect: "Jaroslav Čermák"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: { value: 55, source: 0 }
+  facts:
+    - { en: "The tower is 55 m tall.", cs: "Věž je vysoká 55 m." }
+    - { en: "It was consecrated on 17 May 1942.", cs: "Vysvěcen byl 17. května 1942." }
+    - { en: "Its builder František Couf was executed during the terror that followed Heydrich's assassination.", cs: "Stavitel František Couf byl popraven za heydrichiády." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Jana_Nepomuck%C3%A9ho_(Ko%C5%A1%C3%AD%C5%99e)", title: "cs.wikipedia: Kostel svatého Jana Nepomuckého (Košíře) (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: kinsky-summer-palace
+  name: { cs: "Letohrádek Kinských (Musaion)", en: "Kinský Summer Palace (Musaion)" }
+  location: { lat: 50.07692, lon: 14.39868, osm: "way/27337088" }
+  district: "Praha 5"
+  summary:
+    en: "A late neoclassical summer villa at the foot of Petřín, home of the National Museum's ethnographic collections."
+    cs: "Pozdně klasicistní letohrádek na úpatí Petřína, sídlo národopisných sbírek Národního muzea."
+  built: [1827, 1831]
+  architect: "Heinrich Koch"
+  style: { en: "Late neoclassicism with Empire elements", cs: "pozdní klasicismus s empírovými prvky" }
+  height_m: null
+  facts:
+    - { en: "Heinrich Koch of Vienna, the Kinský family's architect, designed it.", cs: "Navrhl ho vídeňský architekt Kinských Heinrich Koch." }
+    - { en: "An ethnographic museum was set up here in 1902.", cs: "Od roku 1902 zde sídlí národopisné muzeum." }
+    - { en: "After a long closure it reopened on 1 October 2005 as the Musaion.", cs: "Po dlouhém uzavření se 1. října 2005 znovu otevřel jako Musaion." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Letohr%C3%A1dek_Kinsk%C3%BDch", title: "cs.wikipedia: Letohrádek Kinských (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: st-gabriel-smichov
+  name: { cs: "Klášter a kostel svatého Gabriela", en: "Convent and Church of St Gabriel" }
+  location: { lat: 50.07508, lon: 14.39632, osm: "way/49784333", wikidata: "Q3506036" }
+  district: "Praha 5"
+  summary:
+    en: "A convent built for Benedictine nuns on the Smíchov slope in the severe, ancient-looking style of the Beuron art school."
+    cs: "Klášter postavený pro benediktinky na smíchovském svahu v přísném, starobyle působícím stylu beuronské umělecké školy."
+  built: [1888, 1891]
+  architect: "Hildebrand de Hemptinne, Ghislain de Béthune"
+  style: { en: "Beuron style", cs: "beuronský sloh" }
+  height_m: null
+  facts:
+    - { en: "Countess Gabriela Swéerts-Sporck founded it and died before it was finished.", cs: "Založila jej hraběnka Gabriela Swéerts-Sporck, dokončení se nedožila." }
+    - { en: "Two Benedictine monks drew up the design.", cs: "Návrh vypracovali dva benediktinští mniši." }
+    - { en: "Czech Post sold the convent buildings in 2019; the church is still used for services.", cs: "Česká pošta klášterní budovy v roce 2019 prodala, kostel dál slouží bohoslužbám." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kl%C3%A1%C5%A1ter_svat%C3%A9ho_Gabriela_(Praha)", title: "cs.wikipedia: Klášter svatého Gabriela (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "The source spells the first monk 'de Heptinn'; we use the usual spelling. A hotel conversion was planned after the sale; its present state was not checked."
+  image: null
+
+- id: st-philip-and-james-malvazinky
+  name: { cs: "Kostel svatého Filipa a Jakuba (Malvazinky)", en: "Church of Sts Philip and James (Malvazinky)" }
+  location: { lat: 50.06198, lon: 14.38786, osm: "way/173061188", wikidata: "Q28939392" }
+  district: "Praha 5"
+  summary:
+    en: "The neo-Romanesque cemetery church of Smíchov's Malvazinky burial ground, on the hill above Radlice."
+    cs: "Novorománský hřbitovní kostel smíchovského hřbitova Malvazinky na kopci nad Radlicemi."
+  built: 1896
+  architect: null
+  style: { en: "Neo-Romanesque", cs: "novorománský sloh" }
+  height_m: null
+  facts:
+    - { en: "The church was built in 1896.", cs: "Kostel byl postaven v roce 1896." }
+    - { en: "The cemetery around it was founded in 1876.", cs: "Hřbitov kolem vznikl v roce 1876." }
+    - { en: "Cemetery and church are listed together as a cultural monument.", cs: "Hřbitov i kostel jsou společně vedeny jako kulturní památka." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_na_Sm%C3%ADchov%C4%9B", title: "cs.wikipedia: cultural monuments in Smíchov (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  note: "Architect not named."
+  image: null

@@ -138,16 +138,17 @@
   ku: "728161"
   name: { cs: "Nusle", en: "Nusle" }
   district: "Praha 2, Praha 4"
-  era_shares: { E04: 0.04, E05: 0.35, E06: 0.06, E07: 0.02, E08: 0.17, E09: 0.08, E10: 0.06, E11: 0.05, E12: 0.04, E13: 0.03, E14: 0.08, E15: 0.02 }
+  era_shares: { E04: 0.04, E05: 0.32, E06: 0.06, E07: 0.02, E08: 0.21, E09: 0.08, E10: 0.05, E11: 0.05, E12: 0.04, E13: 0.03, E14: 0.08, E15: 0.02 }
   wealth: plain
   heritage_reserve: false
   notes:
-    en: "A former village and factory suburb below Vyšehrad, filled in with tenements around 1900 and with interwar functionalist blocks. Post-war and panel infills and new housing appear in the south."
-    cs: "Bývalá ves a průmyslové předměstí pod Vyšehradem, vyplněné činžáky kolem 1900 a meziválečnými funkcionalistickými bloky. Na jihu přibyly poválečné a panelové vložky a novější bydlení."
+    en: "Tenements from around 1900 in the valley below Vyšehrad; the plateau to the south (Pankrác) was built up after 1922 and later got the Pankrác estates and office and residential towers."
+    cs: "V údolí pod Vyšehradem činžáky z doby kolem roku 1900; pláň na jihu (Pankrác) se zastavovala po roce 1922 a později přibyla sídliště Pankrác a kancelářské a bytové věže."
   sources:
     - { url: "https://eba.praha.eu/documents/d/pamatky/kapitola2_zpravy_praha_2_doc_pdf_1014039", title: "Praha.eu heritage report, Praha 2", accessed: 2026-11-29 }
     - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://cs.wikipedia.org/wiki/Nusle", title: "Wikipedie: Nusle (Pankrác, interwar building, estates, towers)", accessed: 2026-12-29 }
+  verified: 2026-12-29
   confidence: low
   estimate: true
   note: "Judged from general development history, not counted."
@@ -253,3 +254,116 @@
   confidence: low
   estimate: true
   note: "Very mixed cadastre; panel and family-house shares are especially rough, no count was available."
+- id: ku-728152
+  ku: "728152"
+  name: { cs: "Podolí", en: "Podolí" }
+  district: "Praha 4"
+  era_shares: { E04: 0.02, E05: 0.14, E06: 0.03, E08: 0.38, E09: 0.14, E10: 0.04, E11: 0.05, E12: 0.05, E13: 0.04, E14: 0.10, E15: 0.01 }
+  wealth: mixed
+  heritage_reserve: false
+  notes:
+    en: "A riverside village with limekilns and a cement works that filled with villas, family houses and apartment blocks on the slopes after 1922; post-war additions on the hill and newer flats by the Vltava."
+    cs: "Pobřežní ves s vápenkami a cementárnou, po roce 1922 zastavěná na svazích vilami, rodinnými a činžovními domy; na kopci poválečné stavby a u Vltavy novější bydlení."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Podol%C3%AD_(Praha)", title: "Wikipedie: Podolí (village, industry, building after 1922)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement from development history, not a count."
+- id: ku-728641
+  ku: "728641"
+  name: { cs: "Radlice", en: "Radlice" }
+  district: "Praha 5"
+  era_shares: { E04: 0.02, E05: 0.16, E06: 0.03, E08: 0.24, E09: 0.24, E10: 0.03, E12: 0.04, E14: 0.20, E15: 0.04 }
+  wealth: plain
+  heritage_reserve: false
+  notes:
+    en: "A small village that took in Smíchov factory workers, mostly family houses until the metro works of the 1980s cleared its old core; large office buildings and new flats along Radlická since the 2000s."
+    cs: "Malá ves dělníků ze smíchovských továren s převážně rodinnými domy, staré jádro zaniklo při stavbě metra v 80. letech; od roku 2000 velké kanceláře a nové byty podél Radlické."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Radlice", title: "Wikipedie: Radlice (houses, cooperatives, demolitions, offices)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement, not a count. Offices are few buildings but very large, so their share by building is uncertain."
+- id: ku-728764
+  ku: "728764"
+  name: { cs: "Košíře", en: "Košíře" }
+  district: "Praha 5"
+  era_shares: { E04: 0.02, E05: 0.24, E06: 0.05, E08: 0.33, E09: 0.14, E10: 0.04, E11: 0.02, E12: 0.04, E13: 0.01, E14: 0.11 }
+  wealth: plain
+  heritage_reserve: false
+  notes:
+    en: "Tenements along the valley next to Smíchov, cooperative houses and villas on both slopes from the 1920s (Cibulka villa colony); no mass panel building, only smaller later infill and recent apartment projects."
+    cs: "Činžáky v údolí u Smíchova, od 20. let družstevní domy a vily na obou svazích (kolonie Cibulka); bez hromadné panelové výstavby, jen menší pozdější doplnění a nové bytové projekty."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Ko%C5%A1%C3%AD%C5%99e", title: "Wikipedie: Košíře (tenements, cooperatives, later building)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement, not a count."
+- id: ku-729272
+  ku: "729272"
+  name: { cs: "Dejvice", en: "Dejvice" }
+  district: "Praha 6"
+  era_shares: { E05: 0.03, E06: 0.02, E08: 0.60, E09: 0.07, E10: 0.10, E11: 0.04, E12: 0.03, E13: 0.04, E14: 0.07 }
+  wealth: rich
+  heritage_reserve: false
+  notes:
+    en: "Laid out after 1922 to Antonín Engel's plan around Vítězné náměstí with large apartment blocks; villa quarters on Hanspaulka and Baba; post-war university buildings and the socialist-realist Hotel International."
+    cs: "Po roce 1922 vystavěno podle plánu Antonína Engela kolem Vítězného náměstí velkými bytovými bloky; vilové čtvrti Hanspaulka a Baba; poválečné vysokoškolské budovy a sorelový hotel International."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Dejvice", title: "Wikipedie: Dejvice (Engel plan, villas, campus, Hotel International)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement, not a count."
+- id: ku-729302
+  ku: "729302"
+  name: { cs: "Střešovice", en: "Střešovice" }
+  district: "Praha 6"
+  era_shares: { E03: 0.02, E04: 0.03, E05: 0.07, E06: 0.03, E08: 0.55, E09: 0.16, E10: 0.02, E11: 0.04, E13: 0.02, E14: 0.06 }
+  wealth: rich
+  heritage_reserve: false
+  notes:
+    en: "The Ořechovka garden colony (from 1920) and later interwar villas in plaster and brick, traditional and functionalist, next to the small old cottages of Střešovice and Střešovičky on the sandstone slope."
+    cs: "Zahradní kolonie Ořechovka (od roku 1920) a další meziválečné vily s omítkou i cihlami, tradicionalistické i funkcionalistické, vedle drobných domků starých Střešovic a Střešoviček na pískovcovém svahu."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/St%C5%99e%C5%A1ovice", title: "Wikipedie: Střešovice (Ořechovka, village core, villas)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement, not a count; parts are heritage zones, not the reserve."
+- id: ku-729582
+  ku: "729582"
+  name: { cs: "Břevnov", en: "Břevnov" }
+  district: "Praha 6"
+  era_shares: { E03: 0.02, E04: 0.03, E05: 0.10, E06: 0.03, E08: 0.36, E09: 0.25, E10: 0.03, E11: 0.08, E12: 0.03, E13: 0.01, E14: 0.06 }
+  wealth: mixed
+  heritage_reserve: false
+  notes:
+    en: "Old village houses and estates round the monastery; the number of houses roughly doubled in the 1920s with flats and family houses; part of the Petřiny estate (1959-69) and a 1970s panel estate near the monastery."
+    cs: "Staré vesnické domy a usedlosti kolem kláštera; počet domů se ve 20. letech zhruba zdvojnásobil (byty a rodinné domy); část sídliště Petřiny (1959-69) a panelové sídliště u kláštera ze 70. let."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/B%C5%99evnov", title: "Wikipedie: Břevnov (houses by census year, panel estate)", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Pet%C5%99iny", title: "Wikipedie: Petřiny (cadastres and building years)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement, not a count. Part of the Petřiny estate lies in this cadastre."
+- id: ku-730190
+  ku: "730190"
+  name: { cs: "Troja", en: "Troja" }
+  district: "Praha 7, Praha 8"
+  era_shares: { E03: 0.03, E04: 0.04, E05: 0.07, E06: 0.02, E08: 0.22, E09: 0.33, E11: 0.02, E12: 0.08, E13: 0.05, E14: 0.14 }
+  wealth: mixed
+  heritage_reserve: false
+  notes:
+    en: "Château, vineyards, old farmsteads and small houses on ground unsuited to city blocks, with villas and family houses; panel blocks of the southern Bohnice estate on the plateau and newer flats near Velká skála."
+    cs: "Zámek, vinice, staré usedlosti a domky v terénu nevhodném pro městské bloky, k tomu vily a rodinné domy; na plošině panelové domy jižní části sídliště Bohnice a novější byty u Velké skály."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Troja_(Praha)", title: "Wikipedie: Troja (vineyards, farmsteads, villas, estates)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  note: "Shares are a judgement, not a count; student housing was not verified in the source."

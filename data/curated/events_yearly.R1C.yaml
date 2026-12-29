@@ -1,0 +1,182 @@
+# Yearly events of ring 1, part C "west and north" (format of events_yearly.Y1.yaml). Checked 2026-12-29.
+# Letní Letná, Signal (Dejvice route) and Zažít město jinak are already in seasonal.F1.yaml.
+# `people_typical` is our estimate of people present at once.
+
+- id: yearly-matejska-pout
+  name: { cs: "Matějská pouť", en: "St Matthew's Fair" }
+  location: { lat: 50.10671, lon: 14.43029 }
+  district: "Praha 7"
+  kind: market
+  date_rule: { kind: season, from: "02-21", to: "04-19", every_days: 1 }
+  dates_known: ["2026-02-21 to 2026-04-19"]
+  hours: ["10:00", "22:00"]
+  places:
+    - { name: "Výstaviště Praha", lat: 50.10671, lon: 14.43029, radius_m: 200 }
+  people_typical: 5000
+  estimate: true
+  look: { cs: "Kolotoče, horské dráhy, střelnice, perníková srdce a světla po setmění.", en: "Rides, roller coasters, shooting galleries, gingerbread hearts and lights after dark." }
+  summary: { cs: "Nejznámější česká pouť na Výstavišti v Holešovicích od února do dubna; pojmenovaná po svatém Matěji.", en: "The best-known Czech funfair, at the Výstaviště grounds in Holešovice from February to April, named after St Matthew." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktuality/jarni-poute-matejska-sedlecka-dobrovodska-rips", title: "Kudy z nudy: spring fairs 2026 (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Dates are 2026's; 2027 not confirmed. Hours, crowd and the point at Výstaviště are our estimates."
+  image: null
+
+- id: yearly-trojske-vinobrani
+  name: { cs: "Trojské vinobraní", en: "Troja wine harvest festival" }
+  location: { lat: 50.11640, lon: 14.41302, osm: "way/23607662" }
+  district: "Praha-Troja"
+  kind: market
+  date_rule: { kind: nth_weekday, month: 9, weekday: sat, nth: 2 }
+  dates_known: ["2026-09-12"]
+  hours: ["11:00", "20:30"]
+  places:
+    - { name: "zahrady zámku Troja", lat: 50.11640, lon: 14.41302, radius_m: 120 }
+  people_typical: 4000
+  estimate: true
+  look: { cs: "Stánky s vínem a burčákem, hudba a program v barokní zahradě zámku.", en: "Wine and burčák stalls, music and a programme in the chateau's Baroque garden." }
+  summary: { cs: "Vinařská slavnost městské části Troja v jižních zahradách Trojského zámku; 28. ročník byl 12. září 2026.", en: "The Troja district's wine festival in the southern gardens of the chateau; the 28th edition was on 12 September 2026." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/trojske-vinobrani-vinarska-slavnost-v-zahradach-tr", title: "Kudy z nudy: Trojské vinobraní 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The second-Saturday rule rests on 2026 only; the crowd is our estimate."
+  image: null
+
+- id: yearly-vinobrani-svate-klary
+  name: { cs: "Vinobraní na Vinici sv. Kláry", en: "Harvest days at St Clare's Vineyard" }
+  location: { lat: 50.11773, lon: 14.41521, osm: "way/114930679" }
+  district: "Praha-Troja"
+  kind: gathering
+  date_rule: { kind: nth_weekday, month: 9, weekday: sat, nth: 2 }
+  dates_known: ["2026-09-12", "2026-09-13"]
+  hours: ["11:00", "18:00"]
+  places:
+    - { name: "Vinice sv. Kláry", lat: 50.11773, lon: 14.41521, radius_m: 100 }
+  people_typical: 1200
+  estimate: true
+  look: { cs: "Prohlídky vinice po hodinách, víno a burčák mezi řádky révy nad zahradou.", en: "Hourly vineyard tours, wine and burčák among the vine rows above the garden." }
+  summary: { cs: "Dvoudenní vinobraní botanické zahrady na vinici sv. Kláry, v roce 2026 12.–13. září.", en: "The botanical garden's two harvest days at St Clare's Vineyard, 12-13 September in 2026." }
+  recurs: true
+  sources:
+    - { url: "https://festivalovamapa.cz/festival/vinobrani-na-vinici-sv-klary-troja/", title: "Festivalová mapa (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.kudyznudy.cz/akce/trojske-vinobrani-2012", title: "Kudy z nudy: St Clare harvest 2026 (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Closing hour and crowd are estimates; the rule rests on 2026."
+  image: null
+
+- id: yearly-zoo-anniversary
+  name: { cs: "Výroční slavnost Zoo Praha", en: "Prague Zoo anniversary day" }
+  location: { lat: 50.11682, lon: 14.41087, osm: "node/3446252504" }
+  district: "Praha-Troja"
+  kind: gathering
+  date_rule: { kind: fixed, from: "09-28", to: "09-28" }
+  dates_known: ["2026-09-28"]
+  hours: ["09:00", "18:00"]
+  places:
+    - { name: "Zoo Praha, hlavní vchod", lat: 50.11682, lon: 14.41087, radius_m: 150 }
+  people_typical: 8000
+  estimate: true
+  look: { cs: "Rodiny v zoo, hudba a tanec, komentovaná krmení a novinky roku.", en: "Families in the zoo, music and dance, keepers' feeding talks and the year's novelties." }
+  summary: { cs: "Zoo otevřela 28. září 1931 a výročí slaví celodenním programem každý rok; v roce 2026 to bylo 95 let.", en: "The zoo opened on 28 September 1931 and marks the day every year with a full programme; 2026 was the 95th." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/zoo-praha-slavi-94-let-vyrocni-slavnost-zalozeni-p", title: "Kudy z nudy: anniversary 2026 (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/akce/vyrocni-slavnost-v-zoo-praha/", title: "Prague.eu: anniversary at the zoo", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Hours follow the zoo's September opening times; the crowd is our estimate."
+  image: null
+
+- id: yearly-carodejnice-ladronka
+  name: { cs: "Čarodějnice na Ladronce", en: "Witches' Night at Ladronka" }
+  location: { lat: 50.07854, lon: 14.35628, osm: "way/166152845" }
+  district: "Praha 6"
+  kind: gathering
+  date_rule: { kind: fixed, from: "04-30", to: "04-30" }
+  dates_known: ["2026-04-30"]
+  hours: ["12:00", "21:00"]
+  places:
+    - { name: "Park Ladronka", lat: 50.07854, lon: 14.35628, radius_m: 150 }
+  people_typical: 6000
+  estimate: true
+  look: { cs: "Ohně, čarodějnice, koncerty a dětské hry v parku.", en: "Bonfires, witches, concerts and children's games in the park." }
+  summary: { cs: "Městská část Praha 6 pořádá 30. dubna volně přístupné pálení čarodějnic v parku Ladronka.", en: "Prague 6 holds a free Witches' Night in Ladronka Park every 30 April." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/carodejnice-na-ladronce-2013", title: "Kudy z nudy: 2026 edition (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://carodejnicenaladronce.cz/", title: "Čarodějnice na Ladronce (seen as a search result)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Crowd is our estimate."
+  image: null
+
+- id: yearly-brevnov-margaret-pilgrimage
+  name: { cs: "Pouť sv. Markéty v Břevnově", en: "St Margaret pilgrimage days in Břevnov" }
+  location: { lat: 50.08474, lon: 14.35643, osm: "way/31064702" }
+  district: "Praha 6"
+  kind: gathering
+  date_rule: { kind: fixed, from: "07-13", to: "07-13" }
+  dates_known: ["2026-07-11", "2026-07-13"]
+  hours: ["07:00", "19:00"]
+  places:
+    - { name: "bazilika sv. Markéty", lat: 50.08474, lon: 14.35643, radius_m: 80 }
+  people_typical: 300
+  estimate: true
+  look: { cs: "Poutní mše v bazilice a lidé na klášterním dvoře.", en: "Pilgrimage masses in the basilica and people in the monastery yard." }
+  summary: { cs: "Břevnov slaví svátek sv. Markéty 13. července poutními mšemi v klášterní bazilice.", en: "Břevnov keeps the feast of St Margaret on 13 July with pilgrimage masses in the monastery basilica." }
+  recurs: true
+  sources:
+    - { url: "https://www.farnost-brevnov.cz/", title: "Parish of St Margaret, Břevnov (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Hours and crowd are estimates."
+  image: null
+
+- id: yearly-brevnovske-posviceni
+  name: { cs: "Břevnovské posvícení", en: "Břevnov parish fair" }
+  location: { lat: 50.08474, lon: 14.35643, osm: "way/31064702" }
+  district: "Praha 6"
+  kind: market
+  date_rule: { kind: nth_weekday, month: 10, weekday: sat, nth: 2 }
+  dates_known: ["2026-10-09 to 2026-10-11"]
+  hours: ["10:00", "20:00"]
+  places:
+    - { name: "okolí Břevnovského kláštera", lat: 50.08474, lon: 14.35643, radius_m: 200 }
+  people_typical: 4000
+  estimate: true
+  look: { cs: "Stánky, atrakce, koncerty a ohňová show u rybníka kolem kláštera.", en: "Stalls, rides, concerts and a fire show by the pond around the monastery." }
+  summary: { cs: "Třídenní říjnová slavnost u kláštera, venkovní program zdarma; pořádá spolek břevnovských živnostníků.", en: "A three-day October fair by the monastery with a free outdoor programme, run by the Břevnov traders' association." }
+  recurs: true
+  sources:
+    - { url: "https://www.prahalove.cz/brevnovske-posviceni-2026/", title: "Prahalove: Břevnovské posvícení 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Opening hours and crowd are estimates; the weekend rule rests on 2026."
+  image: null
+
+- id: yearly-speedway-gp-marketa
+  name: { cs: "FIM Speedway Grand Prix na Markétě", en: "Speedway Grand Prix at Markéta" }
+  location: { lat: 50.08385, lon: 14.35078, osm: "way/371740509" }
+  district: "Praha 6"
+  kind: match
+  date_rule: { kind: nth_weekday, month: 5, weekday: sat, nth: 5 }
+  dates_known: ["2026-05-23", "2027-05-29"]
+  hours: ["19:00", "22:00"]
+  places:
+    - { name: "Stadion Markéta", lat: 50.08385, lon: 14.35078, radius_m: 120 }
+  people_typical: 8000
+  estimate: true
+  look: { cs: "Motory bez brzd na krátkém oválu, plné tribuny a řev výfuků po Břevnově.", en: "Brakeless bikes on a short oval, full stands and exhaust noise over Břevnov." }
+  summary: { cs: "Každoroční závod mistrovství světa na ploché dráze; v roce 2027 se jede 29. května.", en: "The yearly round of the speedway world championship; in 2027 it is on 29 May." }
+  recurs: true
+  sources:
+    - { url: "https://prague.eu/en/akce/czech-republic-fim-speedway-grand-prix", title: "Prague.eu: Speedway Grand Prix (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The date rule is only approximate (late May); use dates_known. Hours and crowd are estimates."
+  image: null

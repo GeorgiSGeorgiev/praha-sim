@@ -1,0 +1,17 @@
+# Office centres of ring 1, part C (Dejvice). Checked 2026-12-29. Tenant names only where a source names them.
+- id: hadovka-office-park
+  name: { cs: "Hadovka Office Park", en: "Hadovka Office Park" }
+  location: { lat: 50.09918, lon: 14.37714, osm: "way/1417918511" }
+  district: "Praha 6"
+  summary:
+    en: "Office park on Evropská in Dejvice, by the Hadovka tram stop."
+    cs: "Kancelářský park na Evropské v Dejvicích u zastávky Hadovka."
+  address: "Evropská, 160 00 Praha 6"
+  tenants: []
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1417918511", title: "OpenStreetMap: Hadovka Office Park", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Only the OSM object was checked; size, year, house number and tenants were not sourced."
+  estimate: false
+  image: null

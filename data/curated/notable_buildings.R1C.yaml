@@ -1,0 +1,774 @@
+# Notable buildings R1C: west and north cadastres (Dejvice, Střešovice, Břevnov, Troja, Bubeneč, Hradčany). Verified 2026-12-29.
+# Positions: OpenStreetMap outlines (Overpass, 2026-12-29). Era, style_variant and all colours are our classification.
+# Where no facade description was read, facade_notes says so: the era rules then apply.
+# Records sharing an id with landmarks.R1C.yaml only add the facade data.
+
+- id: muller-villa
+  name: { cs: "Müllerova vila", en: "Müller Villa" }
+  location: { lat: 50.09258, lon: 14.37845, osm: "way/31985572", wikidata: "Q1468582" }
+  district: "Praha 6"
+  summary: { en: "Flat-roofed white cube by Adolf Loos, 1928-1930.", cs: "Bílá krychle s plochou střechou od Adolfa Loose, 1928-1930." }
+  sources: &muller
+    - { url: "https://cs.wikipedia.org/wiki/M%C3%BCllerova_vila", title: "cs.wikipedia: Müllerova vila (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1928, 1930]
+  architect: "Adolf Loos, Karel Lhota"
+  facade_notes: { en: "Smooth white plaster, small windows of differing sizes, flat roof with terraces; yellow frames are our estimate.", cs: "Hladká bílá omítka, menší okna různých velikostí, plochá střecha s terasami; žluté rámy jsou náš odhad." }
+  override: { era: E08, wall: "#F2F0E8", roof: "#8A8C89", trim: "#D8B12E", wall_material: plaster, window: square, ornament: 0, corner: none }
+
+- id: rothmayer-villa
+  name: { cs: "Rothmayerova vila", en: "Rothmayer Villa" }
+  location: { lat: 50.09128, lon: 14.36426, osm: "way/45100265", wikidata: "Q21296267" }
+  district: "Praha 6"
+  summary: { en: "The architect's own modern house with a garden in Břevnov.", cs: "Vlastní moderní dům architekta se zahradou v Břevnově." }
+  sources:
+    - { url: "https://muzeumprahy.cz/en/visit-villa-rothmayer/", title: "City of Prague Museum: Villa Rothmayer", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1928, 1929]
+  architect: "Otto Rothmayer"
+  facade_notes: { en: "No facade description read; the interwar villa rules apply.", cs: "Popis průčelí jsme nenašli; platí pravidla pro meziválečné vily." }
+
+- id: general-staff-building
+  name: { cs: "Budova Generálního štábu", en: "General Staff Building" }
+  location: { lat: 50.09987, lon: 14.39373, osm: "way/12218667", wikidata: "Q12018142" }
+  district: "Praha 6"
+  summary: { en: "Neoclassical army headquarters of 1937 on Vítězné náměstí.", cs: "Neoklasicistní sídlo armády z roku 1937 na Vítězném náměstí." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/generalni-stab-armady-ceske-republiky/", title: "Prague City Tourism: Generální štáb", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: moderate
+  typology: null
+  built: 1937
+  facade_notes: { en: "Monumental neoclassical front with strong vertical divisions; colours are our estimate.", cs: "Monumentální neoklasicistní průčelí s výrazným svislým členěním; barvy jsou náš odhad." }
+  override: { era: E08, wall: "#D6CDB9", trim: "#E6DECB", wall_material: stone, window: rect, ornament: 2 }
+
+- id: hotel-international
+  name: { cs: "Hotel International", en: "Hotel International" }
+  location: { lat: 50.10935, lon: 14.39317, osm: "way/25550853", wikidata: "Q1874734" }
+  district: "Praha 6"
+  summary: { en: "Socialist Realist hotel with a starred tower, 1952-1956.", cs: "Hotel ve stylu sorely s věží s hvězdou, 1952-1956." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/International_(hotel_v_Praze)", title: "cs.wikipedia: International, hotel v Praze (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E10
+  style_variant: sorela
+  typology: null
+  built: [1952, 1956]
+  architect: "František Jeřábek, František Trmač, Milan Brzák"
+  facade_notes: { en: "Three wings and a central tower; brown sgraffito bands under the cornice, reliefs at the entrance.", cs: "Tři křídla a střední věž; hnědé sgrafitové pásy pod římsou, reliéfy u vchodu." }
+  override: { era: E10, wall: "#D9CBAA", trim: "#EDE3C8", window: rect, ornament: 5 }
+
+- id: glass-palace-bubenec
+  name: { cs: "Skleněný palác", en: "Glass Palace" }
+  location: { lat: 50.10124, lon: 14.39901, osm: "way/30279937", wikidata: "Q12054459" }
+  district: "Praha 6"
+  summary: { en: "White functionalist apartment block with long glazed bands.", cs: "Bílý funkcionalistický činžovní dům s dlouhými prosklenými pásy." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/skleneny-palac-v-praze", title: "CzechTourism: Skleněný palác", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: functionalist
+  typology: null
+  built: [1936, 1938]
+  architect: "Richard Ferdinand Podzemný"
+  facade_notes: { en: "Bands of windows and conservatories alternating with light ceramic tiles.", cs: "Pásy oken a zimních zahrad střídané se světlým keramickým obkladem." }
+  override: { era: E08, wall: "#EDEBE3", wall_material: ceramic_tile, window: ribbon, ornament: 0 }
+
+- id: bilek-villa
+  name: { cs: "Bílkova vila", en: "Bílek Villa" }
+  location: { lat: 50.09520, lon: 14.40839, osm: "way/24449573", wikidata: "Q3509283" }
+  district: "Praha 6"
+  summary: { en: "Brick house and studio of the sculptor Bílek, 1911.", cs: "Cihlový dům s ateliérem sochaře Bílka z roku 1911." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/B%C3%ADlkova_vila", title: "cs.wikipedia: Bílkova vila (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: 1911
+  architect: "František Bílek"
+  facade_notes: { en: "Curved front of exposed brick with tall sheaf-like columns under the cornices; flat roof.", cs: "Prohnuté průčelí z režných cihel s vysokými snopovými sloupy pod římsami; plochá střecha." }
+  override: { era: E06, wall: "#9A4F38", trim: "#C9B28A", wall_material: brick, window: rect, ornament: 3 }
+
+- id: petschek-villa
+  name: { cs: "Vila Otto Petschka", en: "Petschek Villa" }
+  location: { lat: 50.10026, lon: 14.40501, osm: "way/257763451", wikidata: "Q15094405" }
+  district: "Praha 6"
+  summary: { en: "Palace-like villa of the 1920s, residence of the US ambassador.", cs: "Palácová vila z 20. let, rezidence velvyslance USA." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/petschek-villa-residence-of-the-us-ambassador/", title: "Prague City Tourism: Petschek Villa", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E04
+  style_variant: pedimented
+  typology: null
+  built: [1924, 1930]
+  architect: "Max Spielmann"
+  facade_notes: { en: "French classical manner with a curved garden front; drawn with the classicist rules.", cs: "Francouzský klasicistní ráz s obloukovým zahradním průčelím; kreslí se podle klasicistních pravidel." }
+  override: { era: E04, wall: "#E5DCC8", trim: "#F2ECDD", wall_material: stone, window: rect, ornament: 4 }
+
+- id: lanna-villa
+  name: { cs: "Lannova vila", en: "Lanna Villa" }
+  location: { lat: 50.10252, lon: 14.40713, osm: "way/41772327", wikidata: "Q7929989" }
+  district: "Praha 6"
+  summary: { en: "Neo-Renaissance villa of about 1870 by Stromovka.", cs: "Novorenesanční vila z doby kolem roku 1870 u Stromovky." }
+  sources:
+    - { url: "https://www.novinky.cz/clanek/bydleni-jako-na-italskem-predmesti-kolem-honosne-lannovy-vily-chodila-smetanka-do-stromovky-40431315", title: "Novinky.cz: Lanna Villa", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1868, 1872]
+  architect: "Vojtěch Ignác Ullmann, Antonín Viktor Barvitius"
+  facade_notes: { en: "Italianate neo-Renaissance villa; no detailed facade description read.", cs: "Novorenesanční vila italského rázu; podrobný popis průčelí jsme nečetli." }
+  override: { era: E05, window: arched, ornament: 4 }
+
+- id: masaryk-college
+  name: { cs: "Masarykova kolej", en: "Masaryk College" }
+  location: { lat: 50.10100, lon: 14.38649, osm: "way/8062297", wikidata: "Q63344362" }
+  district: "Praha 6"
+  summary: { en: "Student hall of 1927 with a giant order.", cs: "Studentská kolej z roku 1927 s vysokým řádem." }
+  sources:
+    - { url: "https://www.suz.cvut.cz/en/hotels/the-masarykova-dormitory", title: "CTU accommodation services: Masaryk Dormitory", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: moderate
+  typology: null
+  built: 1927
+  architect: "Antonín Engel"
+  facade_notes: { en: "Colossal order on almost unadorned walls; colours are our estimate.", cs: "Vysoký řád na téměř nezdobených stěnách; barvy jsou náš odhad." }
+  override: { era: E08, wall: "#D8CDB4", wall_material: plaster, window: rect, ornament: 1 }
+
+- id: national-technical-library
+  name: { cs: "Národní technická knihovna", en: "National Technical Library" }
+  location: { lat: 50.10393, lon: 14.39065, osm: "way/28090508", wikidata: "Q630893" }
+  district: "Praha 6"
+  summary: { en: "Glass-clad rounded square of 2008.", cs: "Zaoblený čtverec ve skleněném plášti z roku 2008." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/N%C3%A1rodn%C3%AD_technick%C3%A1_knihovna", title: "cs.wikipedia: Národní technická knihovna (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E14
+  style_variant: office
+  typology: null
+  built: [2006, 2008]
+  architect: "Projektil architekti"
+  facade_notes: { en: "Glass cladding all round a rounded square; tint is our estimate.", cs: "Skleněný plášť dokola po zaobleném čtverci; odstín je náš odhad." }
+  override: { era: E14, wall: "#AFC0BD", wall_material: glass, window: curtain, ornament: 0, corner: rounded, ground_floor: lobby }
+
+# --- Baba estate: eight of the villas (years and architects from the estate's house list) ---
+
+- id: baba-palicka-house
+  name: { cs: "Dům Palička (Baba)", en: "Palička House (Baba)" }
+  location: { lat: 50.11482, lon: 14.38627, osm: "way/51300533", wikidata: "Q20428163" }
+  district: "Praha 6"
+  summary: { en: "Baba villa of 1931-1932 co-designed by the Dutch architect Mart Stam.", cs: "Vila na Babě z let 1931-1932, na níž se podílel nizozemský architekt Mart Stam." }
+  sources: &baba
+    - { url: "https://cs.wikipedia.org/wiki/Osada_Baba", title: "cs.wikipedia: Osada Baba, list of houses (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1931, 1932]
+  architect: "Mart Stam, Jiří Palička"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: &babaovr { era: E08, wall: "#EEEBE2", roof: "#7F8280", window: ribbon, ornament: 0, corner: none }
+
+- id: baba-sutnar-house
+  name: { cs: "Sutnarova vila (Baba)", en: "Sutnar House (Baba)" }
+  location: { lat: 50.11406, lon: 14.38525, osm: "way/51300527", wikidata: "Q31451498" }
+  district: "Praha 6"
+  summary: { en: "House built for the designer Ladislav Sutnar; a cultural monument since 2000.", cs: "Dům pro designéra Ladislava Sutnara; od roku 2000 kulturní památka." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1931, 1932]
+  architect: "Oldřich Starý"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+- id: baba-glucklich-villa
+  name: { cs: "Vila Glücklich (Baba)", en: "Glücklich Villa (Baba)" }
+  location: { lat: 50.11550, lon: 14.38744, osm: "way/127519863", wikidata: "Q62030627" }
+  district: "Praha 6"
+  summary: { en: "Josef Gočár's villa at the end of Na Babě, 1934.", cs: "Vila Josefa Gočára na konci ulice Na Babě z roku 1934." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1934
+  architect: "Josef Gočár"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+- id: baba-janak-house
+  name: { cs: "Janákova vila (Baba)", en: "Janák House (Baba)" }
+  location: { lat: 50.11502, lon: 14.38738, osm: "way/51757834", wikidata: "Q62030578" }
+  district: "Praha 6"
+  summary: { en: "Pavel Janák's house in the estate he planned, 1931-1932.", cs: "Dům Pavla Janáka v osadě, kterou sám urbanisticky navrhl, 1931-1932." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1931, 1932]
+  architect: "Pavel Janák"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+- id: baba-zaoralek-house
+  name: { cs: "Dům Zaorálek (Baba)", en: "Zaorálek House (Baba)" }
+  location: { lat: 50.11546, lon: 14.38558, osm: "way/127519841", wikidata: "Q62091279" }
+  district: "Praha 6"
+  summary: { en: "Ladislav Žák's villa on Na ostrohu, 1932.", cs: "Vila Ladislava Žáka v ulici Na ostrohu z roku 1932." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1932
+  architect: "Ladislav Žák"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+- id: baba-balling-house
+  name: { cs: "Dům Balling (Baba)", en: "Balling House (Baba)" }
+  location: { lat: 50.11510, lon: 14.38700, osm: "way/51757800", wikidata: "Q61778093" }
+  district: "Praha 6"
+  summary: { en: "Villa by Hana Kučerová-Záveská, 1931-1933.", cs: "Vila od Hany Kučerové-Záveské z let 1931-1933." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1931, 1933]
+  architect: "Hana Kučerová-Záveská"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+- id: baba-suk-villa
+  name: { cs: "Vila Suk (Baba)", en: "Suk Villa (Baba)" }
+  location: { lat: 50.11504, lon: 14.38569, osm: "way/51300603", wikidata: "Q62030603" }
+  district: "Praha 6"
+  summary: { en: "Second Baba villa by Hana Kučerová-Záveská, 1932.", cs: "Druhá vila Hany Kučerové-Záveské na Babě z roku 1932." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1932
+  architect: "Hana Kučerová-Záveská"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+- id: baba-herain-house
+  name: { cs: "Dům Herain (Baba)", en: "Herain House (Baba)" }
+  location: { lat: 50.11526, lon: 14.38742, osm: "way/127519364", wikidata: "Q62030552" }
+  district: "Praha 6"
+  summary: { en: "Ladislav Žák's villa at Na Babě 3, 1931-1932.", cs: "Vila Ladislava Žáka, Na Babě 3, z let 1931-1932." }
+  sources: *baba
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1931, 1932]
+  architect: "Ladislav Žák"
+  facade_notes: { en: "No house-specific description read; drawn as a white functionalist villa with a flat roof.", cs: "Popis konkrétního domu jsme nečetli; kreslí se jako bílá funkcionalistická vila s plochou střechou." }
+  override: *babaovr
+
+# --- Střešovice and Ořechovka ---
+
+- id: kafka-villa-orechovka
+  name: { cs: "Kafkova vila", en: "Kafka Villa" }
+  location: { lat: 50.09486, lon: 14.37862, osm: "way/44359853", wikidata: "Q24251465" }
+  district: "Praha 6"
+  summary: { en: "Pavel Janák's villa with a studio for the sculptor Bohumil Kafka in Ořechovka.", cs: "Vila s ateliérem, kterou Pavel Janák navrhl sochaři Bohumilu Kafkovi na Ořechovce." }
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/magazin-architektura-slavne-vily-orechovka-285115", title: "Seznam Zprávy: villas of Ořechovka", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q24251465", title: "Wikidata: Kafkova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1923, 1924]
+  architect: "Pavel Janák"
+  facade_notes: { en: "Villa with a sculptor's studio; no facade description read.", cs: "Vila se sochařským ateliérem; popis průčelí jsme nečetli." }
+
+- id: spala-villa-stresovice
+  name: { cs: "Špálova vila", en: "Špála Villa" }
+  location: { lat: 50.09356, lon: 14.37481, osm: "way/44385442", wikidata: "Q24282874" }
+  district: "Praha 6"
+  summary: { en: "Purist-functionalist house of the painter Václav Špála.", cs: "Puristicko-funkcionalistický dům malíře Václava Špály." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q24282874", title: "Wikidata: Špálova vila (Otakar Novotný, 1932)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1932
+  architect: "Otakar Novotný"
+  facade_notes: { en: "No facade description read; the villa rules apply.", cs: "Popis průčelí jsme nečetli; platí pravidla pro vily." }
+
+- id: vondrak-villa-orechovka
+  name: { cs: "Vondrákova vila", en: "Vondrák Villa" }
+  location: { lat: 50.09460, lon: 14.37991, osm: "way/44359849", wikidata: "Q24352730" }
+  district: "Praha 6"
+  summary: { en: "Art Deco house with a gable by Jaroslav Vondrák, the designer of the Ořechovka centre.", cs: "Dům ve stylu art deco se štítem od Jaroslava Vondráka, autora středu Ořechovky." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q24352730", title: "Wikidata: Vondrákova vila", accessed: 2026-12-29 }
+    - { url: "https://www.seznamzpravy.cz/clanek/magazin-architektura-luxusni-ctvrt-orechovka-285208", title: "Seznam Zprávy: Ořechovka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E07
+  style_variant: rondocubist
+  typology: null
+  built: 1929
+  architect: "Jaroslav Vondrák"
+  facade_notes: { en: "Gabled front in an Art Deco manner; year from Wikidata only.", cs: "Štítové průčelí ve stylu art deco; rok jen podle Wikidat." }
+
+- id: stresovice-evangelical-church
+  name: { cs: "Evangelický kostel ve Střešovicích", en: "Evangelical Church, Střešovice" }
+  location: { lat: 50.09104, lon: 14.37341, osm: "way/31714496", wikidata: "Q24287257" }
+  district: "Praha 6"
+  summary: { en: "Congregation house of the Czech Brethren by Bohumír Kozák.", cs: "Sbor Českobratrské církve evangelické od Bohumíra Kozáka." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/evangelicky-kostel-stresovice", title: "CzechTourism: Evangelický kostel Střešovice", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q24287257", title: "Wikidata: evangelical church in Střešovice", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: functionalist
+  typology: T01
+  built: 1939
+  architect: "Bohumír Kozák"
+  facade_notes: { en: "Interwar church building; no facade description read.", cs: "Meziválečná sborová stavba; popis průčelí jsme nečetli." }
+
+# --- Hanspaulka and Dejvice villas ---
+
+- id: burian-villa
+  name: { cs: "Vila Vlasty Buriana", en: "Vlasta Burian Villa" }
+  location: { lat: 50.10504, lon: 14.38545, osm: "way/25550776", wikidata: "Q65515649" }
+  district: "Praha 6"
+  summary: { en: "Villa of the comedian Vlasta Burian in Hanspaulka.", cs: "Vila komika Vlasty Buriana na Hanspaulce." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q65515649", title: "Wikidata: Kadeřávkovská 13 (František Troníček)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/25550776", title: "OpenStreetMap: vila Vlasty Buriana", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  architect: "František Troníček"
+  facade_notes: { en: "No facade description read; the villa rules apply.", cs: "Popis průčelí jsme nečetli; platí pravidla pro vily." }
+
+- id: linhart-villa
+  name: { cs: "Vlastní vila Evžena Linharta", en: "Evžen Linhart's Own Villa" }
+  location: { lat: 50.10305, lon: 14.36881, osm: "way/50710351", wikidata: "Q31451388" }
+  district: "Praha 6"
+  summary: { en: "The functionalist architect's own house, a cultural monument.", cs: "Vlastní dům funkcionalistického architekta, kulturní památka." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q31451388", title: "Wikidata: Vlastní vila Evžena Linharta", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  architect: "Evžen Linhart"
+  facade_notes: { en: "No facade description read; drawn as a plain white functionalist villa.", cs: "Popis průčelí jsme nečetli; kreslí se jako prostá bílá funkcionalistická vila." }
+  override: { era: E08, wall: "#EEEBE2", window: ribbon, ornament: 0 }
+
+- id: fiser-villa
+  name: { cs: "Vila Rudolfa Fišera", en: "Rudolf Fišer Villa" }
+  location: { lat: 50.09674, lon: 14.38511, osm: "way/31714771", wikidata: "Q25107468" }
+  district: "Praha 6"
+  summary: { en: "Named villa in Dejvice.", cs: "Pojmenovaná vila v Dejvicích." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/31714771", title: "OpenStreetMap: Vila Rudolfa Fišera", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q25107468", title: "Wikidata: Vila Rudolfa Fišera", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  facade_notes: { en: "No year, architect or facade description read; the villa rules apply.", cs: "Rok, autora ani popis průčelí jsme nenašli; platí pravidla pro vily." }
+
+- id: gibian-villa
+  name: { cs: "Vila Richarda Gibiana", en: "Gibian Villa" }
+  location: { lat: 50.10560, lon: 14.39901, osm: "way/50711440", wikidata: "Q108737818" }
+  district: "Praha 6"
+  summary: { en: "Villa of 1927 by Jaromír Krejcar.", cs: "Vila Jaromíra Krejcara z roku 1927." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q108737818", title: "Wikidata: Vila Richarda Gibiana", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1927
+  architect: "Jaromír Krejcar"
+  facade_notes: { en: "No facade description read; drawn as an early functionalist villa.", cs: "Popis průčelí jsme nečetli; kreslí se jako raně funkcionalistická vila." }
+
+- id: hanspaulka-chateau
+  name: { cs: "Zámek Hanspaulka", en: "Hanspaulka Château" }
+  location: { lat: 50.10615, lon: 14.37835, osm: "way/26345985", wikidata: "Q12019030" }
+  district: "Praha 6"
+  summary: { en: "Small château that gave the Hanspaulka quarter its landmark.", cs: "Malý zámek, orientační bod čtvrti Hanspaulka." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q12019030", title: "Wikidata: zámek Hanspaulka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E04
+  style_variant: plain
+  typology: null
+  facade_notes: { en: "Dating of about 1800 from Wikidata only; no facade description read.", cs: "Datování kolem roku 1800 jen z Wikidat; popis průčelí jsme nečetli." }
+
+# --- Dejvice: château and university buildings ---
+
+- id: jeneralka-chateau
+  name: { cs: "Zámek Jenerálka", en: "Jenerálka Château" }
+  location: { lat: 50.10604, lon: 14.35143, osm: "way/996881712", wikidata: "Q985287" }
+  district: "Praha 6"
+  summary: { en: "Small château in the Šárka valley on the western edge of Dejvice.", cs: "Malý zámek v Šáreckém údolí na západním okraji Dejvic." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/996881712", title: "OpenStreetMap: zámek Jenerálka", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q985287", title: "Wikidata: zámek Jenerálka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E04
+  style_variant: plain
+  typology: null
+  facade_notes: { en: "Era is our assumption; no year or facade description read.", cs: "Období je náš předpoklad; rok ani popis průčelí jsme nečetli." }
+
+- id: ciirc-building
+  name: { cs: "CIIRC ČVUT", en: "CIIRC CTU Building" }
+  location: { lat: 50.10367, lon: 14.39451, osm: "way/405845545", wikidata: "Q21296301" }
+  district: "Praha 6"
+  summary: { en: "New building of the CTU institute of informatics, robotics and cybernetics.", cs: "Nová budova ústavu informatiky, robotiky a kybernetiky ČVUT." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/405845545", title: "OpenStreetMap: CIIRC", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q21296301", title: "Wikidata: CIIRC", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E14
+  style_variant: office
+  typology: null
+  facade_notes: { en: "Contemporary institute building; no facade description read.", cs: "Současná ústavní budova; popis pláště jsme nečetli." }
+
+- id: the-blox
+  name: { cs: "The Blox", en: "The Blox" }
+  location: { lat: 50.09970, lon: 14.39091, osm: "way/292177833", wikidata: "Q63645122" }
+  district: "Praha 6"
+  summary: { en: "Contemporary block of the 2010s by the DaM studio near Vítězné náměstí.", cs: "Současný dům z 10. let od ateliéru DaM poblíž Vítězného náměstí." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q63645122", title: "Wikidata: The Blox", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E14
+  style_variant: office
+  typology: null
+  built: 2015
+  architect: "DaM"
+  facade_notes: { en: "No facade description read; contemporary rules apply.", cs: "Popis pláště jsme nečetli; platí pravidla pro současné domy." }
+
+- id: catholic-theological-faculty
+  name: { cs: "Katolická teologická fakulta UK", en: "Catholic Theological Faculty" }
+  location: { lat: 50.10241, lon: 14.38678, osm: "way/26345926", wikidata: "Q12028998" }
+  district: "Praha 6"
+  summary: { en: "Interwar faculty and seminary complex around the church of St Adalbert.", cs: "Meziválečný areál fakulty a semináře okolo kostela sv. Vojtěcha." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Vojt%C4%9Bcha_(Dejvice)", title: "cs.wikipedia: the church between seminary and faculty (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/26345926", title: "OpenStreetMap: Katolická teologická fakulta", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: moderate
+  typology: T02
+  facade_notes: { en: "No facade description read; drawn with the interwar rules.", cs: "Popis průčelí jsme nečetli; kreslí se podle meziválečných pravidel." }
+
+# --- Bubeneč and Hradčany villas, residences ---
+
+- id: koula-villa
+  name: { cs: "Koulova vila", en: "Koula Villa" }
+  location: { lat: 50.09868, lon: 14.40837, osm: "way/32073502", wikidata: "Q31466056" }
+  district: "Praha 6"
+  summary: { en: "The architect Jan Koula's own house of 1896 in Bubeneč.", cs: "Vlastní dům architekta Jana Kouly z roku 1896 v Bubenči." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/koulova-vlastni-vila", title: "CzechTourism: Koulova vlastní vila", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q31466056", title: "Wikidata: Koulova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  era: E05
+  style_variant: rich
+  typology: null
+  built: 1896
+  architect: "Jan Koula"
+  facade_notes: { en: "Historicist villa; no detailed facade description read.", cs: "Historizující vila; podrobný popis průčelí jsme nečetli." }
+
+- id: sucharda-villa
+  name: { cs: "Suchardova vila", en: "Sucharda Villa" }
+  location: { lat: 50.09922, lon: 14.40961, osm: "way/41775160", wikidata: "Q12057151" }
+  district: "Praha 6"
+  summary: { en: "House and studio that Jan Kotěra built for the sculptor Stanislav Sucharda.", cs: "Dům s ateliérem, který Jan Kotěra postavil sochaři Stanislavu Suchardovi." }
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/magazin-architektura-slavne-vily-praha-bubenec-281369", title: "Seznam Zprávy: villas of Bubeneč", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q12057151", title: "Wikidata: Suchardova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: [1904, 1907]
+  architect: "Jan Kotěra"
+  facade_notes: { en: "Early modern villa with a studio; sources give different years.", cs: "Raně moderní vila s ateliérem; zdroje uvádějí různé roky." }
+
+- id: mucha-villa
+  name: { cs: "Muchova vila", en: "Mucha Villa" }
+  location: { lat: 50.10127, lon: 14.41283, osm: "way/30067497", wikidata: "Q27679601" }
+  district: "Praha 6"
+  summary: { en: "Bubeneč villa of the 1920s by Bohumil Hypšman.", cs: "Bubenečská vila z 20. let od Bohumila Hypšmana." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q27679601", title: "Wikidata: Muchova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1928
+  architect: "Bohumil Hypšman"
+  facade_notes: { en: "No facade description read; the villa rules apply.", cs: "Popis průčelí jsme nečetli; platí pravidla pro vily." }
+
+- id: pelle-villa
+  name: { cs: "Pelléova vila", en: "Pellé Villa" }
+  location: { lat: 50.09902, lon: 14.40779, osm: "way/32073006", wikidata: "Q31465846" }
+  district: "Praha 6"
+  summary: { en: "Neo-Renaissance villa in Bubeneč by Rudolf Koukola.", cs: "Novorenesanční vila v Bubenči od Rudolfa Koukoly." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q31465846", title: "Wikidata: Pelléova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E05
+  style_variant: rich
+  typology: null
+  architect: "Rudolf Koukola"
+  facade_notes: { en: "Neo-Renaissance villa; no year or detailed description read.", cs: "Novorenesanční vila; rok ani podrobný popis jsme nečetli." }
+
+- id: stockar-villa
+  name: { cs: "Stockarova vila", en: "Stockar Villa" }
+  location: { lat: 50.09525, lon: 14.41039, osm: "way/28701201", wikidata: "Q110948065" }
+  district: "Praha 6"
+  summary: { en: "Villa of 1911 designed by Rudolf Stockar near the Písek Gate.", cs: "Vila z roku 1911 od Rudolfa Stockara nedaleko Písecké brány." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q110948065", title: "Wikidata: Stockarova vila", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: 1911
+  architect: "Rudolf Stockar"
+  facade_notes: { en: "No facade description read; drawn with the late Art Nouveau rules.", cs: "Popis průčelí jsme nečetli; kreslí se podle pravidel pozdní secese." }
+
+- id: nahlovsky-villa
+  name: { cs: "Vila dr. Náhlovského", en: "Dr Náhlovský's Villa" }
+  location: { lat: 50.09960, lon: 14.41013, osm: "way/32073516", wikidata: "Q11899043" }
+  district: "Praha 6"
+  summary: { en: "Villa of 1908 by Dušan Jurkovič in Bubeneč.", cs: "Vila Dušana Jurkoviče z roku 1908 v Bubenči." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q11899043", title: "Wikidata: Vila dr. Náhlovského", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: 1908
+  architect: "Dušan Jurkovič"
+  facade_notes: { en: "No facade description read; drawn with the Art Nouveau rules.", cs: "Popis průčelí jsme nečetli; kreslí se podle secesních pravidel." }
+
+- id: argentina-embassy-bubenec
+  name: { cs: "Velvyslanectví Argentiny", en: "Embassy of Argentina" }
+  location: { lat: 50.09974, lon: 14.40944, osm: "way/32073004" }
+  district: "Praha 6"
+  summary: { en: "Bubeneč villa used by the embassy of Argentina.", cs: "Bubenečská vila, kde sídlí velvyslanectví Argentiny." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/32073004", title: "OpenStreetMap: Velvyslanectví Argentinské republiky", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E05
+  style_variant: rich
+  typology: null
+  facade_notes: { en: "Era is assumed from the villa quarter; no building record read.", cs: "Období je odhad podle vilové čtvrti; údaje o domě jsme nečetli." }
+
+- id: bulgaria-residence
+  name: { cs: "Rezidence Bulharska", en: "Residence of Bulgaria" }
+  location: { lat: 50.11055, lon: 14.38519, osm: "way/29994532" }
+  district: "Praha 6"
+  summary: { en: "Residence of the Bulgarian embassy in Dejvice.", cs: "Rezidence bulharského velvyslanectví v Dejvicích." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/29994532", title: "OpenStreetMap: Velvyslanectví Bulharské republiky, rezidence", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  facade_notes: { en: "Era is assumed from the quarter; no building record read.", cs: "Období je odhad podle čtvrti; údaje o domě jsme nečetli." }
+
+- id: malaysia-residence
+  name: { cs: "Rezidence velvyslanectví Malajsie", en: "Residence of the Embassy of Malaysia" }
+  location: { lat: 50.10113, lon: 14.41403, osm: "way/30067281" }
+  district: "Praha 6"
+  summary: { en: "Bubeneč villa used as the Malaysian ambassador's residence.", cs: "Bubenečská vila, rezidence malajsijského velvyslanectví." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/30067281", title: "OpenStreetMap: Rezidence velvyslanectví Malajsie", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E08
+  style_variant: villa
+  typology: null
+  facade_notes: { en: "Era is assumed from the villa quarter; no building record read.", cs: "Období je odhad podle vilové čtvrti; údaje o domě jsme nečetli." }
+
+- id: bubenec-old-station
+  name: { cs: "Bývalé nádraží Bubeneč", en: "Former Bubeneč Station" }
+  location: { lat: 50.10732, lon: 14.40447, osm: "way/25696793", wikidata: "Q12041531" }
+  district: "Praha 6"
+  summary: { en: "Old station house on the line along the river, no longer serving passengers.", cs: "Stará nádražní budova na trati podél řeky, cestujícím už neslouží." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/25696793", title: "OpenStreetMap: bývalé nádraží Bubeneč", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q12041531", title: "Wikidata: Praha-Bubeneč station (Anton Jüngling)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E05
+  style_variant: plain
+  typology: T07
+  architect: "Anton Jüngling"
+  facade_notes: { en: "19th-century station house; year and facade not confirmed.", cs: "Nádražní budova z 19. století; rok a průčelí neověřeny." }
+
+# --- Troja homesteads ---
+
+- id: kazanka-homestead
+  name: { cs: "Usedlost Kazanka", en: "Kazanka Homestead" }
+  location: { lat: 50.11714, lon: 14.42190, osm: "way/49911154", wikidata: "Q28468228" }
+  district: "Praha-Troja"
+  summary: { en: "Old vineyard homestead in Troja.", cs: "Stará viniční usedlost v Troji." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q28468228", title: "Wikidata: usedlost Kazanka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E09
+  style_variant: village
+  typology: null
+  facade_notes: { en: "Plastered farm buildings assumed; no year or description read.", cs: "Předpokládáme omítnuté hospodářské stavby; rok ani popis jsme nečetli." }
+
+- id: sklenarka-homestead
+  name: { cs: "Usedlost Sklenářka", en: "Sklenářka Homestead" }
+  location: { lat: 50.12162, lon: 14.40265, osm: "way/104356298", wikidata: "Q28468139" }
+  district: "Praha-Troja"
+  summary: { en: "Old homestead on the slopes above Troja.", cs: "Stará usedlost na svazích nad Trojou." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q28468139", title: "Wikidata: usedlost Sklenářka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E09
+  style_variant: village
+  typology: null
+  facade_notes: { en: "Plastered farm buildings assumed; no year or description read.", cs: "Předpokládáme omítnuté hospodářské stavby; rok ani popis jsme nečetli." }
+
+- id: salabka-homestead
+  name: { cs: "Usedlost Salabka", en: "Salabka Homestead" }
+  location: { lat: 50.12077, lon: 14.41031, osm: "way/49908350", wikidata: "Q28363351" }
+  district: "Praha-Troja"
+  summary: { en: "Vineyard homestead in Troja.", cs: "Viniční usedlost v Troji." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q28363351", title: "Wikidata: usedlost Salabka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E09
+  style_variant: village
+  typology: null
+  facade_notes: { en: "Plastered farm buildings assumed; no year or description read.", cs: "Předpokládáme omítnuté hospodářské stavby; rok ani popis jsme nečetli." }
+
+- id: popelarka-homestead
+  name: { cs: "Usedlost Popelářka", en: "Popelářka Homestead" }
+  location: { lat: 50.11732, lon: 14.43341, osm: "way/128160241", wikidata: "Q28419560" }
+  district: "Praha 8"
+  summary: { en: "Old homestead on the Troja side of the valley.", cs: "Stará usedlost na trojské straně údolí." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q28419560", title: "Wikidata: usedlost Popelářka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  estimate: true
+  era: E09
+  style_variant: village
+  typology: null
+  facade_notes: { en: "Plastered farm buildings assumed; no year or description read.", cs: "Předpokládáme omítnuté hospodářské stavby; rok ani popis jsme nečetli." }

@@ -1,0 +1,203 @@
+# Companies and large institutions seated in Dejvice, Bubeneč, Břevnov and Troja (batch R1C).
+# Seats read from ARES on 2026-12-29; positions are OSM address nodes at the seat (Nominatim).
+
+- id: ppf-group-dejvice
+  name: { cs: "PPF Group (sídlo)", en: "PPF Group (seat)" }
+  company: "PPF Group a.s."
+  ico: "24908487"
+  address: "Evropská 2690/17, 160 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09991, lon: 14.38832, osm: "node/1966473028" }
+  district: "Praha 6"
+  summary:
+    en: "Holding company of the PPF investment group, seated on Evropská in Dejvice."
+    cs: "Holdingová společnost investiční skupiny PPF se sídlem na Evropské v Dejvicích."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/24908487", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/1966473028", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: air-bank-dejvice
+  name: { cs: "Air Bank (sídlo)", en: "Air Bank (seat)" }
+  company: "Air Bank a.s."
+  ico: "29045371"
+  address: "Evropská 2690/17, 160 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09992, lon: 14.38806, osm: "node/310161016" }
+  district: "Praha 6"
+  summary:
+    en: "Czech retail bank with its registered seat on Evropská in Dejvice."
+    cs: "Česká banka pro drobnou klientelu se sídlem na Evropské v Dejvicích."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/29045371", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/310161016", title: "OpenStreetMap node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: kaufland-cr-brevnov
+  name: { cs: "Kaufland Česká republika (sídlo)", en: "Kaufland Czech Republic (seat)" }
+  company: "Kaufland Česká republika v.o.s."
+  ico: "25110161"
+  address: "Bělohorská 2428/203, 169 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07784, lon: 14.34114, osm: "node/2807612036" }
+  district: "Praha 6"
+  summary:
+    en: "Head office of the Czech branch of the supermarket chain, on Bělohorská in Břevnov."
+    cs: "Ústředí české pobočky obchodního řetězce na Bělohorské v Břevnově."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/25110161", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2807612036", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: ctu-prague-seat
+  name: { cs: "ČVUT v Praze (rektorát)", en: "Czech Technical University (rectorate)" }
+  company: "České vysoké učení technické v Praze"
+  ico: "68407700"
+  address: "Jugoslávských partyzánů 1580/3, 160 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10397, lon: 14.39460, osm: "node/4945946808" }
+  district: "Praha 6"
+  summary:
+    en: "One of the city's large employers: the technical university, with its rectorate and a big campus in Dejvice."
+    cs: "Jeden z velkých zaměstnavatelů ve městě: technická univerzita s rektorátem a rozlehlým kampusem v Dejvicích."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/68407700", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/4945946808", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vscht-prague-seat
+  name: { cs: "VŠCHT Praha (sídlo)", en: "University of Chemistry and Technology (seat)" }
+  company: "Vysoká škola chemicko-technologická v Praze"
+  ico: "60461373"
+  address: "Technická 1905/5, 160 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10335, lon: 14.38983, osm: "node/296650336" }
+  district: "Praha 6"
+  summary:
+    en: "Public university of chemistry and food technology in the Dejvice campus."
+    cs: "Veřejná vysoká škola chemie a potravinářské technologie v dejvickém kampusu."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/60461373", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296650336", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: uvn-organisation
+  name: { cs: "Ústřední vojenská nemocnice (organizace)", en: "Central Military Hospital (organisation)" }
+  company: "Ústřední vojenská nemocnice - Vojenská fakultní nemocnice Praha"
+  ico: "61383082"
+  address: "U Vojenské nemocnice 1200/1, 162 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09008, lon: 14.36410, osm: "way/4672436" }
+  district: "Praha 6"
+  summary:
+    en: "The military teaching hospital as an employer, on its campus between Střešovice and Břevnov."
+    cs: "Vojenská fakultní nemocnice jako zaměstnavatel v areálu mezi Střešovicemi a Břevnovem."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/61383082", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/4672436", title: "OpenStreetMap: street U Vojenské nemocnice", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Point is on the access street, not the address point."
+  estimate: false
+  image: null
+
+- id: industrial-property-office-company
+  name: { cs: "Úřad průmyslového vlastnictví (zaměstnavatel)", en: "Industrial Property Office (employer)" }
+  company: "Úřad průmyslového vlastnictví"
+  ico: "48135097"
+  address: "Antonína Čermáka 1057/2a, 160 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10772, lon: 14.40076, osm: "node/296763560" }
+  district: "Praha 6"
+  summary:
+    en: "The state patent and trade-mark office, on the edge of Bubeneč."
+    cs: "Státní patentový a známkový úřad na okraji Bubenče."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/48135097", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296763560", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vojenske-lesy-dejvice
+  name: { cs: "Vojenské lesy a statky ČR (sídlo)", en: "Military Forests and Farms (seat)" }
+  company: "Vojenské lesy a statky ČR, s.p."
+  ico: "00000205"
+  address: "Pod Juliskou 1621/5, 160 00 Praha 6"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.11013, lon: 14.39184, osm: "node/296707428" }
+  district: "Praha 6"
+  summary:
+    en: "State enterprise managing forests and farms of the defence sector, seated under Juliska."
+    cs: "Státní podnik spravující lesy a statky resortu obrany se sídlem pod Juliskou."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00000205", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296707428", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: zoo-praha-organisation
+  name: { cs: "Zoo Praha (organizace)", en: "Prague Zoo (organisation)" }
+  company: "Zoologická zahrada hl. m. Prahy"
+  ico: "00064459"
+  address: "U Trojského zámku 120/3, 171 00 Praha 7"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.11983, lon: 14.40706, osm: "node/13088754867" }
+  district: "Praha-Troja"
+  summary:
+    en: "The city's zoo as an organisation and employer in Troja."
+    cs: "Městská zoo jako organizace a zaměstnavatel v Troji."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00064459", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/13088754867", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: botanical-garden-organisation
+  name: { cs: "Botanická zahrada hl. m. Prahy (organizace)", en: "Prague Botanical Garden (organisation)" }
+  company: "Botanická zahrada hl. m. Prahy"
+  ico: "00064572"
+  address: "Trojská 800/196, 171 00 Praha 7"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.12193, lon: 14.41251, osm: "node/2806973444" }
+  district: "Praha-Troja"
+  summary:
+    en: "The city organisation that runs the botanical garden in Troja."
+    cs: "Městská organizace, která spravuje botanickou zahradu v Troji."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00064572", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2806973444", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null

@@ -1,0 +1,21 @@
+# Street art of ring 1, part B "south" (format of street_art.S3.yaml). Checked 2026-12-29. The game shows only a placeholder.
+# Smíchov and Radlice works already recorded are in street_art.S1.yaml, the Nusle mural "Silný dech" in S3.
+- id: chemis-msf-mural-smichov
+  name: { cs: "Mural o civilistech zraněných ve válce", en: "Mural about civilians wounded in war" }
+  location: { lat: 50.06990, lon: 14.40440 }
+  district: "Praha 5"
+  artist: "ChemiS"
+  year: 2024
+  ephemeral: true
+  legal_wall: true
+  link: "https://english.radio.cz/node/8807329"
+  hint: { en: "Near Anděl a painted wall speaks of people hurt in war and of those who treat them.", cs: "Poblíž Anděla mluví malovaná zeď o lidech zraněných ve válce a o těch, kdo je léčí." }
+  reveal_radius_m: 100
+  summary: { en: "A large mural by ChemiS on a busy Smíchov road, unveiled at the turn of January and February 2024, shows wounded civilians and honours the doctors of Médecins Sans Frontières.", cs: "Velký mural od ChemiSe na rušné smíchovské ulici, představený na přelomu ledna a února 2024, ukazuje zraněné civilisty a vzdává hold lékařům organizace Lékaři bez hranic." }
+  sources:
+    - { url: "https://english.radio.cz/node/8807329", title: "Radio Prague: ChemiS reveals a new mural (2024-02-01)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The corner of Nádražní and Vltavská comes from a search summary; the point is an estimate. Present condition not checked; a commissioned wall is assumed."
+  estimate: false
+  image: null

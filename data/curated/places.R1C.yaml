@@ -1,0 +1,231 @@
+# Public institutions, sport, culture and visitor places of ring 1, part C (Dejvice, Bubeneč, Břevnov,
+# Troja), researched 2026-12-29. ÚVN, the Bubeneč cemetery, Strahov stadiums and the Šárka pools are in
+# places.V1, K1 and P1; the Ministry of Defence is in places.G1; the General Staff building and Ladronka
+# are in landmarks.R1C.
+
+- id: praha-6-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 6", en: "Prague 6 District Office (town hall)" }
+  location: { lat: 50.10024, lon: 14.40100, osm: "way/30386274" }
+  district: "Praha 6"
+  summary:
+    en: "Seat of the Prague 6 district authority on Československé armády."
+    cs: "Sídlo úřadu městské části Praha 6 na třídě Československé armády."
+  address: "Čs. armády 601/23, 160 00 Praha 6"
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00063703", title: "ARES: Městská část Praha 6 (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/30386274", title: "OpenStreetMap: Městský úřad Prahy 6", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: praha-troja-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha-Troja", en: "Prague-Troja District Office" }
+  location: { lat: 50.11781, lon: 14.42789, osm: "node/7118924449" }
+  district: "Praha-Troja"
+  summary:
+    en: "Office of the small district of Troja on Trojská street."
+    cs: "Úřad malé městské části Troja v Trojské ulici."
+  address: "Trojská 230/96, 171 00 Praha 7"
+  sources:
+    - { url: "https://www.mctroja.cz/", title: "Praha-Troja official site", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/7118924449", title: "OpenStreetMap: town hall node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: russian-embassy-prague
+  type: government
+  subtype: embassy
+  name: { cs: "Velvyslanectví Ruské federace", en: "Embassy of the Russian Federation" }
+  location: { lat: 50.10372, lon: 14.41415, osm: "node/14224988323" }
+  district: "Praha 7"
+  summary:
+    en: "Russia's embassy at the edge of Bubeneč by Stromovka."
+    cs: "Ruské velvyslanectví na okraji Bubenče u Stromovky."
+  sources:
+    - { url: "https://www.openstreetmap.org/node/14224988323", title: "OpenStreetMap: embassy node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Checked on OpenStreetMap only."
+  estimate: false
+  image: null
+
+- id: chinese-embassy-prague
+  type: government
+  subtype: embassy
+  name: { cs: "Velvyslanectví Čínské lidové republiky", en: "Embassy of the People's Republic of China" }
+  location: { lat: 50.10088, lon: 14.40769, osm: "node/14224988318" }
+  district: "Praha 6"
+  summary:
+    en: "China's embassy in Pelléova street in Bubeneč."
+    cs: "Čínské velvyslanectví v Pelléově ulici v Bubenči."
+  address: "Pelléova 18, 160 00 Praha 6"
+  sources:
+    - { url: "https://www.openstreetmap.org/node/14224988318", title: "OpenStreetMap: embassy node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Checked on OpenStreetMap only."
+  estimate: false
+  image: null
+
+- id: prague-zoo
+  type: tourism
+  subtype: zoo
+  name: { cs: "Zoo Praha", en: "Prague Zoo" }
+  location: { lat: 50.11742, lon: 14.40581, osm: "relation/2412567", wikidata: "Q220086" }
+  district: "Praha-Troja"
+  summary:
+    en: "The city zoo on the Troja slope and riverside, about 58 hectares, open every day of the year, with a chairlift inside."
+    cs: "Městská zoo na trojském svahu a u řeky, asi 58 hektarů, otevřená každý den v roce, uvnitř jezdí lanovka."
+  address: "U Trojského zámku 120/3, 171 00 Praha 7"
+  sources:
+    - { url: "https://www.zoopraha.cz/navsteva/oteviraci-doba", title: "Zoo Praha: opening hours", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: prague-botanical-garden-troja
+  type: tourism
+  subtype: botanical-garden
+  name: { cs: "Botanická zahrada Praha v Troji", en: "Prague Botanical Garden in Troja" }
+  location: { lat: 50.11886, lon: 14.40932, osm: "node/1716685567" }
+  district: "Praha-Troja"
+  summary:
+    en: "Outdoor expositions, the Fata Morgana glasshouse and St Clare's Vineyard on the Troja hillside."
+    cs: "Venkovní expozice, skleník Fata Morgana a vinice sv. Kláry na trojském svahu."
+  address: "Trojská 800/196, 171 00 Praha 7"
+  sources:
+    - { url: "https://botanicka.cz/en/about-us", title: "Prague Botanical Garden: contacts (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/1716685567", title: "OpenStreetMap: entrance node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Point is one of the garden's mapped nodes near an entrance."
+  estimate: false
+  image: null
+
+- id: juliska-stadium
+  type: sports
+  subtype: football-stadium
+  name: { cs: "Stadion Juliska", en: "Juliska Stadium" }
+  location: { lat: 50.11198, lon: 14.38744, osm: "way/317986500" }
+  district: "Praha 6"
+  summary:
+    en: "Dukla's stadium in a hollow above Dejvice, for football and athletics."
+    cs: "Stadion Dukly v údolíčku nad Dejvicemi pro fotbal a atletiku."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/317986500", title: "OpenStreetMap: Dukla Praha, Juliska", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Checked on OpenStreetMap only."
+  estimate: false
+  image: null
+
+- id: marketa-speedway-stadium
+  type: sports
+  subtype: speedway-stadium
+  name: { cs: "Stadion Markéta", en: "Markéta Stadium" }
+  location: { lat: 50.08385, lon: 14.35078, osm: "way/371740509", wikidata: "Q9341152" }
+  district: "Praha 6"
+  summary:
+    en: "Speedway stadium in Břevnov behind the monastery, host of the Czech Grand Prix."
+    cs: "Plochodrážní stadion na Břevnově za klášterem, dějiště české Grand Prix."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/marketa-speedway-plochodrazni-stadion-marketa/", title: "Prague.eu: Markéta speedway stadium", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/371740509", title: "OpenStreetMap: Stadion Markéta", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: petynka-swimming-pool
+  type: pool
+  subtype: outdoor-and-indoor-pool
+  name: { cs: "Koupaliště Petynka", en: "Petynka swimming pool" }
+  location: { lat: 50.09050, lon: 14.38133, osm: "way/55966384" }
+  district: "Praha 6"
+  summary:
+    en: "Neighbourhood swimming pool between Břevnov and Střešovice."
+    cs: "Místní koupaliště mezi Břevnovem a Střešovicemi."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/55966384", title: "OpenStreetMap: Koupaliště Petynka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Checked on OpenStreetMap only; opening season not sourced."
+  estimate: false
+  image: null
+
+- id: spejbl-hurvinek-theatre
+  type: tourism
+  subtype: theatre
+  name: { cs: "Divadlo Spejbla a Hurvínka", en: "Spejbl and Hurvínek Theatre" }
+  location: { lat: 50.09900, lon: 14.39888, osm: "node/288056906", wikidata: "Q86457950" }
+  district: "Praha 6"
+  summary:
+    en: "Puppet theatre in Dejvice built around the two well-known puppet characters."
+    cs: "Loutkové divadlo v Dejvicích kolem dvou známých loutkových postav."
+  sources:
+    - { url: "https://www.openstreetmap.org/node/288056906", title: "OpenStreetMap: theatre node", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q86457950", title: "Wikidata item", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: semafor-theatre
+  type: tourism
+  subtype: theatre
+  name: { cs: "Divadlo Semafor", en: "Semafor Theatre" }
+  location: { lat: 50.09916, lon: 14.39762, osm: "node/288056907", wikidata: "Q84826975" }
+  district: "Praha 6"
+  summary:
+    en: "Small music-and-comedy theatre in Dejvická street."
+    cs: "Malé hudebně-komediální divadlo v Dejvické ulici."
+  sources:
+    - { url: "https://www.openstreetmap.org/node/288056907", title: "OpenStreetMap: theatre node", accessed: 2026-12-29 }
+    - { url: "https://www.wikidata.org/wiki/Q84826975", title: "Wikidata item", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: dejvice-theatre
+  type: tourism
+  subtype: theatre
+  name: { cs: "Dejvické divadlo", en: "Dejvice Theatre" }
+  location: { lat: 50.10668, lon: 14.39314, osm: "node/296801717", wikidata: "Q2203900" }
+  district: "Praha 6"
+  summary:
+    en: "Well-known repertory theatre; closed for rebuilding and playing elsewhere since September 2025."
+    cs: "Známé repertoárové divadlo; od září 2025 se přestavuje a soubor hraje jinde."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/dejvicke-divadlo/", title: "Prague.eu: Dejvice Theatre", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296801717", title: "OpenStreetMap: theatre node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: brevnov-cemetery
+  type: cemetery
+  subtype: district-cemetery
+  name: { cs: "Břevnovský hřbitov", en: "Břevnov Cemetery" }
+  location: { lat: 50.08566, lon: 14.35166, osm: "relation/8274572" }
+  district: "Praha 6"
+  summary:
+    en: "Parish-village cemetery west of Břevnov Monastery."
+    cs: "Hřbitov staré obce západně od Břevnovského kláštera."
+  sources:
+    - { url: "https://praguepeacetrail.org/a-tram-ride-to-brevnov-cemetery", title: "Prague Peace Trail: Břevnov Cemetery (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/8274572", title: "OpenStreetMap: Břevnovský hřbitov", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null

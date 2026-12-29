@@ -1,0 +1,134 @@
+# Office centres on Pankrác, at Anděl and in Radlice (batch R1B), researched 2026-12-29. BB Centrum is outside this part.
+# Positions are OSM objects. Tenant names only where a source or the ARES seat names them; they change often.
+# Smíchov Gate is already in office_centres.O1.yaml.
+
+- id: city-tower-pankrac-offices
+  name: { cs: "City Tower", en: "City Tower" }
+  location: { lat: 50.05035, lon: 14.43618, osm: "way/182957682" }
+  district: "Praha 4"
+  summary: { en: "Office tower of 109 m and 27 floors on Pankrác, begun in the 1980s and finished as offices around 2007–2008 after a rebuild with Richard Meier.", cs: "Kancelářská věž vysoká 109 m s 27 patry na Pankráci, začatá v 80. letech a po přestavbě s Richardem Meierem dokončená kolem let 2007–2008." }
+  address: "Hvězdova 1716/2b, 140 00 Praha 4"
+  built: 2008
+  tenants: ["Raiffeisenbank"]
+  sources:
+    - { url: "https://archiweb.cz/en/n/home/mrakodrap-na-pankraci-se-stavel-od-80-let-hotovy-byl-v-r-2008", title: "Archiweb: the Pankrác tower (read as a search summary)", accessed: 2026-12-29 }
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/49240901", title: "ARES: Raiffeisenbank seat at Hvězdova 1716", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/182957682", title: "OpenStreetMap way", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Sources give the completion as 2007 or 2008."
+  estimate: false
+  image: null
+
+- id: city-green-court-offices
+  name: { cs: "City Green Court", en: "City Green Court" }
+  location: { lat: 50.05054, lon: 14.43531, osm: "relation/7283770" }
+  district: "Praha 4"
+  summary: { en: "Eight-storey office building by Richard Meier & Partners on Pankrác, built 2010–2012 with about 16,300 m² of offices and a LEED Platinum certificate.", cs: "Osmipodlažní kancelářská budova od Richard Meier & Partners na Pankráci, postavená v letech 2010–2012, asi 16 300 m² kanceláří a certifikát LEED Platinum." }
+  address: "Hvězdova 1734/2c, 140 00 Praha 4"
+  built: 2012
+  tenants: ["PwC"]
+  sources:
+    - { url: "https://www.pwc.com/cz/cs/o-nas/budova-city-green-court.html", title: "PwC: the City Green Court building", accessed: 2026-12-29 }
+    - { url: "https://group.skanska.com/projects/57388/City-Green-Court", title: "Skanska: City Green Court", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/7283770", title: "OpenStreetMap relation", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: city-point-pankrac-offices
+  name: { cs: "City Point", en: "City Point" }
+  location: { lat: 50.05092, lon: 14.43607, osm: "way/182957683" }
+  district: "Praha 4"
+  summary: { en: "Office building of the Pankrác City group beside the City Tower.", cs: "Kancelářská budova pankráckého souboru City vedle City Tower." }
+  address: "Hvězdova, 140 00 Praha 4"
+  tenants: []
+  sources:
+    - { url: "https://www.openstreetmap.org/way/182957683", title: "OpenStreetMap: City Point", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Only the map was found: no year, house number or tenants."
+  estimate: false
+  image: null
+
+- id: city-empiria-pankrac-offices
+  name: { cs: "City Empiria", en: "City Empiria" }
+  location: { lat: 50.05027, lon: 14.43922, osm: "way/28498966" }
+  district: "Praha 4"
+  summary: { en: "Office tower on the Pankrác plain near the metro station.", cs: "Kancelářská věž na Pankrácké pláni u metra." }
+  address: "Na Strži, 140 00 Praha 4"
+  tenants: []
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28498966", title: "OpenStreetMap: City Empiria", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Only the map was read: history, street and tenants are not sourced."
+  estimate: false
+  image: null
+
+- id: enterprise-office-center
+  name: { cs: "Enterprise Office Center", en: "Enterprise Office Center" }
+  location: { lat: 50.05219, lon: 14.44119, osm: "node/2801269698" }
+  district: "Praha 4"
+  summary: { en: "Office building on Pikrtova on Pankrác, the seat of Avast.", cs: "Kancelářská budova v Pikrtově ulici na Pankráci, sídlo Avastu." }
+  address: "Pikrtova 1737/1a, 140 00 Praha 4"
+  tenants: ["Avast"]
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/02176475", title: "ARES: Avast seat at Pikrtova 1737", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2801269698", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The building's name comes from the project's sights list and general knowledge of the address; it was not confirmed by a source read here."
+  estimate: false
+  image: null
+
+- id: zlaty-andel-offices
+  name: { cs: "Zlatý Anděl", en: "Golden Angel" }
+  location: { lat: 50.07091, lon: 14.40425, osm: "node/10996704397" }
+  district: "Praha 5"
+  summary: { en: "Jean Nouvel's office and shop building at the Anděl crossing, finished in 2000, with a metro entrance in its ground floor.", cs: "Kancelářský a obchodní dům Jeana Nouvela na křižovatce Anděl, dokončený v roce 2000, se vstupem do metra v přízemí." }
+  address: "Plzeňská / Nádražní, 150 00 Praha 5"
+  built: 2000
+  tenants: []
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/budova-zlaty-andel-na-smichove", title: "Kudy z nudy: Zlatý Anděl", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/10996704397", title: "OpenStreetMap: Zlatý Anděl", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Tenants not sourced; house number not given."
+  estimate: false
+  image: null
+
+- id: csob-campus-radlice
+  name: { cs: "Kampus ČSOB Radlice", en: "ČSOB campus Radlice" }
+  location: { lat: 50.05847, lon: 14.38834, osm: "node/416151116" }
+  district: "Praha 5"
+  summary: { en: "Headquarters campus of the ČSOB group by the Radlická metro station, with green roofs.", cs: "Kampus ústředí skupiny ČSOB u stanice metra Radlická se zelenými střechami." }
+  address: "Radlická 333/150, 150 00 Praha 5"
+  tenants: ["ČSOB", "ČSOB Stavební spořitelna", "ČSOB Hypoteční banka"]
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/49241397", title: "ARES: seat at Radlická 333/150", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/416151116", title: "OpenStreetMap: ČSOB", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Green roofs as noted in the project's sights list; build years not checked."
+  estimate: false
+  image: null
+
+- id: centrotex-pankrac-offices
+  name: { cs: "Centrotex", en: "Centrotex" }
+  location: { lat: 50.05608, lon: 14.43387, osm: "way/179556152" }
+  district: "Praha 4"
+  summary: { en: "Two linked office blocks of 1970–1978 by Václav Hilský and Otakar Jurenka, built for foreign-trade companies.", cs: "Dva propojené kancelářské domy z let 1970–1978 od Václava Hilského a Otakara Jurenky, postavené pro podniky zahraničního obchodu." }
+  address: "náměstí Hrdinů, 140 00 Praha 4"
+  built: 1978
+  tenants: []
+  sources:
+    - { url: "https://prague.eu/cs/architektura-1958-89-centrotex/", title: "Prague.eu: Centrotex", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/179556152", title: "OpenStreetMap way", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Present tenants not found."
+  estimate: false
+  image: null

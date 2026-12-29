@@ -217,9 +217,8 @@
   note: "Heights, floors and progress are estimates (only one block is published as six storeys); which outline is which named house is unknown. expected_end is for stage 2 (the district: after 2035). Vision Karlín (two towers, OSM ways 1466510425 and 1579992753, stage 1, also unfinished) is not drawn."
 
 - id: con-novy-rohan
-  left_out: "Lies just east of the 3D area; comes with it in M9."
   name: { cs: "Nový Rohan", en: "Nový Rohan" }
-  area: overview
+  area: pilot
   kind: buildings
   location: { lat: 50.1022, lon: 14.4665, osm: "way/368957852" }
   district: "Praha 8"

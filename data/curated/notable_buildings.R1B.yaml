@@ -1,0 +1,774 @@
+# Notable buildings R1B: south cadastres (Smíchov outside the earlier part, Nusle, Podolí, Radlice, Košíře). Verified 2026-12-29.
+# Positions: OpenStreetMap outlines (Overpass, 2026-12-29), matched to the addresses' published coordinates.
+# Era and style_variant are our classification. Where no facade description was found, facade_notes says so: the era rules apply.
+
+# ---------- Košíře ----------
+- id: u-tenisu-double-villa
+  name: { cs: "Dvojvila U Tenisu", en: "Double villa U Tenisu" }
+  location: { lat: 50.06744, lon: 14.35962, osm: "way/49804870" }
+  district: "Praha 5"
+  summary: { en: "Functionalist double villa designed in 1929, counted among Ludvík Hilgert's best works.", cs: "Funkcionalistická dvojvila z roku 1929, řazená k nejlepším pracím Ludvíka Hilgerta." }
+  sources:
+    - &kosire { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_v_Ko%C5%A1%C3%AD%C5%99%C3%ADch", title: "cs.wikipedia: cultural monuments in Košíře (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1929
+  architect: "Ludvík Hilgert"
+  facade_notes: &nodesc { en: "No facade description found; the era rules apply.", cs: "Popis průčelí se nenašel; platí pravidla epochy." }
+  override: { era: E08, window: ribbon, ornament: 0 }
+
+- id: salamounka-homestead
+  name: { cs: "Usedlost Šalamounka", en: "Šalamounka homestead" }
+  location: { lat: 50.06667, lon: 14.38247, osm: "way/49790113" }
+  district: "Praha 5"
+  summary: { en: "Vineyard homestead, originally classicist from about 1800 and heavily altered since.", cs: "Viniční usedlost, původně klasicistní z doby kolem roku 1800, později výrazně upravená." }
+  sources: [*kosire]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: kotlarka-homestead
+  name: { cs: "Usedlost Kotlářka", en: "Kotlářka homestead" }
+  location: { lat: 50.07104, lon: 14.35716, osm: "way/49548686", wikidata: "Q16956840" }
+  district: "Praha 5"
+  summary: { en: "Old homestead rebuilt in an English Gothic manner after a fire of 1840.", cs: "Stará usedlost přestavěná po požáru v roce 1840 v duchu anglické gotiky." }
+  sources: [*kosire]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: { en: "Romantic neo-Gothic form given after 1840, later altered.", cs: "Romantická novogotická podoba po roce 1840, později upravená." }
+  override: { era: E04, window: lancet, ornament: 3 }
+
+- id: cibulka-homestead
+  name: { cs: "Usedlost Cibulka", en: "Cibulka homestead" }
+  location: { lat: 50.06473, lon: 14.35588, osm: "way/49804825", wikidata: "Q19601786" }
+  district: "Praha 5"
+  summary: { en: "Country seat rebuilt in 1817–1826 for Bishop Leopold Thun, with a landscape park.", cs: "Venkovské sídlo přestavěné v letech 1817–1826 pro biskupa Leopolda Thuna, s krajinářským parkem." }
+  sources: [*kosire]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: pedimented
+  typology: null
+  built: [1817, 1826]
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: smukyrka-homestead
+  name: { cs: "Usedlost Šmukýřka", en: "Šmukýřka homestead" }
+  location: { lat: 50.06428, lon: 14.37133, osm: "way/50922852", wikidata: "Q23656921" }
+  district: "Praha 5"
+  summary: { en: "Homestead with a late 18th-century core, given a classicist look in the 1820s.", cs: "Usedlost s jádrem z konce 18. století, ve 20. letech 19. století klasicistně upravená." }
+  sources: [*kosire]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: turbova-homestead
+  name: { cs: "Usedlost Turbová", en: "Turbová homestead" }
+  location: { lat: 50.06876, lon: 14.37677, osm: "way/49851331", wikidata: "Q12059896" }
+  district: "Praha 5"
+  summary: { en: "Baroque estate with a neo-Baroque villa added in 1902; the villa has fallen into disrepair.", cs: "Barokní usedlost s novobarokní vilou z roku 1902; vila je v havarijním stavu." }
+  sources: [*kosire]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: 1902
+  architect: "Josef Linhart"
+  facade_notes: *nodesc
+  override: { era: E05, ornament: 4 }
+
+- id: klikovka-homestead
+  name: { cs: "Usedlost Klikovka", en: "Klikovka homestead" }
+  location: { lat: 50.07279, lon: 14.37234, osm: "way/49763809", wikidata: "Q12029388" }
+  district: "Praha 5"
+  summary: { en: "Remnant of a farmstead whose granary dates from the mid-17th century.", cs: "Pozůstatek hospodářského dvora, jehož sýpka pochází z poloviny 17. století." }
+  sources:
+    - &smichov { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_na_Sm%C3%ADchov%C4%9B", title: "cs.wikipedia: cultural monuments in Smíchov (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: burgher
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E03, ornament: 1 }
+
+- id: klamovka-homestead
+  name: { cs: "Usedlost Klamovka", en: "Klamovka homestead" }
+  location: { lat: 50.07154, lon: 14.37923, osm: "way/49772468", wikidata: "Q12029294" }
+  district: "Praha 5"
+  summary: { en: "Baroque homestead reshaped in the romantic taste of the 19th century, at the heart of Klamovka park.", cs: "Barokní usedlost upravená v romantickém duchu 19. století, uprostřed parku Klamovka." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: lanner-brewery-na-popelce
+  name: { cs: "Parostrojní pivovar a sladovna A. Lannera", en: "Lanner steam brewery and maltings" }
+  location: { lat: 50.06969, lon: 14.38518, osm: "way/49790184" }
+  district: "Praha 5"
+  summary: { en: "Small brewery and maltings rebuilt in Art Nouveau style in 1911, protected since 2024.", cs: "Menší pivovar se sladovnou přestavěný roku 1911 secesně, od roku 2024 chráněný." }
+  sources: [*kosire]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E15
+  style_variant: multistorey
+  typology: null
+  built: 1911
+  architect: "Josef Bečka, Bohdan Bečka"
+  facade_notes: *nodesc
+  override: { era: E15, ornament: 2 }
+
+# ---------- Smíchov (west and south) and Radlice ----------
+- id: salda-villa
+  name: { cs: "Vila Jaroslava Šaldy", en: "Šalda Villa" }
+  location: { lat: 50.07344, lon: 14.38358, osm: "way/49774317" }
+  district: "Praha 5"
+  summary: { en: "Interwar villa of 1928 by J. E. Koula on Na Hřebenkách, extended in 1937.", cs: "Meziválečná vila J. E. Kouly z roku 1928 Na Hřebenkách, v roce 1937 rozšířená." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1928
+  architect: "Jan Emil Koula, František Zelenka"
+  facade_notes: *nodesc
+  override: { era: E08, ornament: 0 }
+
+- id: benes-builder-villa
+  name: { cs: "Vila stavitele Beneše", en: "Villa of the builder Beneš" }
+  location: { lat: 50.07381, lon: 14.38723, osm: "way/49774395" }
+  district: "Praha 5"
+  summary: { en: "Villa built by and for builder Viktor A. Beneš in 1909–1911.", cs: "Vila, kterou si v letech 1909–1911 postavil stavitel Viktor A. Beneš." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E06
+  style_variant: geometric
+  typology: null
+  built: [1909, 1911]
+  architect: "Viktor A. Beneš"
+  facade_notes: *nodesc
+  override: { era: E06 }
+
+- id: pickova-villa
+  name: { cs: "Pickova vila", en: "Pick Villa" }
+  location: { lat: 50.0675, lon: 14.39191, osm: "way/49790092" }
+  district: "Praha 5"
+  summary: { en: "Functionalist villa of 1930–1931 by Arnošt Wiesner.", cs: "Funkcionalistická vila Arnošta Wiesnera z let 1930–1931." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1930, 1931]
+  architect: "Arnošt Wiesner"
+  facade_notes: *nodesc
+  override: { era: E08, ornament: 0 }
+
+- id: cihlarka-homestead
+  name: { cs: "Usedlost Cihlářka", en: "Cihlářka homestead" }
+  location: { lat: 50.06629, lon: 14.38964, osm: "way/49790245", wikidata: "Q11730968" }
+  district: "Praha 5"
+  summary: { en: "Baroque homestead of the early 18th century, turned into a villa in 1923.", cs: "Barokní usedlost z počátku 18. století, v roce 1923 přeměněná na vilu." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: burgher
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E03, ornament: 2 }
+
+- id: helenka-villa
+  name: { cs: "Vila Helenka", en: "Helenka Villa" }
+  location: { lat: 50.06573, lon: 14.39455, osm: "way/49795359", wikidata: "Q31954306" }
+  district: "Praha 5"
+  summary: { en: "Villa of 1903 to plans by Alois Korda on Na Václavce.", cs: "Vila z roku 1903 podle plánů Aloise Kordy v ulici Na Václavce." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: 1903
+  architect: "Alois Korda"
+  facade_notes: *nodesc
+  override: { era: E05 }
+
+- id: nikolajka-homestead
+  name: { cs: "Usedlost Nikolajka", en: "Nikolajka homestead" }
+  location: { lat: 50.06705, lon: 14.39391, osm: "way/49799485", wikidata: "Q12040936" }
+  district: "Praha 5"
+  summary: { en: "Vineyard homestead from the late 17th century, remodelled in classicist style about 1800.", cs: "Viniční usedlost z konce 17. století, kolem roku 1800 klasicistně upravená." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: santoska-homestead
+  name: { cs: "Usedlost Santoška", en: "Santoška homestead" }
+  location: { lat: 50.06454, lon: 14.39849, osm: "way/49832921", wikidata: "Q12050945" }
+  district: "Praha 5"
+  summary: { en: "Baroque villa that gave the Santoška hillside its name.", cs: "Barokní vila, po které se jmenuje svah Santoška." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: burgher
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E03 }
+
+- id: malvazinka-homestead
+  name: { cs: "Usedlost Malvazinka", en: "Malvazinka homestead" }
+  location: { lat: 50.06401, lon: 14.39368, osm: "way/49832888", wikidata: "Q31954429" }
+  district: "Praha 5"
+  summary: { en: "Baroque homestead rebuilt in classicist style about 1800.", cs: "Barokní usedlost kolem roku 1800 klasicistně přestavěná." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: pernikarka-homestead
+  name: { cs: "Usedlost Pernikářka", en: "Pernikářka homestead" }
+  location: { lat: 50.07508, lon: 14.38298, osm: "way/49774321" }
+  district: "Praha 5"
+  summary: { en: "Old farm with 17th-century buildings finished in late Baroque style.", cs: "Stará usedlost s budovami ze 17. století v pozdně barokní podobě." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: burgher
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E03, ornament: 2 }
+
+- id: zenske-domovy
+  name: { cs: "Ženské domovy", en: "Women's Homes (Ženské domovy)" }
+  location: { lat: 50.06855, lon: 14.40279, osm: "way/30625501", wikidata: "Q10282901" }
+  district: "Praha 5"
+  summary: { en: "Seven-storey functionalist block on an H-shaped plan, built in 1935–1936 as homes for women, now flats, offices and a hotel.", cs: "Sedmipatrový funkcionalistický dům na půdorysu H z let 1935–1936, postavený jako ženské domovy, dnes byty, kanceláře a hotel." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C5%BDensk%C3%A9_domovy", title: "cs.wikipedia: Ženské domovy (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: null
+  built: [1935, 1936]
+  architect: "Josef Hlaváček, Vlastimil Lada"
+  facade_notes: { en: "Reinforced-concrete frame, plain walls; a top floor was added in 2004.", cs: "Železobetonový skelet, hladké stěny; v roce 2004 přibylo nejvyšší podlaží." }
+  override: { era: E08, window: ribbon, ornament: 0 }
+
+- id: na-zatlance-substation
+  name: { cs: "Stará trafostanice Na Zatlance", en: "Old substation Na Zatlance" }
+  location: { lat: 50.0711, lon: 14.39963, osm: "way/30632494" }
+  district: "Praha 5"
+  summary: { en: "Small electricity substation of the 1920s in rondocubist style.", cs: "Malá trafostanice z 20. let 20. století v rondokubistickém stylu." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: low
+  note: "OSM links Wikidata Q38097030 to this outline, but that point (and the monument list's) lies about 210 m away; which outline is the substation is unconfirmed."
+  estimate: true
+  image: null
+  era: E07
+  style_variant: rondocubist
+  typology: T08
+  built: [1920, 1929]
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E07, ornament: 3 }
+
+- id: koulka-homestead
+  name: { cs: "Usedlost Koulka", en: "Koulka homestead" }
+  location: { lat: 50.06038, lon: 14.40529, osm: "way/50210290", wikidata: "Q11775204" }
+  district: "Praha 5"
+  summary: { en: "Homestead of late 18th-century origin among the newer Smíchov blocks.", cs: "Usedlost z konce 18. století mezi novější smíchovskou zástavbou." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: cssz-krizova
+  name: { cs: "Ústředí České správy sociálního zabezpečení", en: "Czech Social Security Administration headquarters" }
+  location: { lat: 50.05756, lon: 14.40566, osm: "way/166807511" }
+  district: "Praha 5"
+  summary: { en: "Large office building of the 1930s on Křížová street, now the social security administration.", cs: "Velká kancelářská budova z 30. let v Křížové ulici, dnes ústředí správy sociálního zabezpečení." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: moderate
+  typology: null
+  built: [1930, 1939]
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E08, ornament: 1 }
+
+- id: nadrazni-28
+  name: { cs: "Dům Nádražní 28", en: "House at Nádražní 28" }
+  location: { lat: 50.06065, lon: 14.40967, osm: "way/49356803" }
+  district: "Praha 5"
+  summary: { en: "House of 1904 by A. Elhenický near Smíchov station, a listed monument.", cs: "Dům A. Elhenického z roku 1904 u smíchovského nádraží, kulturní památka." }
+  sources: [*smichov]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E06
+  style_variant: floral
+  typology: null
+  built: 1904
+  architect: "A. Elhenický"
+  facade_notes: *nodesc
+  override: { era: E06 }
+
+- id: csob-shq-radlice
+  name: { cs: "ČSOB SHQ (druhá budova)", en: "ČSOB SHQ (second building)" }
+  location: { lat: 50.05683, lon: 14.38831, osm: "way/610201101" }
+  district: "Praha 5"
+  summary: { en: "Low pavilions round an atrium with landscaped roofs, completed in 2019.", cs: "Nízké pavilony kolem atria s upravenými střechami, dokončené v roce 2019." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C3%9Ast%C5%99ed%C3%AD_%C4%8CSOB", title: "cs.wikipedia: Ústředí ČSOB (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: office
+  typology: null
+  built: 2019
+  architect: "Chalupa architekti"
+  facade_notes: { en: "Two to three storeys round a central atrium, gardens on the roofs.", cs: "Dvě až tři podlaží kolem středového atria, zahrady na střechách." }
+  override: { era: E14, wall_material: glass, window: curtain, ornament: 0 }
+
+- id: st-john-chapel-radlice
+  name: { cs: "Kaple svatého Jana Nepomuckého v Radlicích", en: "Chapel of St John of Nepomuk, Radlice" }
+  location: { lat: 50.05901, lon: 14.38855, osm: "way/50193713", wikidata: "Q21296224" }
+  district: "Praha 5"
+  summary: { en: "Small Baroque chapel of 1722, a reminder of the old village of Radlice.", cs: "Malá barokní kaple z roku 1722, připomínka staré vsi Radlice." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_v_Radlic%C3%ADch", title: "cs.wikipedia: cultural monuments in Radlice (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E03
+  style_variant: burgher
+  typology: T01
+  built: 1722
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E03 }
+
+# ---------- Podolí ----------
+- id: cyc-boathouse-podoli
+  name: { cs: "Loděnice Českého Yacht Klubu", en: "Czech Yacht Club boathouse" }
+  location: { lat: 50.06119, lon: 14.4173, osm: "way/88827028" }
+  district: "Praha 4"
+  summary: { en: "Riverside boathouse built in 1912 and extended from the 1920s on.", cs: "Loděnice na břehu Vltavy z roku 1912, od 20. let rozšiřovaná." }
+  sources:
+    - &podoli { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_v_Podol%C3%AD_(Praha)", title: "cs.wikipedia: cultural monuments in Podolí (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: moderate
+  typology: null
+  built: 1912
+  architect: "V. Šamonil"
+  facade_notes: *nodesc
+  override: { era: E08 }
+
+- id: neumanka-homestead
+  name: { cs: "Usedlost Neumanka", en: "Neumanka homestead" }
+  location: { lat: 50.06167, lon: 14.41945, osm: "way/28811359" }
+  district: "Praha 4"
+  summary: { en: "Homestead with a classicist front from about 1840.", cs: "Usedlost s klasicistním průčelím z doby kolem roku 1840." }
+  sources: [*podoli]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E04
+  style_variant: pedimented
+  typology: null
+  built: null
+  architect: null
+  facade_notes: { en: "Classicist front of about 1840.", cs: "Klasicistní průčelí z doby kolem roku 1840." }
+  override: { era: E04 }
+
+- id: villa-na-podkovce-12
+  name: { cs: "Vila Na Podkovce 12", en: "Villa at Na Podkovce 12" }
+  location: { lat: 50.05547, lon: 14.42224, osm: "way/49864031" }
+  district: "Praha 4"
+  summary: { en: "Functionalist villa of 1936 by Karel Stráník.", cs: "Funkcionalistická vila Karla Stráníka z roku 1936." }
+  sources: [*podoli]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1936
+  architect: "Karel Stráník"
+  facade_notes: *nodesc
+  override: { era: E08, ornament: 0 }
+
+- id: hoffmann-villa-podoli
+  name: { cs: "Hoffmannova vila", en: "Hoffmann Villa" }
+  location: { lat: 50.05473, lon: 14.4247, osm: "way/49864096" }
+  district: "Praha 4"
+  summary: { en: "Villa of 1924 by Eduard Hnilička.", cs: "Vila Eduarda Hniličky z roku 1924." }
+  sources: [*podoli]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E08
+  style_variant: villa
+  typology: null
+  built: 1924
+  architect: "Eduard Hnilička"
+  facade_notes: *nodesc
+  override: { era: E08 }
+
+- id: langer-villa
+  name: { cs: "Vila Františka Langera", en: "František Langer Villa" }
+  location: { lat: 50.05214, lon: 14.42517, osm: "way/49867848", wikidata: "Q31452605" }
+  district: "Praha 4"
+  summary: { en: "Functionalist villa of 1929–1930 by Karel Honzík for the writer František Langer.", cs: "Funkcionalistická vila Karla Honzíka z let 1929–1930 pro spisovatele Františka Langera." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vila_Franti%C5%A1ka_Langera", title: "cs.wikipedia: Vila Františka Langera (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: true
+  image: null
+  era: E08
+  style_variant: villa
+  typology: null
+  built: [1929, 1930]
+  architect: "Karel Honzík"
+  facade_notes: { en: "Smooth light walls, strip windows north and south, flat roof terrace with pergola, set-back top floor, veranda and loggia to the west.", cs: "Hladké světlé stěny, pásová okna na sever a jih, plochá střecha s terasou a pergolou, ustoupené patro, na západ veranda a lodžie." }
+  override: { era: E08, window: ribbon, roof_material: bitumen, ornament: 0 }
+
+- id: podoli-cement-director-villa
+  name: { cs: "Ředitelská vila podolské cementárny", en: "Director's villa of the Podolí cement works" }
+  location: { lat: 50.04917, lon: 14.41631, osm: "way/49876401" }
+  district: "Praha 4"
+  summary: { en: "Villa built before 1897 for the director of the Podolí cement works, one of the traces of that industry.", cs: "Vila postavená před rokem 1897 pro ředitele podolské cementárny, stopa zaniklého průmyslu." }
+  sources: [*podoli]
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E05
+  style_variant: plain
+  typology: null
+  built: null
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E05 }
+
+# ---------- Nusle and Pankrác ----------
+- id: na-ostruvku-4
+  name: { cs: "Dům Na ostrůvku 4", en: "House at Na ostrůvku 4" }
+  location: { lat: 50.06632, lon: 14.43958, osm: "way/83145752" }
+  district: "Praha 4"
+  summary: { en: "Listed house of 1902 designed by Antonín Frič.", cs: "Památkově chráněný dům z roku 1902 podle návrhu Antonína Friče." }
+  sources:
+    - &nusle { url: "https://cs.wikipedia.org/wiki/Seznam_kulturn%C3%ADch_pam%C3%A1tek_v_Nusl%C3%ADch", title: "cs.wikipedia: cultural monuments in Nusle (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: plain
+  typology: null
+  built: 1902
+  architect: "Antonín Frič"
+  facade_notes: *nodesc
+  override: { era: E05 }
+
+- id: boleslavova-9
+  name: { cs: "Dům Boleslavova 9", en: "House at Boleslavova 9" }
+  location: { lat: 50.06416, lon: 14.43868, osm: "way/41884178" }
+  district: "Praha 4"
+  summary: { en: "Listed corner tenement of 1912–1914 by Alois Masák.", cs: "Chráněný nárožní nájemní dům Aloise Masáka z let 1912–1914." }
+  sources: [*nusle]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1912, 1914]
+  architect: "Alois Masák"
+  facade_notes: *nodesc
+  override: { era: E05 }
+
+- id: nusle-brewery
+  name: { cs: "Nuselský pivovar", en: "Nusle Brewery" }
+  location: { lat: 50.06504, lon: 14.43819, osm: "way/485822290" }
+  district: "Praha 4"
+  summary: { en: "Old brewery with a Baroque core, brewing until 1960; restored from 2021 as shops and offices among new housing.", cs: "Starý pivovar s barokním jádrem, vařil do roku 1960; od roku 2021 obnovovaný pro obchody a kanceláře mezi novými byty." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Nuselsk%C3%BD_pivovar", title: "cs.wikipedia: Nuselský pivovar (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "One building of the site, matched by position only."
+  estimate: true
+  image: null
+  era: E15
+  style_variant: converted
+  typology: null
+  built: null
+  architect: null
+  facade_notes: { en: "Historic core with brewhouse, maltings and chimney by the Botič stream.", cs: "Historické jádro s varnou, sladovnou a komínem u Botiče." }
+  override: { era: E15, wall_material: plaster, roof_material: tile }
+
+- id: jezerka-homestead
+  name: { cs: "Usedlost Jezerka", en: "Jezerka homestead" }
+  location: { lat: 50.05802, lon: 14.44458, osm: "way/291876832" }
+  district: "Praha 4"
+  summary: { en: "Classicist farmstead rebuilt in 1835.", cs: "Klasicistní usedlost přestavěná v roce 1835." }
+  sources: [*nusle]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E04
+  style_variant: plain
+  typology: null
+  built: 1835
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E04 }
+
+- id: na-dolinach-47
+  name: { cs: "Dům Na dolinách 47", en: "House at Na dolinách 47" }
+  location: { lat: 50.05714, lon: 14.43026, osm: "way/49852548" }
+  district: "Praha 4"
+  summary: { en: "Listed functionalist-era house of 1936 by Bertold Schwarz.", cs: "Chráněný dům z roku 1936 podle návrhu Bertolda Schwarze." }
+  sources: [*nusle]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: functionalist
+  typology: null
+  built: 1936
+  architect: "Bertold Schwarz"
+  facade_notes: *nodesc
+  override: { era: E08, ornament: 0 }
+
+- id: belka-villa
+  name: { cs: "Vila Bělka", en: "Bělka Villa" }
+  location: { lat: 50.06344, lon: 14.42772, osm: "way/49811318" }
+  district: "Praha 4"
+  summary: { en: "18th-century homestead turned into a neo-Gothic villa in 1902–1903.", cs: "Usedlost z 18. století přeměněná v letech 1902–1903 na novogotickou vilu." }
+  sources: [*nusle]
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline matched by position only."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: rich
+  typology: null
+  built: [1902, 1903]
+  architect: "Vojtěch Procházka"
+  facade_notes: { en: "Neo-Gothic remodelling of an older house.", cs: "Novogotická přestavba staršího domu." }
+  override: { era: E05, window: lancet }
+
+- id: city-green-court
+  name: { cs: "City Green Court", en: "City Green Court" }
+  location: { lat: 50.05054, lon: 14.43505, osm: "relation/7283770", wikidata: "Q53757296" }
+  district: "Praha 4"
+  summary: { en: "White office block on the Pankrác plain by Richard Meier's firm, finished in 2012.", cs: "Bílá kancelářská budova na pankrácké pláni od ateliéru Richarda Meiera, dokončená v roce 2012." }
+  sources:
+    - { url: "https://group.skanska.com/projects/57388/City-Green-Court", title: "Skanska: City Green Court (found by search)", accessed: 2026-12-29 }
+    - { url: "https://meierpartners.com/project/city-green-court", title: "Meier Partners: City Green Court (found by search)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: office
+  typology: null
+  built: 2012
+  architect: "Richard Meier & Partners, Cuboid Architekti"
+  facade_notes: { en: "Light-coloured office front with large glazing; details are our estimate.", cs: "Světlé kancelářské průčelí s velkým zasklením; podrobnosti odhadujeme." }
+  override: { era: E14, wall: "#EDEDE8", window: ribbon, ornament: 0, ground_floor: lobby }
+
+- id: main-point-pankrac
+  name: { cs: "Main Point Pankrác", en: "Main Point Pankrác" }
+  location: { lat: 50.0493, lon: 14.43708, osm: "way/633322581", wikidata: "Q40091277" }
+  district: "Praha 4"
+  summary: { en: "Office complex of rounded ten-storey blocks on Milevská, finished about 2017–2018.", cs: "Kancelářský komplex zaoblených desetipodlažních domů v Milevské, dokončený kolem let 2017–2018." }
+  sources:
+    - { url: "https://projects.pilkington.com/global/show/7176/Main-Point-Pankrac-Prague-Czech-Republic.aspx", title: "Pilkington reference: Main Point Pankrác (found by search)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/633322581", title: "OpenStreetMap way 633322581 (start_date 2017-12-06)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: true
+  image: null
+  era: E14
+  style_variant: office
+  typology: null
+  built: 2017
+  architect: "DAM architekti"
+  facade_notes: { en: "Rounded triangular plans with glazed fronts.", cs: "Zaoblené trojúhelníkové půdorysy s prosklenými fasádami." }
+  override: { era: E14, wall_material: glass, window: curtain, corner: rounded, ornament: 0 }
+
+- id: kavci-hory-office-park
+  name: { cs: "Kavčí hory Office Park", en: "Kavčí hory Office Park" }
+  location: { lat: 50.05178, lon: 14.4307, osm: "way/71933225", wikidata: "Q88307824" }
+  district: "Praha 4"
+  summary: { en: "Modern office building near the television centre, finished in 2008.", cs: "Moderní kancelářská budova u televizního centra, dokončená v roce 2008." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/71933225", title: "OpenStreetMap way 71933225 (start_date 2008-06-25, 16 levels)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Only OpenStreetMap was used for the date and height."
+  estimate: true
+  image: null
+  era: E14
+  style_variant: office
+  typology: null
+  built: 2008
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E14, window: curtain, ornament: 0 }
+
+- id: mayhouse-office
+  name: { cs: "Mayhouse", en: "Mayhouse" }
+  location: { lat: 50.05542, lon: 14.4385, osm: "way/697127217", wikidata: "Q66667185" }
+  district: "Praha 4"
+  summary: { en: "Five-storey office building in Pankrác dated 2019.", cs: "Pětipodlažní kancelářská budova na Pankráci z roku 2019." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/697127217", title: "OpenStreetMap way 697127217 (start_date 2019, 5 levels)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Only OpenStreetMap was used."
+  estimate: true
+  image: null
+  era: E14
+  style_variant: office
+  typology: null
+  built: 2019
+  architect: null
+  facade_notes: *nodesc
+  override: { era: E14, window: ribbon, ornament: 0 }

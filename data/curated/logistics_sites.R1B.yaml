@@ -1,0 +1,67 @@
+# Police stations of ring 1, part B "south" (Nusle, Pankrác, Podolí), format of logistics_sites.police.yaml.
+# Researched 2026-12-29. Already recorded: MO Smíchov and the municipal OŘ Praha 5 (police file), the Smíchov and
+# Jinonice ambulance bases (emergency_stations.yaml). No city fire station lies in these cadastres.
+
+- id: police-state-mo-nusle
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Nusle", en: "Police CR Local Department Nusle" }
+  location: { lat: 50.06170, lon: 14.44391, osm: "node/3305872461" }
+  district: "Praha 4"
+  summary: { en: "State-police local department on Svatoslavova in Nusle.", cs: "Místní oddělení státní policie ve Svatoslavově ulici v Nuslích." }
+  address: "Svatoslavova 288/10, 145 00 Praha 4"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/mistni-oddeleni-nusle", title: "Policie ČR: MO Nusle (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/3305872461", title: "OpenStreetMap police node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: police-state-mo-pankrac
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Pankrác", en: "Police CR Local Department Pankrác" }
+  location: { lat: 50.06134, lon: 14.42620, osm: "node/3305872462" }
+  district: "Praha 4"
+  summary: { en: "State-police local department at the northern end of Na Pankráci.", cs: "Místní oddělení státní policie na severním konci ulice Na Pankráci." }
+  address: "Na Pankráci 403/9, 140 00 Praha 4"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/mistni-oddeleni-pankrac", title: "Policie ČR: MO Pankrác (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/3305872462", title: "OpenStreetMap police node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: police-state-mo-podoli
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Podolí", en: "Police CR Local Department Podolí" }
+  location: { lat: 50.04826, lon: 14.43188, osm: "node/776032742" }
+  district: "Praha 4"
+  summary: { en: "State-police local department on Milevská by Pankrác.", cs: "Místní oddělení státní policie v Milevské ulici u Pankráce." }
+  address: "Milevská 875/4, 140 00 Praha 4"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/mistni-oddeleni-podoli", title: "Policie ČR: MO Podolí (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/776032742", title: "OpenStreetMap police node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: police-municipal-or-praha-4
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 4", en: "Municipal Police District Directorate Praha 4" }
+  location: { lat: 50.06262, lon: 14.44104, osm: "way/220808112" }
+  district: "Praha 4"
+  summary: { en: "District directorate of the city police for Praha 4 on Táborská in Nusle.", cs: "Obvodní ředitelství městské policie pro Prahu 4 v Táborské ulici v Nuslích." }
+  address: "Táborská 1691/32a, Praha 4"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-4", title: "Městská policie hl. m. Prahy, OŘ Praha 4", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/220808112", title: "OpenStreetMap: Městská policie Praha 4", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null

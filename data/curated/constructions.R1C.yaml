@@ -1,0 +1,251 @@
+# Construction projects of ring 1, part C "west and north" (Dejvice, Střešovice, Břevnov, Bubeneč, Hradčany, Troja).
+# Format: constructions.C1.yaml. Checked 2026-12-29. All are `left_out` of the game: C1-C3 and R1A already
+# fill the 12 project slots of projects.py, and none of these has a published outline.
+# Not listed: the Troja footbridge (already rebuilt and open); the Great Strahov Stadium (no decided project).
+- id: con-zoo-arktida
+  left_out: "No published outline or heights."
+  name: { cs: "Zoo Praha: expozice Arktida", en: "Prague Zoo: Arctic exhibit (Arktida)" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.1190, lon: 14.4015, osm: "relation/2412567" }
+  district: "Praha-Troja"
+  status: under_construction        # works began early 2025
+  start: { value: "2025-01", source: 0 }
+  expected_end: { value: "2028-07", source: 1 }
+  owner: "Zoologická zahrada hl. m. Prahy"
+  summary: { en: "A new home for polar bears and seals in the north-west of the zoo, more than 8,000 m2 with enclosures and pools, built by Metrostav DIZ for about 755 million CZK. Work began in early 2025.", cs: "Nový domov ledních medvědů a tuleňů na severozápadě zoo, přes 8000 m2 s výběhy a bazény. Staví Metrostav DIZ zhruba za 755 milionů Kč, práce začaly počátkem roku 2025." }
+  before: { en: "A sloping corner of the zoo behind a site fence.", cs: "Svažitý kout zoo za plotem staveniště." }
+  after: { en: "Cooled pools and enclosures with underwater views and a restaurant.", cs: "Chlazené bazény a výběhy s podvodními průhledy a restaurace." }
+  site:
+    - [50.1187, 14.4009]
+    - [50.1187, 14.4022]
+    - [50.1194, 14.4022]
+    - [50.1194, 14.4009]
+  today: { progress: { value: 0.5, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Contract price including VAT", cs: "Smluvní cena s DPH" }, value: 755, unit: "million CZK", source: 0 }
+  sources:
+    - { url: "https://www.irozhlas.cz/zpravy-domov/hluboke-bazeny-se-slanou-vodou-i-vytvarno-od-sise-v-prazske-zoo-zacala-stavba_2503291734_jva", title: "iROZHLAS: construction of the Arctic exhibit began (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://noviny.metrostav.cz/02-2025/zoo-praha", title: "Metrostav newsletter: polar bears, opening July 2028 (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "No progress report from late 2026 was found; sources give 2028 or 2029. Point, fence outline and progress are our estimates."
+
+- id: con-slechtova-restaurace
+  left_out: "Restoration of an existing house; no new volume."
+  name: { cs: "Oprava Šlechtovy restaurace ve Stromovce", en: "Restoration of Šlechta's Restaurant in Stromovka" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.10471, lon: 14.41741, osm: "way/30025202", wikidata: "Q10407935" }
+  district: "Praha 7"
+  status: planned                   # contractor chosen April 2026; no site handover found
+  start: null
+  expected_end: { value: "2027", source: 0 }
+  owner: "Hlavní město Praha"
+  summary: { en: "The city chose Geosan Group in April 2026 to finish restoring the historic restaurant in Stromovka for 104.3 million CZK without VAT: interiors, kitchens, an outdoor arcade and a gazebo, about 13 months of work.", cs: "Město v dubnu 2026 vybralo Geosan Group na dokončení obnovy historické restaurace ve Stromovce za 104,3 milionu Kč bez DPH: interiéry, gastroprovozy, arkádu a altán, asi 13 měsíců prací." }
+  before: { en: "A long-closed historic garden restaurant, partly repaired.", cs: "Dlouho zavřená historická zahradní restaurace, zčásti opravená." }
+  after: { en: "A reopened restaurant with an arcade and gazebo in the park.", cs: "Znovu otevřená restaurace s arkádou a altánem v parku." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Contract price without VAT", cs: "Cena zakázky bez DPH" }, value: 104.3, unit: "million CZK", source: 1 }
+  sources:
+    - { url: "https://www.novinykraje.cz/praha/2026/04/14/praha-dokonci-rekonstrukci-slechtovy-restaurace-vybrala-stavebni-firmu/", title: "Noviny kraje: contractor chosen (2026-04-14, read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://www.archiweb.cz/en/news/opravu-slechtovy-restaurace-dokonci-firma-geosan-za-104-milionu-korun", title: "Archiweb: Geosan to finish the repair (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Whether work has started on site was not confirmed. The house itself is in landmarks.R1C."
+
+- id: con-rail-vystaviste-dejvice
+  left_out: "In preparation; tunnel alignment not published as usable geometry."
+  name: { cs: "Železnice Praha-Výstaviště – Praha-Dejvice s tunelem", en: "Výstaviště – Dejvice railway with tunnel" }
+  area: pilot
+  kind: station
+  location: { lat: 50.09713, lon: 14.39963, osm: "way/30031243" }
+  district: "Praha 6"
+  status: planned
+  start: { value: "2028", source: 0 }
+  expected_end: { value: "2032", source: 0 }
+  owner: "Správa železnic"
+  summary: { en: "Part of the airport and Kladno line: double track and electrification, on the surface through Stromovka and then in a tunnel to a new sunken Dejvice station linked to metro A at Hradčanská. Building is expected in 2028-2032.", cs: "Část trati na letiště a do Kladna: dvoukolejná elektrizovaná trať, po povrchu Stromovkou a dál tunelem do nové zahloubené stanice Praha-Dejvice s přestupem na metro A na Hradčanské. Stavba se čeká 2028–2032." }
+  before: { en: "A single non-electrified track with level crossings and the old station house.", cs: "Jednokolejná neelektrizovaná trať s přejezdy a stará nádražní budova." }
+  after: { en: "A tunnel and a new station below ground; level crossings removed.", cs: "Tunel a nová podzemní stanice, přejezdy zrušené." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 800, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "New underground Praha-Dejvice station with a transfer to metro A.", cs: "Nová podzemní stanice Praha-Dejvice s přestupem na metro A." }
+    figures: []
+  sources:
+    - { url: "https://www.praha7.cz/temata/verejny-prostor/zeleznice-na-letiste/", title: "Praha 7: railway to the airport, scope and 2028-2032", accessed: 2026-12-29 }
+    - { url: "https://zeleznicenaletiste.cz/-/hledame-projektanta-modernizace-useku-z-vystaviste-do-dejvic", title: "Správa železnic: designer for Výstaviště-Dejvice (seen as a search result)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Older releases announced a 2026 start; the newer district page gives 2028-2032. Point is today's station."
+
+- id: con-rail-dejvice-veleslavin
+  left_out: "In preparation; a bored tunnel without published geometry."
+  name: { cs: "Železnice Praha-Dejvice – Praha-Veleslavín", en: "Dejvice – Veleslavín railway" }
+  area: pilot
+  kind: station
+  location: { lat: 50.09713, lon: 14.39963, osm: "way/30031243" }
+  district: "Praha 6"
+  status: planned
+  start: { value: "2027-07", source: 0 }
+  expected_end: { value: "2030-12", source: 0 }
+  owner: "Správa železnic"
+  summary: { en: "The next section of the airport line runs wholly underground in two bored tunnels from Dejvice towards Veleslavín, double-track and electrified.", cs: "Navazující úsek trati na letiště vede celý pod zemí dvěma raženými tunely z Dejvic k Veleslavínu, dvoukolejně a s elektrizací." }
+  before: { en: "A single surface track across Dejvice and Střešovice.", cs: "Jedna povrchová kolej přes Dejvice a Střešovice." }
+  after: { en: "Trains in tunnels; the surface corridor is freed.", cs: "Vlaky v tunelech, povrchový koridor se uvolní." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 600, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "The surface line through Dejvice is replaced by tunnels.", cs: "Povrchovou trať přes Dejvice nahradí tunely." }
+    figures: []
+  sources:
+    - { url: "https://www.spravazeleznic.cz/zeleznice-na-letiste/useky/modernizace-trati-praha-dejvice-praha-veleslavin", title: "Správa železnic: Dejvice - Veleslavín section (read via search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Dates come from a 2024 project sheet seen only as a search summary; the neighbouring section has since slipped to 2028."
+
+- id: con-ctvrty-kvadrant
+  left_out: "Design study; no permitted outline or heights published."
+  name: { cs: "4. kvadrant Vítězného náměstí", en: "Fourth Quadrant of Victory Square" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.10050, lon: 14.39550, osm: "way/502786275" }
+  district: "Praha 6"
+  status: planned
+  start: null
+  expected_end: { value: "2029", source: 0 }
+  owner: "Fourth Quadrant (Penta Real Estate, Sekyra Group, Kaprain)"
+  summary: { en: "The north-western corner of Victory Square is to be built with flats, offices, shops, a Prague 6 cultural centre and a university building. Benthem Crouwel and OVA won the design competition in 2023.", cs: "Severozápadní nároží Vítězného náměstí mají zaplnit byty, kanceláře, obchody, kulturní centrum Prahy 6 a budova vysoké školy. Soutěž o návrh v roce 2023 vyhráli Benthem Crouwel a OVA." }
+  before: { en: "An open, unbuilt corner of the roundabout square.", cs: "Volné, nezastavěné nároží kruhového náměstí." }
+  after: { en: "A new block closing the square, with public space.", cs: "Nový blok uzavírající náměstí, s veřejným prostorem." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 600, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes: []
+    figures: []
+  sources:
+    - { url: "https://praha.camp/en/prague-tomorrow/project/4th-quadrant", title: "CAMP: 4th quadrant (page updated 2024)", accessed: 2026-12-29 }
+    - { url: "https://www.earch.cz/architektura/clanek/vitezne-namesti-bude-mit-ctvrty-kvadrant", title: "earch.cz: competition proposals (seen as a search result)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "No building permit found. Other listings give a start in 2027 and completion 2031. Point is on the square, not the plot."
+
+- id: con-vscht-vitezne-namesti
+  left_out: "In design; no outline published."
+  name: { cs: "Nová budova VŠCHT na Vítězném náměstí", en: "New UCT Prague building on Victory Square" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.10335, lon: 14.38983, osm: "node/296650336" }
+  district: "Praha 6"
+  status: planned                   # design phase opened 2026-07-28
+  start: { value: "2029", source: 0 }
+  expected_end: { value: "2031-06", source: 0 }
+  owner: "Vysoká škola chemicko-technologická v Praze"
+  summary: { en: "The chemistry university plans a three-storey cube linking its Dejvice campus with the Fourth Quadrant, designed by ra15 and mackovič architecture. Design work started in July 2026; building is expected 2029-2031.", cs: "Chemická vysoká škola chystá třípodlažní kvádr propojující dejvický kampus se 4. kvadrantem, od ra15 a mackovič architecture. Projektování začalo v červenci 2026, stavět se má 2029–2031." }
+  before: { en: "Open land by the campus and the square.", cs: "Volná plocha mezi kampusem a náměstím." }
+  after: { en: "A teaching building closing the campus towards the square.", cs: "Výuková budova uzavírající kampus k náměstí." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 300, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Estimated construction cost without VAT", cs: "Odhad nákladů stavby bez DPH" }, value: 1.4, unit: "billion CZK", source: 0 }
+  sources:
+    - { url: "https://praha.camp/en/prague-tomorrow/project/new-building-of-the-university-of-chemistry-and-technology-prague", title: "CAMP: new building of UCT Prague", accessed: 2026-12-29 }
+    - { url: "https://praha.camp/en/prague-tomorrow/project/4th-quadrant", title: "CAMP: 4th quadrant, UCT part of the programme", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Plot position not published; the point is today's VŠCHT building at Technická 5."
+
+- id: con-dejvicke-divadlo
+  left_out: "A rear extension of one house, outline not published."
+  name: { cs: "Rekonstrukce a přístavba Dejvického divadla", en: "Dejvice Theatre reconstruction and extension" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.10668, lon: 14.39314, osm: "node/296801717" }
+  district: "Praha 6"
+  status: under_construction        # theatre plays at the former Galaxie cinema since September 2025
+  start: { value: "2025", source: 0 }
+  expected_end: null
+  owner: "Městská část Praha 6"
+  summary: { en: "Prague 6 is rebuilding the Dejvice Theatre with an extension into the courtyard that raises the hall from 150 to 200 seats, for about 72 million CZK. Meanwhile the company plays in a former cinema in Háje.", cs: "Praha 6 přestavuje Dejvické divadlo s přístavbou do dvora, hlediště se zvětší ze 150 na 200 míst za asi 72 milionů Kč. Soubor mezitím hraje v bývalém kině na Hájích." }
+  before: { en: "A small repertory theatre of about 150 seats.", cs: "Malé repertoárové divadlo asi se 150 místy." }
+  after: { en: "A 200-seat theatre with more back-stage space.", cs: "Divadlo pro 200 diváků s větším zázemím." }
+  site:
+    - [50.10655, 14.39295]
+    - [50.10655, 14.39335]
+    - [50.10680, 14.39335]
+    - [50.10680, 14.39295]
+  today: { progress: { value: 0.5, estimate: true } }
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Cost of the works", cs: "Cena stavby" }, value: 72.4, unit: "million CZK", source: 0 }
+      - { what: { en: "Seats after the works", cs: "Míst po přestavbě" }, value: 200, unit: "seats", source: 0 }
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/kultura-dejvicke-divadlo-rekonstrukce-navrat-299015", title: "Seznam Zprávy: theatre during the reconstruction (read via search summary)", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/objevujte/dejvicke-divadlo/", title: "Prague.eu: Dejvice Theatre, temporary venue", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Return date not confirmed (the 2024 plan said mid-2026). Fence outline and progress are estimates."
+
+- id: con-solinova-domov-senioru
+  left_out: "Reconstruction of existing houses; outline not published."
+  name: { cs: "Domov pro seniory v Šolínově ulici", en: "Šolínova care home reconstruction" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.10159, lon: 14.39245, osm: "way/287705058" }
+  district: "Praha 6"
+  status: planned                   # contract with Konsit signed 2026-09-29
+  start: null
+  expected_end: { value: "2028", source: 0 }
+  owner: "Hlavní město Praha"
+  summary: { en: "The city is turning three historic houses in Šolínova into a barrier-free care home for up to 99 residents with a café and garden, for about 950 million CZK. The builder's contract was signed in autumn 2026.", cs: "Město přestavuje tři historické domy v Šolínově na bezbariérový domov pro až 99 seniorů s kavárnou a zahradou za asi 950 milionů Kč. Smlouvu se stavební firmou podepsalo na podzim 2026." }
+  before: { en: "Three older institutional houses awaiting repair.", cs: "Tři starší ústavní domy čekající na opravu." }
+  after: { en: "A barrier-free home with 69 rooms, a café and garden.", cs: "Bezbariérový domov se 69 pokoji, kavárnou a zahradou." }
+  site: null
+  buildings: []
+  removes: []
+  effects:
+    happiness_radius_m: { value: 300, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Cost", cs: "Náklady" }, value: 950, unit: "million CZK", source: 0 }
+  sources:
+    - { url: "https://nasregion.cz/historicke-trojdomi-v-dejvicke-solinove-ulici-se-vrati-ke-svemu-puvodnimu-ucelu-456548/", title: "Náš region (2026-10-07)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "One news source; the date work started on site is not given. Point is on the street, not the houses."

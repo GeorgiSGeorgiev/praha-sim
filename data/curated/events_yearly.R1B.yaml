@@ -1,0 +1,180 @@
+# Yearly events of ring 1, part B "south" (format of events_yearly.Y1.yaml). Checked 2026-12-29.
+# The Anděl farmers' market, the Smíchov embankment chilli festival and the student May Day are already in seasonal.F1.yaml.
+# `people_typical` is our estimate of people present at once.
+
+- id: yearly-nuselske-pivni-slavnosti
+  name: { cs: "Nuselské pivní slavnosti", en: "Nusle beer festival" }
+  location: { lat: 50.06456, lon: 14.43574, osm: "way/42800603" }
+  district: "Praha 4"
+  kind: market
+  date_rule: { kind: nth_weekday, month: 9, weekday: sat, nth: 3 }
+  dates_known: ["2026-09-19"]
+  hours: ["13:00", "21:00"]
+  places:
+    - { name: "Park Na Fidlovačce", lat: 50.06456, lon: 14.43574, radius_m: 90 }
+  people_typical: 1500
+  estimate: true
+  look: { cs: "Stánky malých pivovarů, pivní sety a pódium v parku v nuselském údolí.", en: "Stalls of small breweries, beer benches and a stage in the park in the Nusle valley." }
+  summary: { cs: "Slavnost Prahy 4 v parku Na Fidlovačce s malými pivovary a hudbou, vstup zdarma. Sedmý ročník byl 19. září 2026.", en: "A free Praha 4 festival in Na Fidlovačce park with small breweries and music. The seventh edition was on 19 September 2026." }
+  recurs: true
+  sources:
+    - { url: "https://praha4.cz/nuselske-pivni-slavnosti-v-parku-na-fidlovacce/", title: "Praha 4: Nusle beer festival", accessed: 2026-12-29 }
+    - { url: "https://www.kudyznudy.cz/akce/nuselske-pivni-slavnosti-2024", title: "Kudy z nudy: 2026 edition", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The point is the theatre by the park. The third Saturday of September is our reading of the last two years; crowd is our estimate."
+  image: null
+
+- id: yearly-smichov-masopust
+  name: { cs: "Masopust Prahy 5", en: "Praha 5 carnival" }
+  location: { lat: 50.07600, lon: 14.40400 }
+  district: "Praha 5"
+  kind: parade
+  date_rule: { kind: nth_weekday, month: 2, weekday: thu, nth: 2 }
+  dates_known: ["2026-02-12"]
+  hours: ["17:00", "20:00"]
+  route: ["Arbesovo náměstí", "Štefánikova", "Lidická", "Na Bělidle", "Hořejší nábřeží"]
+  route_estimate: false
+  people_typical: 800
+  estimate: true
+  look: { cs: "Masky s muzikou jdou od Arbesova náměstí přes Anděl k nábřeží, kde je kluziště, dílny a soutěž masek.", en: "Masks with music walk from Arbes Square past Anděl to the embankment with an ice rink, workshops and a mask contest." }
+  summary: { cs: "Smíchovský masopust Prahy 5: průvod v 17 h od Arbesova náměstí přes Anděl na Hořejší nábřeží, kam dorazí kolem 18.30.", en: "Praha 5's carnival: the parade leaves Arbes Square at 17:00, passes Anděl and reaches Hořejší embankment around 18:30." }
+  recurs: true
+  sources:
+    - { url: "https://noviny.praha5.cz/02-2026/strana-26", title: "Praha 5 newsletter: carnival 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The second-Thursday rule rests on 2026 only. The start point is an estimate at Arbes Square; crowd is our estimate."
+  image: null
+
+- id: yearly-smichov-christmas-tree
+  name: { cs: "Rozsvěcení vánočního stromu na Smíchově", en: "Smíchov Christmas tree lighting" }
+  location: { lat: 50.07339, lon: 14.40472 }
+  district: "Praha 5"
+  kind: gathering
+  date_rule: { kind: fixed, from: "11-27", to: "12-03", weekday: sun }
+  dates_known: ["2026-11-29"]
+  hours: ["16:30", "18:00"]
+  places:
+    - { name: "náměstí 14. října", lat: 50.07339, lon: 14.40472, radius_m: 70 }
+  people_typical: 800
+  estimate: true
+  look: { cs: "Lidé před kostelem sv. Václava čekají na rozsvícení stromu.", en: "People wait in front of St Wenceslas church for the tree to light up." }
+  summary: { cs: "První adventní neděli Praha 5 rozsvěcí strom na náměstí 14. října před kostelem sv. Václava.", en: "On the first Sunday of Advent Praha 5 lights its tree on náměstí 14. října by St Wenceslas church." }
+  recurs: true
+  sources:
+    - { url: "https://www.praha5.cz/udalosti/", title: "Praha 5: events (seen as a search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Known from a search summary of the 2026 listing; the point is the church front; crowd and end time are our estimate."
+  image: null
+
+- id: yearly-cibulka-open
+  name: { cs: "Cibulka Open", en: "Cibulka Open family festival" }
+  location: { lat: 50.06706, lon: 14.35459 }
+  district: "Praha 5"
+  kind: gathering
+  date_rule: { kind: nth_weekday, month: 9, weekday: sun, nth: 1 }
+  dates_known: ["2026-09-06"]
+  hours: ["14:00", "21:00"]
+  places:
+    - { name: "usedlost Cibulka", lat: 50.06706, lon: 14.35459, radius_m: 120 }
+  people_typical: 1000
+  estimate: true
+  look: { cs: "Rodiny v lesoparku u usedlosti, dílny u čínského pavilonu, hudba a stánky.", en: "Families in the park by the homestead, workshops by the Chinese pavilion, music and stalls." }
+  summary: { cs: "Rodinný festival v areálu Cibulka v Košířích s prohlídkami, čtením a koncerty; pořádá ho Nadace rodiny Vlčkových, vstup zdarma.", en: "A free family festival at the Cibulka estate in Košíře with tours, readings and concerts, run by the Vlček Family Foundation." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/cibulka-open", title: "Kudy z nudy: Cibulka Open 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Date rule rests on 2026; point from the sights list; crowd is our estimate."
+  image: null
+
+- id: yearly-buchty-a-loutky-klamovka
+  name: { cs: "Buchty a loutky dětem", en: "Buchty a loutky children's puppet festival" }
+  location: { lat: 50.07179, lon: 14.37699, osm: "relation/14236626" }
+  district: "Praha 5"
+  kind: gathering
+  date_rule: { kind: nth_weekday, month: 9, weekday: sat, nth: 3 }
+  dates_known: ["2026-09-19"]
+  hours: ["12:00", "19:00"]
+  places:
+    - { name: "park Klamovka", lat: 50.07179, lon: 14.37699, radius_m: 100 }
+  people_typical: 600
+  estimate: true
+  look: { cs: "Loutková divadla, dílny a bazárek na trávě v parku.", en: "Puppet shows, workshops and a little flea market on the grass." }
+  summary: { cs: "Celodenní zářijový festival v parku Klamovka: divadlo souboru Buchty a loutky a hostů, dílny a koncert pro rodiny.", en: "An all-day September festival in Klamovka park with puppet theatre, workshops and a family concert." }
+  recurs: true
+  sources:
+    - { url: "https://prague.eu/cs/akce/buchty-a-loutky-detem/", title: "Prague.eu: Buchty a loutky dětem", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The date rule rests on 2026; hours and crowd are our estimate."
+  image: null
+
+- id: yearly-svandovo-open-day
+  name: { cs: "Den otevřených dveří Švandova divadla", en: "Švandovo Theatre open day" }
+  location: { lat: 50.07780, lon: 14.40390, osm: "way/30733896" }
+  district: "Praha 5"
+  kind: gathering
+  date_rule: { kind: nth_weekday, month: 9, weekday: sat, nth: 3 }
+  dates_known: ["2026-09-19"]
+  hours: ["11:00", "17:00"]
+  places:
+    - { name: "Švandovo divadlo", lat: 50.07780, lon: 14.40390, radius_m: 40 }
+  people_typical: 300
+  estimate: true
+  look: { cs: "Fronta a skupinky před divadlem ve Štefánikově, uvnitř prohlídky zákulisí.", en: "A queue and little groups outside the theatre on Štefánikova, with backstage tours inside." }
+  summary: { cs: "V rámci sousedských slavností Zažít město jinak otevírá Švandovo divadlo na den své prostory.", en: "As part of the Zažít město jinak neighbourhood day the Švandovo Theatre opens its house for a day." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/den-otevrenych-dveri-ve-svandove-divadle-1", title: "Kudy z nudy: open day 2026", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "Sources give the start as 10:00 or 11:00. Crowd is our estimate."
+  image: null
+
+- id: yearly-pankrac-prison-pieta
+  name: { cs: "Pieta v pankrácké věznici", en: "Commemoration at Pankrác prison" }
+  location: { lat: 50.05865, lon: 14.43899, osm: "way/49731842" }
+  district: "Praha 4"
+  kind: gathering
+  date_rule: { kind: fixed, from: "05-02", to: "05-05" }
+  dates_known: ["2025-05-02"]
+  hours: ["10:00", "11:00"]
+  places:
+    - { name: "Vazební věznice Pankrác", lat: 50.05865, lon: 14.43899, radius_m: 60 }
+  people_typical: 100
+  estimate: true
+  look: { cs: "Zástupci státu a města kladou věnce za oběti Pražského povstání a popravené.", en: "Representatives of state and city lay wreaths for the victims of the Prague Uprising and the executed." }
+  summary: { cs: "Kolem výročí Pražského povstání se v pankrácké věznici uctívá památka popravených; veřejnosti je areál přístupný jen omezeně.", en: "Around the anniversary of the Prague Uprising the executed are remembered in Pankrác prison; public access is limited." }
+  recurs: true
+  sources:
+    - { url: "https://advokatnidenik.cz/2025/05/02/pieta-na-pankraci-pripomnela-obeti-prazskeho-povstani-i-popravene/", title: "Advokátní deník: commemoration of 2 May 2025", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The date window, hours and crowd are estimates; no 2027 date is announced."
+  image: null
+
+- id: yearly-smichov-naplavka-soup-festival
+  name: { cs: "Podzimní polévkování na smíchovské náplavce", en: "Autumn soup festival on the Smíchov embankment" }
+  location: { lat: 50.07160, lon: 14.40950 }
+  district: "Praha 5"
+  kind: market
+  date_rule: { kind: nth_weekday, month: 10, weekday: sat, nth: 3 }
+  dates_known: ["2026-10-17"]
+  hours: ["11:00", "18:00"]
+  places:
+    - { name: "Smíchovská náplavka (Hořejší nábřeží)", lat: 50.07160, lon: 14.40950, radius_m: 120 }
+  people_typical: 800
+  estimate: true
+  look: { cs: "Stánky s polévkami podél řeky na smíchovské náplavce.", en: "Soup stalls along the river on the Smíchov quay." }
+  summary: { cs: "Podzimní akce na Hořejším nábřeží s polévkami od různých kuchařů; 2026 se konala 17. října.", en: "An autumn food event on Hořejší embankment with soups from different cooks; in 2026 it was on 17 October." }
+  recurs: true
+  sources:
+    - { url: "https://www.kdykde.cz/calendar/misto/cr/praha/smichovska-naplavka", title: "Kdykde: Smíchov embankment calendar (seen as a search summary)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Known from a search summary only; yearly repeat, hours, point and crowd are assumptions."
+  image: null

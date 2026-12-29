@@ -1,0 +1,393 @@
+# Landmark models of ring 1, part B "south": the crucial sights of Praha 4 and 5 in docs/sights-by-district.md.
+# Outlines, wall lines and roofs come from the IPR 3D model (body); the compositions (tiers) and all colours are
+# estimates of how each building looks, drawn with our own plain shapes. Schema: docs/landmark-models.md.
+# No IPR heights were measured for this batch: eave_m and most totals are estimates. Positions: OpenStreetMap, 2026-12-29.
+
+- id: prague-congress-centre
+  name: { cs: "Kongresové centrum Praha", en: "Prague Congress Centre" }
+  kind: hall
+  location: { lat: 50.06209, lon: 14.42853, osm: "way/8102317", wikidata: "Q12030040" }
+  height_m: { value: 26, estimate: true, note: "OSM tag height=26" }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "glazed fronts"
+      eave_m: { value: 22, estimate: true }
+      bay_m: { value: 7.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: ribbon, w: 6.4, h: 3.8, sill: 0.4, glass: "#46525A", frame: "#8D9295", panes: [3, 1] }
+        - { from: 5, to: 7, kind: none, wall: "#D5D3CC", cornice: 0.8 }
+        - { from: 7, to: 18.5, kind: ribbon, w: 6.6, h: 10.6, sill: 0.4, glass: "#5A6B74", frame: "#C9C7C0", panes: [4, 4] }
+        - { from: 18.5, to: 22, kind: none, wall: "#D5D3CC", cornice: 0.9 }
+  colours: { wall: "#D5D3CC", roof: "#B7BBBC", trim: "#C9C7C0", estimate: true }
+  materials: { wall: concrete, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/8102317", title: "OpenStreetMap way 8102317: outline, height, colours", accessed: 2026-12-29 }
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: walls and roofs used by the body part (CC BY 4.0)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Height, bands and colours are estimates."
+
+- id: podoli-waterworks
+  name: { cs: "Podolská vodárna", en: "Podolí Waterworks" }
+  kind: palace
+  location: { lat: 50.05618, lon: 14.41975, osm: "relation/325681", wikidata: "Q12045937" }
+  height_m: { value: 45, source: 0, note: "the tower" }
+  parts:
+    - type: body
+      name: building
+      also:
+        - { lat: 50.05685, lon: 14.4199 }
+        - { lat: 50.0565, lon: 14.42035 }
+        - { lat: 50.0565, lon: 14.41955 }
+        - { lat: 50.0572, lon: 14.41978 }
+    - type: fronts
+      name: "tall arched halls"
+      eave_m: { value: 18, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.5, kind: rect, w: 1.5, h: 2.2, sill: 1.2, rust: true, cornice: 0.4 }
+        - { from: 4.5, to: 15.5, kind: arch, w: 2.6, h: 8.6, sill: 1.0, order: column, shaft: 0.45, panes: [3, 6] }
+        - { from: 15.5, to: 18, kind: rect, w: 1.2, h: 1.2, sill: 0.6, cornice: 0.8 }
+  colours: { wall: "#D9CFB8", roof: "#8D8F8A", trim: "#E8E0CC", estimate: true }
+  materials: { wall: stone, roof: metal }
+  window: arched
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Podolsk%C3%A1_vod%C3%A1rna", title: "cs.wikipedia: Podolská vodárna, tower 45 m (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/325681", title: "OpenStreetMap relation 325681: outline", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Eave height, window bays, columns and colours are estimates; the tower is left to the IPR body; statues are not drawn."
+
+- id: plavecky-stadion-podoli
+  name: { cs: "Plavecký stadion Podolí", en: "Podolí Swimming Stadium" }
+  kind: hall
+  location: { lat: 50.05143, lon: 14.41768, osm: "way/8885559", wikidata: "Q12045555" }
+  height_m: { value: 14, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "glass hall under the stand"
+      eave_m: { value: 10, estimate: true }
+      bay_m: { value: 4.8, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4, kind: ribbon, w: 4.2, h: 2.8, sill: 0.5, glass: "#4A5D66", frame: "#C8C6BC", panes: [3, 2] }
+        - { from: 4, to: 8.8, kind: ribbon, w: 4.4, h: 4.0, sill: 0.3, glass: "#5B7680", frame: "#C8C6BC", panes: [3, 3] }
+        - { from: 8.8, to: 10, kind: none, wall: "#DAD7CC", cornice: 0.6 }
+  colours: { wall: "#DAD7CC", roof: "#A9A8A2", trim: "#C8C6BC", estimate: true }
+  materials: { wall: concrete, roof: concrete }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/8885559", title: "OpenStreetMap way 8885559: outline, glass building material", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Heights, glazing and colours are estimates. The stepped seats of the stand are only what the IPR model carries."
+
+- id: city-tower-pankrac
+  name: { cs: "City Tower", en: "City Tower" }
+  kind: tower
+  location: { lat: 50.05037, lon: 14.43616, osm: "way/182957682", wikidata: "Q3489939" }
+  height_m: { value: 109, source: 0 }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "glass curtain wall"
+      eave_m: { value: 109, source: 0 }
+      bay_m: { value: 3.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8, kind: ribbon, w: 3.4, h: 7, sill: 0.3, glass: "#3F5058", frame: "#C7CBCC", panes: [2, 2] }
+        - { from: 8, to: 33, kind: ribbon, w: 3.45, h: 24.4, sill: 0.3, glass: "#7C98A6", frame: "#E2E4E4", panes: [2, 7] }
+        - { from: 33, to: 58, kind: ribbon, w: 3.45, h: 24.4, sill: 0.3, glass: "#7C98A6", frame: "#E2E4E4", panes: [2, 7] }
+        - { from: 58, to: 83, kind: ribbon, w: 3.45, h: 24.4, sill: 0.3, glass: "#7C98A6", frame: "#E2E4E4", panes: [2, 7] }
+        - { from: 83, to: 105, kind: ribbon, w: 3.45, h: 21.4, sill: 0.3, glass: "#7C98A6", frame: "#E2E4E4", panes: [2, 6] }
+        - { from: 105, to: 109, kind: none, wall: "#E2E4E4", cornice: 0.4 }
+  colours: { wall: "#E2E4E4", roof: "#B9BEC0", trim: "#C7CBCC", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/City_Tower", title: "cs.wikipedia: City Tower, roof 109 m, 27 floors (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/182957682", title: "OpenStreetMap way 182957682", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Band heights, bay width and colours are estimates; the antenna is not drawn."
+
+- id: v-tower-pankrac
+  name: { cs: "V Tower", en: "V Tower" }
+  kind: tower
+  location: { lat: 50.04921, lon: 14.43594, osm: "way/455787585", wikidata: "Q21150764" }
+  height_m: { value: 104, source: 0 }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "floor bands and glass"
+      eave_m: { value: 100, estimate: true }
+      bay_m: { value: 3.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: ribbon, w: 3.2, h: 4.8, sill: 0.3, glass: "#3F4E55", frame: "#B8BBBA", panes: [2, 1] }
+        - { from: 6, to: 30, kind: ribbon, w: 3.3, h: 23, sill: 0.5, glass: "#5F7782", frame: "#EDEDE9", panes: [2, 7] }
+        - { from: 30, to: 54, kind: ribbon, w: 3.3, h: 23, sill: 0.5, glass: "#5F7782", frame: "#EDEDE9", panes: [2, 7] }
+        - { from: 54, to: 78, kind: ribbon, w: 3.3, h: 23, sill: 0.5, glass: "#5F7782", frame: "#EDEDE9", panes: [2, 7] }
+        - { from: 78, to: 99, kind: ribbon, w: 3.3, h: 20, sill: 0.5, glass: "#5F7782", frame: "#EDEDE9", panes: [2, 6] }
+        - { from: 99, to: 100, kind: none, wall: "#EDEDE9", cornice: 0.3 }
+  colours: { wall: "#EDEDE9", roof: "#C3C6C6", trim: "#B8BBBA", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/V_Tower", title: "cs.wikipedia: V Tower, roof 104 m, 30 floors (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/455787585", title: "OpenStreetMap way 455787585", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Band heights, bay width and colours are estimates. The V shape is whatever the IPR body measures; check in the preview that the tower is in the model."
+
+- id: zlaty-andel
+  name: { cs: "Zlatý Anděl", en: "Zlatý Anděl" }
+  kind: hall
+  location: { lat: 50.07142, lon: 14.40375, osm: "way/30636703", wikidata: "Q5579128" }
+  height_m: { value: 33, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "printed glass fronts"
+      eave_m: { value: 28, estimate: true }
+      bay_m: { value: 2.7, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: ribbon, w: 2.6, h: 4.2, sill: 0.2, glass: "#2F3B41", frame: "#6F767A", panes: [1, 1] }
+        - { from: 5, to: 15, kind: ribbon, w: 2.66, h: 9.6, sill: 0.2, glass: "#4D6470", frame: "#9AA3A6", panes: [2, 3] }
+        - { from: 15, to: 25, kind: ribbon, w: 2.66, h: 9.6, sill: 0.2, glass: "#6B7F86", frame: "#B49B62", panes: [2, 3] }
+        - { from: 25, to: 28, kind: ribbon, w: 2.66, h: 2.6, sill: 0.2, glass: "#8496A0", frame: "#B9C0C2", panes: [2, 1] }
+  colours: { wall: "#7C8A90", roof: "#A6ABAC", trim: "#B49B62", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Zlat%C3%BD_And%C4%9Bl", title: "cs.wikipedia: Zlatý Anděl, printed glass (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/30636703", title: "OpenStreetMap way 30636703", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "All heights and colours are estimates. The angel and the texts are artworks and are not drawn; only a warmer frame colour sets the building apart."
+
+- id: winternitz-villa
+  name: { cs: "Winternitzova vila", en: "Winternitz Villa" }
+  kind: pavilion
+  location: { lat: 50.06735, lon: 14.38852, osm: "way/49790224", wikidata: "Q28802558" }
+  height_m: { value: 11, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "ivory walls with square windows"
+      eave_m: { value: 10, estimate: true }
+      bay_m: { value: 3.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 3.2, kind: rect, w: 1.2, h: 1.1, sill: 1.2, panes: [2, 1] }
+        - { from: 3.2, to: 6.6, kind: rect, w: 1.9, h: 1.8, sill: 0.8, frame: "#F4F1E6", panes: [3, 2] }
+        - { from: 6.6, to: 9.6, kind: rect, w: 1.4, h: 1.3, sill: 0.9, panes: [2, 1] }
+        - { from: 9.6, to: 10, kind: none, cornice: 0.15 }
+  colours: { wall: "#EFE6CC", roof: "#9A9B97", trim: "#F4F1E6", estimate: true }
+  materials: { wall: plaster, roof: bitumen }
+  window: square
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Winternitzova_vila", title: "cs.wikipedia: Winternitzova vila, ivory facade, three storeys (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/49790224", title: "OpenStreetMap way 49790224", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Heights and window layout are estimates; Loos's windows differ from front to front and were not read from plans."
+
+- id: bertramka
+  name: { cs: "Bertramka", en: "Bertramka" }
+  kind: palace
+  location: { lat: 50.07037, lon: 14.39518, osm: "way/49788595", wikidata: "Q549551" }
+  height_m: { value: 10, estimate: true }
+  parts:
+    - type: body
+      name: house
+      also:
+        - { lat: 50.07062, lon: 14.39484 }
+        - { lat: 50.07053, lon: 14.39475 }
+    - type: fronts
+      name: "house and farm wings"
+      eave_m: { value: 6.5, estimate: true }
+      bay_m: { value: 3.0, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 3.2, kind: segment, w: 1.0, h: 1.4, sill: 1.2, panes: [2, 2] }
+        - { from: 3.2, to: 6, kind: rect, w: 1.05, h: 1.7, sill: 0.8, hood: triangle, panes: [2, 3] }
+        - { from: 6, to: 6.5, kind: none, cornice: 0.35 }
+  colours: { wall: "#E9D8A6", roof: "#9E5540", trim: "#F5EFDD", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Bertramka", title: "cs.wikipedia: Bertramka, house, loggia and barns (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/49788595", title: "OpenStreetMap way 49788595 and the barns beside it", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Heights, windows and colours are estimates; the outside stair and loggia are not drawn."
+
+- id: smichov-station
+  name: { cs: "Nádraží Praha-Smíchov", en: "Praha-Smíchov railway station" }
+  kind: station
+  location: { lat: 50.06105, lon: 14.41005, osm: "way/49356820" }
+  height_m: { value: 15, estimate: true }
+  parts:
+    - type: body
+      name: "departure building"
+      also:
+        - { lat: 50.06128, lon: 14.41003 }
+    - type: fronts
+      name: "station fronts"
+      eave_m: { value: 12, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.4, kind: ribbon, w: 3.4, h: 3.2, sill: 0.5, glass: "#47565E", frame: "#77756F", panes: [3, 2] }
+        - { from: 4.4, to: 11, kind: rect, w: 2.2, h: 5.4, sill: 0.6, panes: [3, 5] }
+        - { from: 11, to: 12, kind: none, cornice: 0.6 }
+  colours: { wall: "#CFC3A8", roof: "#8C8A84", trim: "#E3DCCB", estimate: true }
+  materials: { wall: stone, roof: bitumen }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Praha-Sm%C3%ADchov_(n%C3%A1dra%C5%BE%C3%AD)", title: "cs.wikipedia: Praha-Smíchov, departure building of 1953-1956 (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/49356820", title: "OpenStreetMap way 49356820", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Choice of the outline and every size and colour are estimates; the station is being rebuilt."
+
+- id: csob-headquarters-radlice
+  name: { cs: "Ústředí ČSOB v Radlicích", en: "ČSOB headquarters, Radlice" }
+  kind: hall
+  location: { lat: 50.0584, lon: 14.3868, osm: "relation/6761366", wikidata: "Q40334447" }
+  height_m: { value: 18, estimate: true, note: "OSM tag height=18" }
+  parts:
+    - type: body
+      name: "the older building"
+    - type: fronts
+      name: "glass storeys"
+      eave_m: { value: 15, estimate: true }
+      bay_m: { value: 2.7, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.5, kind: ribbon, w: 2.6, h: 3.6, sill: 0.3, glass: "#3F545C", frame: "#A7A9A4", panes: [2, 1] }
+        - { from: 4.5, to: 8, kind: ribbon, w: 2.66, h: 2.8, sill: 0.4, glass: "#607C84", frame: "#C5C8C2", panes: [2, 1] }
+        - { from: 8, to: 11.5, kind: ribbon, w: 2.66, h: 2.8, sill: 0.4, glass: "#607C84", frame: "#C5C8C2", panes: [2, 1] }
+        - { from: 11.5, to: 15, kind: ribbon, w: 2.66, h: 2.8, sill: 0.4, glass: "#607C84", frame: "#C5C8C2", panes: [2, 1] }
+  colours: { wall: "#C5C8C2", roof: "#6E8F55", trim: "#A7A9A4", estimate: true }
+  materials: { wall: metal, roof: bitumen }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C3%9Ast%C5%99ed%C3%AD_%C4%8CSOB", title: "cs.wikipedia: Ústředí ČSOB, two buildings with roof gardens (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/6761366", title: "OpenStreetMap relation 6761366 (height 18, grass roof) and way 610201101", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The second building of 2019 stands on other ground and is drawn by the city's own rules. Storey bands and colours are estimates; roof gardens show only as a green roof colour."
+
+- id: devin-water-tower
+  name: { cs: "Vodárenská věž Děvín", en: "Děvín Water Tower" }
+  kind: tower
+  location: { lat: 50.05262, lon: 14.39937, osm: "way/50215302", wikidata: "Q107467362" }
+  height_m: { value: 50, source: 0 }
+  parts:
+    - name: "north cylinder"
+      lat: 50.052638
+      lon: 14.39937
+      plan: circle
+      plan_w_m: { value: 1.8, source: 0 }
+      plan_d_m: { value: 1.8, source: 0 }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 48, estimate: true }
+      roof: flat
+      roof_top_m: { value: 50, source: 0 }
+      snap: false
+      finial: none
+      openings_style: none
+      colours: { wall: "#3E6FA8", roof: "#F0F0EC", trim: "#F0F0EC", estimate: true }
+    - name: "south-east cylinder"
+      lat: 50.052609
+      lon: 14.399403
+      plan: circle
+      plan_w_m: { value: 1.8, source: 0 }
+      plan_d_m: { value: 1.8, source: 0 }
+      azimuth_deg: { value: 120, estimate: true }
+      body_top_m: { value: 48, estimate: true }
+      roof: flat
+      roof_top_m: { value: 50, source: 0 }
+      snap: false
+      finial: none
+      openings_style: none
+      colours: { wall: "#E0B73A", roof: "#F0F0EC", trim: "#F0F0EC", estimate: true }
+    - name: "south-west cylinder"
+      lat: 50.052609
+      lon: 14.399337
+      plan: circle
+      plan_w_m: { value: 1.8, source: 0 }
+      plan_d_m: { value: 1.8, source: 0 }
+      azimuth_deg: { value: 240, estimate: true }
+      body_top_m: { value: 48, estimate: true }
+      roof: flat
+      roof_top_m: { value: 50, source: 0 }
+      snap: false
+      finial: none
+      openings_style: none
+      colours: { wall: "#3E6FA8", roof: "#F0F0EC", trim: "#F0F0EC", estimate: true }
+  colours: { wall: "#3E6FA8", roof: "#F0F0EC", trim: "#F0F0EC", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vod%C3%A1rensk%C3%A1_v%C4%9B%C5%BE_D%C4%9Bv%C3%ADn", title: "cs.wikipedia: 50 m, three cylinders of 1.8 m, blue and yellow cladding (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/50215302", title: "OpenStreetMap way 50215302: footprint about 7 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Spacing and orientation of the three cylinders and which one is yellow are estimates; the links between them and the glass stair casing are not drawn."
+
+- id: nusle-town-hall
+  name: { cs: "Nuselská radnice", en: "Nusle Town Hall" }
+  kind: town-hall-tower
+  location: { lat: 50.06245, lon: 14.44017, osm: "way/220808061", wikidata: "Q12041488" }
+  height_m: { value: 32, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "neo-Renaissance fronts"
+      eave_m: { value: 15, estimate: true }
+      bay_m: { value: 3.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: arch, w: 1.5, h: 3.2, sill: 0.8, rust: true, cornice: 0.35 }
+        - { from: 5, to: 9.8, kind: rect, w: 1.25, h: 2.6, sill: 1.0, order: pilaster, shaft: 0.25, hood: triangle, panes: [2, 3] }
+        - { from: 9.8, to: 14.2, kind: arch, w: 1.2, h: 2.4, sill: 0.9, order: pilaster, shaft: 0.25, panes: [2, 3] }
+        - { from: 14.2, to: 15, kind: none, cornice: 0.7 }
+  colours: { wall: "#E1CDA3", roof: "#6E9A87", trim: "#F2E9D2", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Nuselsk%C3%A1_radnice", title: "cs.wikipedia: Nuselská radnice, arcade, towers with copper domes (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/220808061", title: "OpenStreetMap way 220808061", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Heights, bays and colours are estimates; the towers are left to the IPR body."

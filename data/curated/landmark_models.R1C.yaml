@@ -1,0 +1,484 @@
+# Landmark models of ring 1, part C "west and north": the sights of category 1 in docs/sights-by-district.md (Praha 6, 7, Troja),
+# with St Norbert and the Strahov transmitter. Heights marked `measured: osm` come from OSM building:part or chimney tags
+# (2026-12-29); wall heights, compositions (tiers) and all colours are estimates drawn with our own plain shapes.
+# Baba estate has no model: its villas are in notable_buildings.R1C. Schema: docs/landmark-models.md.
+
+- id: brevnov-monastery
+  name: { cs: "Břevnovský klášter s bazilikou svaté Markéty", en: "Břevnov Monastery with St Margaret's Basilica" }
+  kind: church
+  location: { lat: 50.08474, lon: 14.35643, osm: "way/31064702" }
+  height_m: { value: 59, measured: osm }
+  parts:
+    - type: body
+      name: church and convent
+      also:
+        - { lat: 50.08505, lon: 14.3560 }
+    - type: fronts
+      name: "Baroque walls"
+      eave_m: { value: 15, estimate: true }
+      bay_m: { value: 4.8, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: segment, w: 1.3, h: 2.6, sill: 1.6, rust: true, cornice: 0.3 }
+        - { from: 6, to: 14.2, kind: arch, w: 1.6, h: 4.6, sill: 1.4, order: pilaster, shaft: 0.35, panes: [2, 4] }
+        - { from: 14.2, to: 15, kind: none, cornice: 0.8 }
+    - name: "tower behind the choir"
+      lat: 50.08486
+      lon: 14.35668
+      plan: square
+      plan_w_m: { value: 10.5, estimate: true }
+      plan_d_m: { value: 10.5, measured: ipr, note: "the other side measures 9 m; square, so that no strip of the mapped roof is left beside it" }
+      azimuth_deg: { value: 260.1, measured: ipr }
+      body_top_m: { value: 38, measured: ipr }
+      roof: onion-lantern
+      roof_top_m: { value: 59, measured: osm }
+      openings_style: church
+      finial: cross
+  colours: { wall: "#E8CF9A", roof: "#9B5440", trim: "#F3EBD6", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: segmental
+  sources:
+    - { url: "https://www.openstreetmap.org/way/123144897", title: "OpenStreetMap building:part: tower 59 m, onion", accessed: 2026-12-29 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-margaret-in-brevnov", title: "Prague of a hundred towers: tower at the back with an octagonal onion dome and lantern", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The wavy front of the church is not drawn separately; wall heights, windows and colours are estimates."
+
+- id: muller-villa
+  name: { cs: "Müllerova vila", en: "Müller Villa" }
+  kind: palace
+  location: { lat: 50.09258, lon: 14.37845, osm: "way/31985572" }
+  height_m: { value: 12, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "white cube"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 3.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 3, kind: rect, w: 1.0, h: 1.0, sill: 1.2, frame: "#D8B12E", panes: [2, 1] }
+        - { from: 3, to: 7, kind: rect, w: 1.6, h: 1.4, sill: 1.2, frame: "#D8B12E", panes: [3, 2] }
+        - { from: 7, to: 11, kind: rect, w: 1.1, h: 1.1, sill: 1.3, frame: "#D8B12E", panes: [2, 2] }
+  colours: { wall: "#F2F0E8", roof: "#8A8C89", trim: "#D8B12E", estimate: true }
+  materials: { wall: plaster, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/M%C3%BCllerova_vila", title: "cs.wikipedia: flat-roofed villa of 1928-1930 (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "No published dimensions; height, window positions and the yellow frames are estimates."
+
+- id: national-technical-library
+  name: { cs: "Národní technická knihovna", en: "National Technical Library" }
+  kind: hall
+  location: { lat: 50.10393, lon: 14.39065, osm: "way/28090508" }
+  height_m: { value: 27, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "glass skin"
+      eave_m: { value: 24, estimate: true }
+      bay_m: { value: 3.0, estimate: true }
+      stretch: true
+      min_len_m: { value: 1.5, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.5, kind: ribbon, w: 2.8, h: 3.8, sill: 0.3, glass: "#3F4C52", frame: "#9AA4A6", panes: [2, 1] }
+        - { from: 4.5, to: 8.4, kind: ribbon, w: 2.9, h: 3.5, sill: 0.2, glass: "#8FA9A6", frame: "#C4CECD", panes: [3, 1] }
+        - { from: 8.4, to: 12.3, kind: ribbon, w: 2.9, h: 3.5, sill: 0.2, glass: "#8FA9A6", frame: "#C4CECD", panes: [3, 1] }
+        - { from: 12.3, to: 16.2, kind: ribbon, w: 2.9, h: 3.5, sill: 0.2, glass: "#8FA9A6", frame: "#C4CECD", panes: [3, 1] }
+        - { from: 16.2, to: 20.1, kind: ribbon, w: 2.9, h: 3.5, sill: 0.2, glass: "#8FA9A6", frame: "#C4CECD", panes: [3, 1] }
+        - { from: 20.1, to: 24, kind: ribbon, w: 2.9, h: 3.5, sill: 0.2, glass: "#8FA9A6", frame: "#C4CECD", panes: [3, 1] }
+  colours: { wall: "#AFC0BD", roof: "#8C9294", trim: "#D5DCDA", estimate: true }
+  materials: { wall: metal, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/N%C3%A1rodn%C3%AD_technick%C3%A1_knihovna", title: "cs.wikipedia: rounded square of about 70 x 70 m, six floors above ground, glass cladding (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Outline from the city model (about 70 x 70 m published); height and glazing are estimates."
+
+- id: hotel-international
+  name: { cs: "Hotel International", en: "Hotel International" }
+  kind: tower
+  location: { lat: 50.10935, lon: 14.39317, osm: "way/25550853" }
+  height_m: { value: 88, source: 0 }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "Socialist Realist wings"
+      eave_m: { value: 27, estimate: true }
+      bay_m: { value: 3.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.5, kind: arch, w: 1.6, h: 3.8, sill: 0.6, rust: true, cornice: 0.4 }
+        - { from: 5.5, to: 9, kind: rect, w: 1.3, h: 2.0, sill: 0.8, panes: [2, 2] }
+        - { from: 9, to: 12.5, kind: rect, w: 1.3, h: 2.0, sill: 0.8, panes: [2, 2] }
+        - { from: 12.5, to: 16, kind: rect, w: 1.3, h: 2.0, sill: 0.8, panes: [2, 2] }
+        - { from: 16, to: 19.5, kind: rect, w: 1.3, h: 2.0, sill: 0.8, panes: [2, 2] }
+        - { from: 19.5, to: 23, kind: rect, w: 1.3, h: 2.0, sill: 0.8, panes: [2, 2] }
+        - { from: 23, to: 25.5, kind: none, wall: "#9C6B45", cornice: 0.3 }
+        - { from: 25.5, to: 27, kind: none, cornice: 0.9, balustrade: true }
+    - name: "spire with chalice over the central tower"
+      lat: 50.10938
+      lon: 14.39345
+      plan: square
+      plan_w_m: { value: 7, estimate: true }
+      plan_d_m: { value: 7, estimate: true }
+      azimuth_deg: { value: 180, estimate: true }
+      bottom_m: { value: 58, estimate: true, note: "the roof of the city model under it lies 8 m below the 67 m of the source" }
+      body_top_m: { value: 74, measured: osm }
+      roof: spire
+      roof_top_m: { value: 88, source: 0 }
+      finial: ball
+      openings_style: none
+      snap: false
+  colours: { wall: "#D9CBAA", roof: "#6F8F7E", trim: "#EDE3C8", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/International_(hotel_v_Praze)", title: "cs.wikipedia: roof 67 m, top 88 m, chalice 10 m, star 1.5 m, sgraffito band (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/457871919", title: "OpenStreetMap building:part: tower parts 55, 61, 74 and 88 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The star is shown only as a finial (the tower generator has no star). Wing heights, windows and colours are estimates."
+
+- id: strahov-great-stadium
+  name: { cs: "Velký strahovský stadion", en: "Great Strahov Stadium" }
+  kind: hall
+  location: { lat: 50.08045, lon: 14.38561, osm: "way/106220817" }
+  height_m: { value: 14, estimate: true }
+  parts:
+    - type: body
+      name: stands
+      also:
+        - { lat: 50.08216, lon: 14.38634 }
+        - { lat: 50.08163, lon: 14.38502 }
+        - { lat: 50.08048, lon: 14.38772 }
+    - type: fronts
+      name: "concrete outer stands"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 5.5, estimate: true }
+      stretch: true
+      min_len_m: { value: 4, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.5, kind: rect, w: 3.4, h: 3.2, sill: 0.2, glass: "#3C3A37", frame: "#9B958A", panes: [1, 1] }
+        - { from: 4.5, to: 10, kind: rect, w: 2.4, h: 2.6, sill: 1.2, order: pilaster, shaft: 0.4, glass: "#4A4844", frame: "#9B958A", panes: [1, 1] }
+        - { from: 10, to: 11, kind: none, cornice: 0.5 }
+  colours: { wall: "#B5AC9B", roof: "#8D877B", trim: "#C9C1AF", estimate: true }
+  materials: { wall: concrete, roof: concrete }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Velk%C3%BD_strahovsk%C3%BD_stadion", title: "cs.wikipedia: concrete stands, listed in 2003, infobox 310.5 x 202.5 m (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "No stand heights published; heights, openings and colours are estimates."
+
+- id: general-staff-building
+  name: { cs: "Budova Generálního štábu", en: "General Staff Building" }
+  kind: palace
+  location: { lat: 50.09987, lon: 14.39373, osm: "way/12218667" }
+  height_m: { value: 26, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "neoclassical fronts"
+      eave_m: { value: 20, estimate: true }
+      bay_m: { value: 3.8, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.5, kind: rect, w: 1.4, h: 2.8, sill: 1.4, rust: true, cornice: 0.4 }
+        - { from: 5.5, to: 10, kind: rect, w: 1.4, h: 2.6, sill: 0.9, order: pilaster, shaft: 0.4, panes: [2, 3] }
+        - { from: 10, to: 14.5, kind: rect, w: 1.4, h: 2.6, sill: 0.9, order: pilaster, shaft: 0.4, panes: [2, 3] }
+        - { from: 14.5, to: 18.6, kind: rect, w: 1.4, h: 2.2, sill: 0.9, order: pilaster, shaft: 0.4, panes: [2, 2] }
+        - { from: 18.6, to: 20, kind: none, cornice: 0.8 }
+  colours: { wall: "#D6CDB9", roof: "#6D6F70", trim: "#E6DECB", estimate: true }
+  materials: { wall: stone, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/generalni-stab-armady-ceske-republiky/", title: "Prague City Tourism: neoclassical building of 1937", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "No published dimensions; storey heights, order and colours are estimates."
+
+- id: bilek-villa
+  name: { cs: "Bílkova vila", en: "Bílek Villa" }
+  kind: museum
+  location: { lat: 50.09520, lon: 14.40839, osm: "way/24449573" }
+  height_m: { value: 10, estimate: true }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "curved brick front"
+      eave_m: { value: 8.5, estimate: true }
+      bay_m: { value: 3.2, estimate: true }
+      stretch: true
+      min_len_m: { value: 1.5, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.6, kind: rect, w: 1.8, h: 2.8, sill: 0.8, order: column, shaft: 0.3, frame: "#5B3B2B", panes: [3, 2] }
+        - { from: 4.6, to: 7.9, kind: rect, w: 1.6, h: 2.0, sill: 0.7, order: column, shaft: 0.3, frame: "#5B3B2B", panes: [3, 2] }
+        - { from: 7.9, to: 8.5, kind: none, cornice: 0.6 }
+  colours: { wall: "#9A4F38", roof: "#7C7A76", trim: "#C9B28A", estimate: true }
+  materials: { wall: brick, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/B%C3%ADlkova_vila", title: "cs.wikipedia: exposed brick, convex plan, two storeys, flat roof, sheaf-like columns (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The sculpted columns are plain columns here; heights and colours are estimates."
+
+- id: public-transport-museum
+  name: { cs: "Muzeum MHD ve vozovně Střešovice", en: "Public Transport Museum, Střešovice depot" }
+  kind: hall
+  location: { lat: 50.09371, lon: 14.38958, osm: "way/122836284" }
+  height_m: { value: 10, estimate: true }
+  parts:
+    - type: body
+      name: depot halls
+      also:
+        - { lat: 50.09375, lon: 14.38946 }
+        - { lat: 50.09381, lon: 14.38835 }
+        - { lat: 50.09376, lon: 14.38806 }
+    - type: fronts
+      name: "halls with gates"
+      eave_m: { value: 7, estimate: true }
+      bay_m: { value: 5.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.2, kind: arch, w: 3.4, h: 4.8, sill: 0.05, glass: "#3A3F40", frame: "#7A3B2A", panes: [4, 4] }
+        - { from: 6.2, to: 7, kind: none, cornice: 0.4 }
+  colours: { wall: "#D9C7A3", roof: "#8E5442", trim: "#A5513A", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/muzeum-mestske-hromadne-dopravy-vozovna-stresovice/", title: "Prague City Tourism: tram depot of 1909, museum since 1993", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/relation/1679837", title: "OpenStreetMap: Vozovna Střešovice", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "No published dimensions; gate size, eave and colours are estimates."
+
+- id: stara-cistirna-bubenec
+  name: { cs: "Stará čistírna odpadních vod v Bubenči", en: "Old Wastewater Plant, Bubeneč" }
+  kind: hall
+  location: { lat: 50.11011, lon: 14.40217, osm: "way/41779392" }
+  height_m: { value: 30, measured: osm }
+  parts:
+    - type: body
+      name: machine hall
+    - type: fronts
+      name: "brick hall"
+      eave_m: { value: 8, estimate: true }
+      bay_m: { value: 4.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 1.0, kind: none, wall: "#8C8478", proud: 0.08 }
+        - { from: 1.0, to: 7.2, kind: arch, w: 1.8, h: 4.2, sill: 1.0, order: pilaster, shaft: 0.3, frame: "#D9CFB8", panes: [3, 4] }
+        - { from: 7.2, to: 8, kind: corbel, w: 0.8, h: 0.6, cornice: 0.4 }
+    - name: "chimney at the hall"
+      lat: 50.10982
+      lon: 14.40236
+      plan: circle
+      plan_w_m: { value: 2.6, estimate: true }
+      plan_d_m: { value: 2.6, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 29.5, estimate: true }
+      roof: flat
+      roof_top_m: { value: 30, measured: osm }
+      openings_style: none
+      snap: false
+      colours: { wall: "#A2533A", trim: "#B86A4C", estimate: true }
+    - name: "second chimney"
+      lat: 50.11015
+      lon: 14.40171
+      plan: circle
+      plan_w_m: { value: 2.6, estimate: true }
+      plan_d_m: { value: 2.6, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 29.5, estimate: true }
+      roof: flat
+      roof_top_m: { value: 30, measured: osm }
+      openings_style: none
+      snap: false
+      colours: { wall: "#A2533A", trim: "#B86A4C", estimate: true }
+  colours: { wall: "#AE5C42", roof: "#7E4434", trim: "#E0D6BF", estimate: true }
+  materials: { wall: brick, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/908106069", title: "OpenStreetMap: chimney, 30 m", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/313826825", title: "OpenStreetMap: chimney, 30 m", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/objevujte/stara-cistirna-odpadnich-vod-v-bubenci/", title: "Prague City Tourism: Lindley's plant of 1901-1906", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Hall windows, eave and chimney width are estimates."
+
+- id: governors-summer-palace
+  name: { cs: "Místodržitelský letohrádek", en: "Governor's Summer Palace" }
+  kind: palace
+  location: { lat: 50.10462, lon: 14.41420, osm: "way/28549931" }
+  height_m: { value: 20, measured: osm }
+  parts:
+    - type: body
+      name: building
+    - type: fronts
+      name: "neo-Gothic walls"
+      eave_m: { value: 12.5, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.5, kind: lancet, w: 1.3, h: 3.2, sill: 1.0, order: column, shaft: 0.25, cornice: 0.2 }
+        - { from: 5.5, to: 11.5, kind: lancet, w: 1.3, h: 3.6, sill: 1.1, order: column, shaft: 0.25, panes: [2, 3] }
+        - { from: 11.5, to: 12.5, kind: corbel, w: 0.7, h: 0.6, cornice: 0.5, balustrade: true }
+    - name: "stair tower at the west corner"
+      lat: 50.10459
+      lon: 14.41393
+      plan: octagon
+      plan_w_m: { value: 6, estimate: true }
+      plan_d_m: { value: 6, estimate: true }
+      azimuth_deg: { value: 225, estimate: true }
+      body_top_m: { value: 17, estimate: true }
+      roof: flat
+      roof_top_m: { value: 17.5, estimate: true }
+      battlements_m: { value: 0.9, estimate: true }
+      spirelets: { count: 4, base_m: { value: 17, estimate: true }, top_m: { value: 20, measured: osm }, dia_m: { value: 0.9, estimate: true } }
+      openings_style: church
+  colours: { wall: "#E6D3A8", roof: "#6B6E70", trim: "#F1E7CC", estimate: true }
+  materials: { wall: plaster, roof: metal }
+  window: lancet
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/M%C3%ADstodr%C5%BEitelsk%C3%BD_letohr%C3%A1dek", title: "cs.wikipedia: round pilasters, eight bays south, traceried parapet, stair tower at the west corner (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/775991818", title: "OpenStreetMap building:part: 20 m pinnacles of the tower, main block 16 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Plan of the stair tower, wall heights and colours are estimates."
+
+- id: troja-chateau
+  name: { cs: "Trojský zámek", en: "Troja Château" }
+  kind: palace
+  location: { lat: 50.11640, lon: 14.41286, osm: "way/23607662" }
+  height_m: { value: 20, measured: osm }
+  parts:
+    - type: body
+      name: main house and belvederes
+    - type: fronts
+      name: "Baroque fronts"
+      eave_m: { value: 13, estimate: true }
+      bay_m: { value: 3.6, estimate: true }
+      stretch: true
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.5, kind: rect, w: 1.2, h: 2.2, sill: 1.6, rust: true, cornice: 0.35 }
+        - { from: 5.5, to: 9.8, kind: rect, w: 1.3, h: 2.5, sill: 0.9, order: pilaster, shaft: 0.35, hood: triangle, panes: [2, 3] }
+        - { from: 9.8, to: 12.4, kind: rect, w: 1.2, h: 1.5, sill: 0.6, order: pilaster, shaft: 0.35, panes: [2, 2] }
+        - { from: 12.4, to: 13, kind: none, cornice: 0.8 }
+  colours: { wall: "#F0E3C0", roof: "#A4533C", trim: "#B5532F", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/457945335", title: "OpenStreetMap building:part: main block 20 m, belvederes 17.5 m", accessed: 2026-12-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Trojsk%C3%BD_z%C3%A1mek", title: "cs.wikipedia: garden staircase (fact cross-check)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The double garden staircase and its sculpture are not drawn (no generator for it); wall heights and colours are estimates."
+
+- id: st-norbert-stresovice
+  name: { cs: "Kostel svatého Norberta", en: "Church of St Norbert" }
+  kind: church
+  location: { lat: 50.09157, lon: 14.37791, osm: "way/27166951" }
+  height_m: { value: 40, measured: osm }
+  parts:
+    - type: body
+      name: church
+    - type: fronts
+      name: "neo-Romanesque walls"
+      eave_m: { value: 10, estimate: true }
+      bay_m: { value: 4.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 1.0, kind: none, wall: "#9C8F78", proud: 0.08 }
+        - { from: 1.0, to: 9.2, kind: arch, w: 1.1, h: 4.0, sill: 2.0, frame: "#B89F78", panes: [2, 4] }
+        - { from: 9.2, to: 10, kind: corbel, w: 0.7, h: 0.6, cornice: 0.4 }
+    - name: "front tower"
+      lat: 50.09157
+      lon: 14.37765
+      plan: square
+      plan_w_m: { value: 6, measured: ipr }
+      plan_d_m: { value: 6, measured: ipr }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 29.8, measured: ipr }
+      roof: gabled-spire
+      gable_h_m: { value: 3.5, estimate: true }
+      roof_top_m: { value: 40, measured: osm }
+      openings_style: church
+      finial: cross
+  colours: { wall: "#D8C59E", roof: "#5E6668", trim: "#B89F78", estimate: true }
+  materials: { wall: plaster, roof: metal }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1336431358", title: "OpenStreetMap building:part: tower 40 m, pyramidal; nave parts 20 m", accessed: 2026-12-29 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-norbert-in-stresovice", title: "Prague of a hundred towers: front tower with gables and octagonal helmet; 44 x 13 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Eave, window and colour values are estimates."
+
+- id: strahov-transmitter-tower
+  name: { cs: "Vysílač Strahov", en: "Strahov Transmitter Tower" }
+  kind: tower
+  location: { lat: 50.07985, lon: 14.37583, osm: "way/455101370" }
+  height_m: { value: 63, source: 0 }
+  parts:
+    - name: "concrete shaft with the top platform"
+      lat: 50.07985
+      lon: 14.37583
+      plan: circle
+      plan_w_m: { value: 6, estimate: true }
+      plan_d_m: { value: 6, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 49, estimate: true }
+      roof: flat
+      roof_top_m: { value: 50, measured: osm }
+      gallery_m: { value: 42, estimate: true }
+      gallery_w_m: { value: 11, estimate: true }
+      openings_style: none
+      snap: false
+    - name: "antenna mast"
+      lat: 50.07985
+      lon: 14.37583
+      plan: circle
+      plan_w_m: { value: 1.2, estimate: true }
+      plan_d_m: { value: 1.2, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      bottom_m: { value: 50, measured: osm }
+      body_top_m: { value: 62.5, estimate: true }
+      roof: flat
+      roof_top_m: { value: 63, source: 0 }
+      openings_style: none
+      snap: false
+      colours: { wall: "#C8453A", trim: "#E8E5DE", estimate: true }
+  colours: { wall: "#C6C3BA", roof: "#8D9092", trim: "#E2DFD6", estimate: true }
+  materials: { wall: concrete, roof: metal }
+  window: round
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vys%C3%ADla%C4%8D_Strahov", title: "cs.wikipedia: height 63 m, built 1959 (fact cross-check)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/455101370", title: "OpenStreetMap: tower 50 m", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Shaft width, platform and mast are estimates."

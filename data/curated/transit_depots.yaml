@@ -281,6 +281,47 @@
   note: "Current use rests on OSM and a search summary. OSM puts the area in the Hrdlořezy quarter, so it may lie just outside the Libeň cadastre."
   estimate: false
 
+- id: depot-tram-kosire
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Košíře", en: "Košíře tram depot" }
+  location: { lat: 50.06955, lon: 14.37713, osm: "way/49851349" }
+  gate: null
+  nearest_stop: null
+  district: "Praha 5"
+  in_pilot_bbox: false
+  in_range_2km: true
+  status: closed
+  summary: { en: "Opened in 1902 for trams, which left in 1937; trolleybuses were repaired and based here until Prague's trolleybus service ended in 1972. No longer a transit depot.", cs: "Otevřena v roce 1902 pro tramvaje, ty odešly v roce 1937; do konce pražských trolejbusů v roce 1972 sloužila trolejbusům. Dnes už není vozovnou." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vozovna_Ko%C5%A1%C3%AD%C5%99e", title: "Wikipedie: Vozovna Košíře (dates and coordinates)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/49851349", title: "OpenStreetMap: industrial building by the depot coordinates", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The OSM building is an untagged industrial hall about 60 m from the Wikipedia coordinates; that it is a depot building is an assumption. Present use not checked."
+  estimate: false
+
+- id: depot-tram-smichov
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Smíchov", en: "Smíchov tram depot (former)" }
+  location: { lat: 50.06763, lon: 14.40877, osm: "way/49786753" }
+  gate: null
+  nearest_stop: null
+  district: "Praha 5"
+  in_pilot_bbox: true
+  in_range_2km: true
+  status: closed
+  summary: { en: "A depot from 1883 for horse trams, rebuilt in 1915; only trolleybuses used it after 1937. Most of it was demolished in 2015 for an office building; parts of the wall and a chimney remain.", cs: "Vozovna koňky od roku 1883, přestavěná v roce 1915; po roce 1937 sloužila jen trolejbusům. Většinu v roce 2015 zbořili kvůli kancelářské budově; zůstaly části zdi a komín." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/vozovna-smichov", title: "Kudy z nudy: Vozovna Smíchov", accessed: 2026-12-29 }
+    - { url: "https://archiweb.cz/en/n/home/misto-byvale-tramvajove-vozovny-na-smichove-budou-kancelare", title: "Archiweb: offices on the former depot site, Na Valentince", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/49786753", title: "OpenStreetMap: office building on Na Valentince", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The position is the new office building matched by address number and its 2017 completion date; the exact old depot footprint was not checked."
+  estimate: false
+
 - id: funicular-petrin
   type: depot
   subtype: funicular

@@ -119,7 +119,7 @@
 
 - id: con-metro-d
   name: {cs: "Metro D", en: "Metro line D"}
-  area: overview
+  area: pilot
   kind: metro
   location: {lat: 50.05049, lon: 14.44085, osm: "node/7070517625"}
   district: "Praha 2, Praha 4, Praha 12, Praha-Libuš"
@@ -136,6 +136,46 @@
   after:
     cs: "Krč, Nové Dvory a Libuš dostanou přímé metro a část cest se přesune z linky C a autobusů."
     en: "Krč, Nové Dvory and Libuš get a metro, taking some trips off line C and the buses."
+  site:   # the building site as mapped, OSM way/730779492
+    - [50.05237, 14.44343]
+    - [50.05245, 14.44325]
+    - [50.05250, 14.44315]
+    - [50.05256, 14.44306]
+    - [50.05261, 14.44302]
+    - [50.05266, 14.44299]
+    - [50.05268, 14.44298]
+    - [50.05271, 14.44298]
+    - [50.05274, 14.44298]
+    - [50.05279, 14.44299]
+    - [50.05282, 14.44301]
+    - [50.05284, 14.44303]
+    - [50.05288, 14.44308]
+    - [50.05292, 14.44315]
+    - [50.05294, 14.44319]
+    - [50.05294, 14.44323]
+    - [50.05296, 14.44332]
+    - [50.05296, 14.44340]
+    - [50.05297, 14.44348]
+    - [50.05296, 14.44359]
+    - [50.05296, 14.44361]
+    - [50.05295, 14.44372]
+    - [50.05291, 14.44385]
+    - [50.05289, 14.44394]
+    - [50.05285, 14.44404]
+    - [50.05281, 14.44411]
+    - [50.05272, 14.44426]
+    - [50.05265, 14.44434]
+    - [50.05261, 14.44425]
+    - [50.05240, 14.44432]
+    - [50.05226, 14.44431]
+    - [50.05213, 14.44428]
+    - [50.05208, 14.44423]
+    - [50.05228, 14.44372]
+    - [50.05238, 14.44375]
+    - [50.05243, 14.44353]
+    - [50.05239, 14.44347]
+    - [50.05237, 14.44343]
+  today: {progress: {value: 0.3, estimate: true}}
   lines:
     - kind: metro
       name: {cs: "Pankrác – Nové Dvory (ve výstavbě)", en: "Pankrác to Nové Dvory (under construction)"}
@@ -188,6 +228,7 @@
     - {url: "https://zdopravy.cz/upravene-plany-na-metro-d-dalsi-stavba-zacne-v-lednu-veri-praha-prodlouzeni-do-centra-se-urychli-240879/", title: "Zdopravy.cz: revised metro D plans (28 March 2025): depot 2034, Náměstí Míru 2036", accessed: "2026-12-25"}
     - {url: "https://www.ceskenoviny.cz/zpravy/2867961", title: "ČTK: stations renamed Nusle and Ryšánka (31 August 2026)", accessed: "2026-12-25"}
     - {url: "https://www.dpp.cz/spolecnost/pro-media/tiskove-zpravy/detail/278_3473-dpp-vyhlasuje-verejnou-zakazku-na-zhotovitele-stanice-metra-d-libus", title: "DPP: tender for Libuš station (2 October 2026)", accessed: "2026-12-25"}
-  verified: 2026-12-25
+    - {url: "https://www.openstreetmap.org/way/730779492", title: "OpenStreetMap: metro D building site at Pankrác", accessed: "2026-12-29"}
+  verified: 2026-12-29
   confidence: medium
   note: "expected_end 2032 is for Pankrác to Nové Dvory (second half of 2032); DPP hopes to open Libuš with it. Older plans give Písnice 2032, the depot Q3 2034 and Náměstí Míru 2036. One DPP page still says end of 2029, which is out of date. Section loads have no reference year; the 20 percent relief figure comes from an IPR study read only through a search summary. Station points are from OSM proposed nodes or Wikidata; lines between them are straight."

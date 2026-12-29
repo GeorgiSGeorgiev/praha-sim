@@ -1,0 +1,203 @@
+# Curiosities of ring 1, part B "south" (format of curiosities.C4.yaml). Checked 2026-12-29.
+- id: zlaty-andel-angel-figure
+  name: { cs: "Anděl na Zlatém Andělu", en: "The angel on Zlatý Anděl" }
+  location: { lat: 50.07091, lon: 14.40425, osm: "node/10996704397" }
+  district: "Praha 5"
+  kind: art
+  hint: { en: "At a busy Smíchov crossing someone watches from the glass, borrowed from a film about Berlin.", cs: "Na rušné smíchovské křižovatce někdo shlíží ze skla, vypůjčený z filmu o Berlíně." }
+  reveal_radius_m: 100
+  summary: { en: "Jean Nouvel's glass corner carries a huge angel taken from Wim Wenders' Wings of Desire, with lines from authors linked to Prague lettered across the facade. The house was finished in 2000.", cs: "Skleněné nároží od Jeana Nouvela nese obřího anděla z filmu Wima Wenderse Nebe nad Berlínem a na fasádě verše autorů spjatých s Prahou. Dům byl dokončen v roce 2000." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/budova-zlaty-andel-na-smichove", title: "Kudy z nudy: Zlatý Anděl", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/10996704397", title: "OpenStreetMap: Zlatý Anděl", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: meetfactory-hanging-cars
+  name: { cs: "Zavěšená auta na MeetFactory", en: "Hanging cars at MeetFactory" }
+  location: { lat: 50.05325, lon: 14.40818, osm: "way/50215369" }
+  district: "Praha 5"
+  kind: art
+  hint: { en: "Between a motorway and the tracks, two red cars do not park the usual way.", cs: "Mezi rychlou silnicí a kolejemi parkují dvě červená auta nezvyklým způsobem." }
+  reveal_radius_m: 120
+  summary: { en: "Two red cars by David Černý hang on the front of MeetFactory, the arts centre he founded in an old industrial building squeezed between road and railway.", cs: "Na průčelí MeetFactory, uměleckého centra, které David Černý založil ve staré průmyslové budově mezi silnicí a tratí, visí dvě jeho červená auta." }
+  sources:
+    - { url: "https://meetfactory.cz/about", title: "MeetFactory: about", accessed: 2026-12-29 }
+    - { url: "https://www.visitczechia.com/en-us/things-to-do/places/culture/museums-and-galleries/c-prague-meetfactory-centre-for-contemporary-art", title: "VisitCzechia: MeetFactory", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/50215369", title: "OpenStreetMap: MeetFactory", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: trapdoor-of-time-kinsky
+  name: { cs: "Propadliště času na náměstí Kinských", en: "Trapdoor of Time, Kinsky Square" }
+  location: { lat: 50.07884, lon: 14.40459, osm: "way/457208940" }
+  district: "Praha 5"
+  kind: history
+  hint: { en: "A fountain in Smíchov stands where a war machine once stood, and once turned pink.", cs: "Smíchovská kašna stojí tam, kde kdysi stál válečný stroj, který jednou zrůžověl." }
+  reveal_radius_m: 100
+  summary: { en: "Soviet Tank No. 23 stood here as a memorial from 1945; David Černý painted it pink in April 1991. It was removed, and in 2002 the fountain Trapdoor of Time took its place.", cs: "Od roku 1945 tu jako památník stál sovětský tank č. 23; David Černý ho v dubnu 1991 natřel narůžovo. Tank zmizel a v roce 2002 na jeho místě vznikla kašna Propadliště času." }
+  sources:
+    - { url: "https://english.radio.cz/node/8715640", title: "Radio Prague: Tank No. 23", accessed: 2026-12-29 }
+    - { url: "https://ct24.ceskatelevize.cz/domaci/1270052-namesti-u-tanku-v-dubnu-1991-u-ruzoveho-tanku", title: "ČT24: the pink tank of 1991", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/457208940", title: "OpenStreetMap: fontána Propadliště času", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: andel-moskva-praha-relief
+  name: { cs: "Reliéf Moskva–Praha v metru Anděl", en: "Moscow–Prague relief in Anděl metro station" }
+  location: { lat: 50.07070, lon: 14.40400 }
+  district: "Praha 5"
+  kind: history
+  hint: { en: "Under a Smíchov crossing a station still remembers that it once carried another city's name.", cs: "Pod smíchovskou křižovatkou si stanice dodnes pamatuje, že se jmenovala po jiném městě." }
+  reveal_radius_m: 80
+  summary: { en: "The station opened on 2 November 1985 as Moskevská, designed in the Soviet manner for Czechoslovak–Soviet friendship, and was renamed in 1990. A bronze relief lettered Moskva-Praha has stayed, and its future has been debated.", cs: "Stanice se otevřela 2. listopadu 1985 jako Moskevská, v sovětském stylu na počest československo-sovětského přátelství, v roce 1990 ji přejmenovali. Bronzový reliéf s nápisem Moskva-Praha zůstal a o jeho budoucnosti se vedou spory." }
+  sources:
+    - { url: "https://english.radio.cz/node/8836232", title: "Radio Prague: when Anděl was called Moskevská", accessed: 2026-12-29 }
+    - { url: "https://echo24.cz/a/HL3H6/hrib-chce-odstranit-plastiku-metro-andel-moskva-praha-rusko-neni-pritel", title: "Echo24: debate about the relief", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Position is an estimate at the Anděl crossing. Whether the relief was altered in 2026 was not confirmed."
+  estimate: false
+  image: null
+
+- id: nusle-bridge-tank-test
+  name: { cs: "Tanková zkouška Nuselského mostu", en: "The tank test of the Nusle Bridge" }
+  location: { lat: 50.06562, lon: 14.43052 }
+  district: "Praha 2, Praha 4"
+  kind: technology
+  hint: { en: "Before the trains came, a column of armour parked high above the valley.", cs: "Než přijely vlaky, zaparkovala vysoko nad údolím kolona obrněné techniky." }
+  reveal_radius_m: 200
+  summary: { en: "In autumn 1970 the unfinished bridge was load-tested with 66 tanks, later with trucks added. It opened on 22 February 1973, with metro trains running inside its deck.", cs: "Na podzim 1970 zatížili rozestavěný most 66 tanky, později i nákladními auty. Otevřen byl 22. února 1973 a metro jezdí uvnitř jeho konstrukce." }
+  sources:
+    - { url: "https://english.radio.cz/node/8563373", title: "Radio Prague: the bridge tested with tanks", accessed: 2026-12-29 }
+    - { url: "https://ct24.ceskatelevize.cz/regiony/2398861-nuselsky-most-funguje-uz-45-let-denne-po-nem-i-v-nem-projedou-statisice-lidi", title: "ČT24: the Nusle Bridge after 45 years", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Position is the middle of the bridge from the sights list, without a map object; sources name different tank types."
+  estimate: false
+  image: null
+
+- id: pankrac-execution-room
+  name: { cs: "Pankrácká sekyrárna", en: "Pankrác execution room" }
+  location: { lat: 50.05865, lon: 14.43899, osm: "way/49731842" }
+  district: "Praha 4"
+  kind: memorial
+  hint: { en: "Behind the walls of a working prison a room is kept as it was in the darkest years.", cs: "Za zdmi fungující věznice je uchována místnost z nejtemnějších let." }
+  reveal_radius_m: 150
+  summary: { en: "During the occupation more than a thousand people were beheaded by guillotine in Pankrác prison, from 1943 to April 1945. The room is a protected memorial inside the prison and is not freely open.", cs: "Za okupace bylo v pankrácké věznici od roku 1943 do dubna 1945 popraveno gilotinou přes tisíc lidí. Místnost je chráněným památníkem uvnitř věznice a volně přístupná není." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/pankracka-veznice-v-praze", title: "Kudy z nudy: Pankrác prison", accessed: 2026-12-29 }
+    - { url: "https://advokatnidenik.cz/2025/05/02/pieta-na-pankraci-pripomnela-obeti-prazskeho-povstani-i-popravene/", title: "Advokátní deník: commemoration at Pankrác (2025)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  note: "The point is the prison outline; sources give slightly different numbers of victims."
+  estimate: false
+  image: null
+
+- id: old-jewish-cemetery-smichov
+  name: { cs: "Starý židovský hřbitov na Smíchově", en: "Old Jewish Cemetery in Smíchov" }
+  location: { lat: 50.05841, lon: 14.40059, osm: "way/187713882" }
+  district: "Praha 5"
+  kind: grave
+  hint: { en: "Below the slopes of Dívčí hrady a small walled ground keeps several hundred old stones.", cs: "Pod svahy Dívčích hradů skrývá malý ohrazený pozemek několik set starých náhrobků." }
+  reveal_radius_m: 100
+  summary: { en: "Founded about 1788, when the old Josefov ground ran short of space. Burials went on into the 20th century, and a new cemetery on the Malvazinky side took over from the early 1900s.", cs: "Vznikl kolem roku 1788, když na starém hřbitově v Josefově nebylo místo. Pohřbívalo se tu ještě ve 20. století, od počátku století ho nahradil nový hřbitov na straně Malvazinek." }
+  sources:
+    - { url: "https://cdp.jewishgen.org/krhp", title: "JewishGen cemetery project (seen as a search summary)", accessed: 2026-12-29 }
+    - { url: "https://expats.cz/czech-news/article/the-hidden-cemeteries-of-prague", title: "Expats.cz: hidden cemeteries of Prague", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/187713882", title: "OpenStreetMap: Starý židovský hřbitov na Smíchově", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "History from search summaries; sources disagree on the last burial (1921 or 1937). Access today was not checked."
+  estimate: false
+  image: null
+
+- id: podoli-pool-quarry
+  name: { cs: "Bazény v bývalém lomu", en: "Pools in an old quarry" }
+  location: { lat: 50.05129, lon: 14.41730, osm: "way/8885559", wikidata: "Q12045555" }
+  district: "Praha 4"
+  kind: history
+  hint: { en: "Swimmers in Podolí splash where rock was once broken and burnt into cement.", cs: "Plavci v Podolí plavou tam, kde se kdysi lámal kámen na cement." }
+  reveal_radius_m: 150
+  summary: { en: "The Podolí swimming stadium by Richard F. Podzemný, built from 1959 and finished in 1965, stands on the site of a limestone quarry and cement works. It has been a listed monument since late 2019.", cs: "Plavecký stadion v Podolí od Richarda F. Podzemného, stavěný od roku 1959 a dokončený 1965, stojí na místě vápencového lomu a cementárny. Od konce roku 2019 je kulturní památkou." }
+  sources:
+    - { url: "https://prague.eu/cs/architektura-1958-89-plavecky-stadion-v-praze-podoli/", title: "Prague.eu: Podolí swimming stadium", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/8885559", title: "OpenStreetMap: the stadium", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: cibulka-hermitage
+  name: { cs: "Poustevna a čínský pavilon na Cibulce", en: "Hermitage and Chinese pavilion at Cibulka" }
+  location: { lat: 50.06706, lon: 14.35459 }
+  district: "Praha 5"
+  kind: oddity
+  hint: { en: "In a Košíře wood a wooden hermit once stood up to bless whoever crossed his threshold.", cs: "V košířském lesoparku kdysi vstával dřevěný poustevník a žehnal tomu, kdo překročil práh." }
+  reveal_radius_m: 200
+  summary: { en: "Bishop Thun made Cibulka a romantic summer park after 1817. Its hermitage had mechanical wooden hermits, now gone; a Chinese pavilion and a lookout built as a mock ruin still stand in the woods.", cs: "Biskup Thun udělal po roce 1817 z Cibulky romantický letní park. V poustevně bývaly pohyblivé dřevěné figury, dnes zmizelé; v lese stojí čínský pavilon a rozhledna v podobě umělé zříceniny." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/usedlost-cibulka/", title: "Prague.eu: usedlost Cibulka", accessed: 2026-12-29 }
+    - { url: "https://prazsky.denik.cz/volny-cas/cibulka-byvala-letnim-sidlem-s-20101001.html", title: "Pražský deník: Cibulka", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Position from the sights list, not checked against OpenStreetMap. State of the pavilions in 2026 not confirmed."
+  estimate: false
+  image: null
+
+- id: musoleum-smichov
+  name: { cs: "Musoleum v bývalém lihovaru", en: "Musoleum in the old distillery" }
+  location: { lat: 50.05212, lon: 14.40955 }
+  district: "Praha 5"
+  kind: art
+  hint: { en: "In a long derelict distillery a sculptor gave his own works a house with a punning name.", cs: "V dlouho opuštěném lihovaru dal sochař svým dílům dům s hravým jménem." }
+  reveal_radius_m: 100
+  summary: { en: "David Černý opened the Musoleum, a play on museum and mausoleum, in the old brewhouse of the Smíchov distillery, with a permanent show of his own works.", cs: "David Černý otevřel Musoleum, slovní hříčku z muzea a mauzolea, ve staré varně smíchovského lihovaru se stálou expozicí svých děl." }
+  sources:
+    - { url: "https://english.radio.cz/node/8778999", title: "Radio Prague: David Černý gets his own museum", accessed: 2026-12-29 }
+    - { url: "https://prague.eu/cs/objevujte/musoleum/", title: "Prague.eu: Musoleum", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "Position from the sights list, not checked against OpenStreetMap."
+  estimate: false
+  image: null
+
+- id: thun-tomb-malostransky
+  name: { cs: "Náhrobek biskupa Thuna", en: "Tomb of Bishop Thun" }
+  location: { lat: 50.07213, lon: 14.39374, osm: "way/49788494" }
+  district: "Praha 5"
+  kind: grave
+  hint: { en: "In the middle of an old Smíchov cemetery a cast-iron monument towers over the plain stones.", cs: "Uprostřed starého smíchovského hřbitova se nad prostými náhrobky tyčí litinový pomník." }
+  reveal_radius_m: 80
+  summary: { en: "The grandest monument of the Malostranský cemetery honours Leopold Thun-Hohenstein, bishop of Passau, who asked to be buried here. It is a major work of the sculptor Václav Prachner, in cast iron.", cs: "Nejvýraznější pomník Malostranského hřbitova patří pasovskému biskupovi Leopoldu Thun-Hohensteinovi, který si přál být pochován právě tady. Litinové dílo je od sochaře Václava Prachnera." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/malostransky-hrbitov/", title: "Prague.eu: Malostranský hřbitov", accessed: 2026-12-29 }
+    - { url: "https://www.turistika.cz/mista/praha-smichov-nahrobek-biskupa-thun-hohensteina-na-malostranskem-hrbitove/detail", title: "Turistika.cz: tomb of Bishop Thun", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: low
+  note: "The point is the cemetery outline; the tomb's own position was not mapped."
+  estimate: false
+  image: null
+
+- id: centrotex-cow-and-calf
+  name: { cs: "Kráva a tele na Pankráci", en: "The Cow and Calf of Pankrác" }
+  location: { lat: 50.05608, lon: 14.43387, osm: "way/179556152" }
+  district: "Praha 4"
+  kind: oddity
+  hint: { en: "Two office slabs of different size on a Pankrác square have a farmyard nickname.", cs: "Dvě různě velké kancelářské desky na pankráckém náměstí mají hospodářskou přezdívku." }
+  reveal_radius_m: 120
+  summary: { en: "Václav Hilský and Otakar Jurenka built two linked blocks for foreign-trade companies from 1970 to 1978. The smaller is nearly a copy of the larger, about 74 m high, and the concrete roof boxes helped earn the nickname Cow and Calf.", cs: "Václav Hilský a Otakar Jurenka postavili v letech 1970–1978 pro podniky zahraničního obchodu dva propojené domy. Menší je téměř kopií většího, asi 74 m vysokého, a betonové nástavby na střeše jim pomohly k přezdívce Kráva a tele." }
+  sources:
+    - { url: "https://prague.eu/cs/architektura-1958-89-centrotex/", title: "Prague.eu: Centrotex", accessed: 2026-12-29 }
+    - { url: "https://zpp.npu.cz/en/artkey/zpp-201688-0001_unicoop-centrotex-omnipol-foreign-trade-enterprise-buildings-in-prague.php", title: "NPÚ journal: foreign-trade enterprise buildings", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/179556152", title: "OpenStreetMap: Centrotex", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium
+  estimate: false
+  image: null

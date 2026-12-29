@@ -1,0 +1,219 @@
+# Companies and institutions with registered seats in Smíchov, Nusle, Podolí and Radlice (batch R1B).
+# Seats read from ARES on 2026-12-29; positions are OSM address nodes or buildings at the seat.
+# ČSOB (seat) is already in companies.C1.yaml.
+
+- id: ceska-televize-kavci-hory
+  name: { cs: "Česká televize (sídlo)", en: "Czech Television (seat)" }
+  company: "Česká televize"
+  ico: "00027383"
+  address: "Na Hřebenech II 1132/4, 147 00 Praha 4"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.05049, lon: 14.42587, osm: "node/296842696" }
+  district: "Praha 4"
+  summary: { en: "The public television broadcaster, with its headquarters and studios on Kavčí hory in Podolí.", cs: "Veřejnoprávní televize s ústředím a studii na Kavčích horách v Podolí." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00027383", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296842696", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: raiffeisenbank-pankrac
+  name: { cs: "Raiffeisenbank (sídlo)", en: "Raiffeisenbank (seat)" }
+  company: "Raiffeisenbank a.s."
+  ico: "49240901"
+  address: "Hvězdova 1716/2b, 140 00 Praha 4"
+  office_center: city-tower-pankrac-offices
+  source_type: ares
+  location: { lat: 50.05042, lon: 14.43614, osm: "node/2801269885" }
+  district: "Praha 4"
+  summary: { en: "A universal bank with its head office in the City Tower on Pankrác.", cs: "Univerzální banka s ústředím v City Tower na Pankráci." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/49240901", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2801269885", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pwc-audit-pankrac
+  name: { cs: "PricewaterhouseCoopers Audit (sídlo)", en: "PwC Audit (seat)" }
+  company: "PricewaterhouseCoopers Audit, s.r.o."
+  ico: "40765521"
+  address: "Hvězdova 1734/2c, 140 00 Praha 4"
+  office_center: city-green-court-offices
+  source_type: ares
+  location: { lat: 50.05073, lon: 14.43499, osm: "node/2801269907" }
+  district: "Praha 4"
+  summary: { en: "Audit firm of the PwC network, seated in City Green Court on Pankrác.", cs: "Auditorská firma ze sítě PwC se sídlem v City Green Court na Pankráci." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/40765521", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2801269907", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: net4gas-nusle
+  name: { cs: "NET4GAS (sídlo)", en: "NET4GAS (seat)" }
+  company: "NET4GAS, s.r.o."
+  ico: "27260364"
+  address: "Na Hřebenech II 1718/8, 140 00 Praha 4"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.05172, lon: 14.43083, osm: "node/2801269888" }
+  district: "Praha 4"
+  summary: { en: "Operator of the Czech gas transmission network, seated on Pankrác.", cs: "Provozovatel české přepravní soustavy plynu se sídlem na Pankráci." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/27260364", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2801269888", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: avast-pankrac
+  name: { cs: "Avast Software (sídlo)", en: "Avast Software (seat)" }
+  company: "Avast Software s.r.o."
+  ico: "02176475"
+  address: "Pikrtova 1737/1a, 140 00 Praha 4"
+  office_center: enterprise-office-center
+  source_type: ares
+  location: { lat: 50.05219, lon: 14.44119, osm: "node/2801269698" }
+  district: "Praha 4"
+  summary: { en: "Software firm known for computer security products, seated on Pankrác.", cs: "Softwarová firma známá bezpečnostními programy, se sídlem na Pankráci." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/02176475", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2801269698", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: wag-payment-solutions-nusle
+  name: { cs: "W.A.G. payment solutions (sídlo)", en: "W.A.G. payment solutions (seat)" }
+  company: "W.A.G. payment solutions, a.s."
+  ico: "26415623"
+  address: "Na Vítězné pláni 1719/4, 140 00 Praha 4"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.06197, lon: 14.43455, osm: "node/2801269889" }
+  district: "Praha 4"
+  summary: { en: "Payment and mobility services company for road transport, seated in Nusle near Pankrác.", cs: "Firma poskytující platební a mobilitní služby pro silniční dopravu, se sídlem v Nuslích u Pankráce." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/26415623", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2801269889", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: staropramen-smichov
+  name: { cs: "Pivovary Staropramen (sídlo)", en: "Staropramen Breweries (seat)" }
+  company: "Pivovary Staropramen s.r.o."
+  ico: "24240711"
+  address: "Nádražní 43/84, 150 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.06855, lon: 14.40655, osm: "node/296837546" }
+  district: "Praha 5"
+  summary: { en: "Brewing company whose seat is at its Smíchov brewery on Nádražní.", cs: "Pivovarská společnost sídlící ve smíchovském pivovaru v Nádražní ulici." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/24240711", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296837546", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: nn-zivotni-smichov
+  name: { cs: "NN Životní pojišťovna (sídlo)", en: "NN life insurance (seat)" }
+  company: "NN Životní pojišťovna N.V., pobočka pro Českou republiku"
+  ico: "40763587"
+  address: "Nádražní 344/25, 150 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07150, lon: 14.40388, osm: "node/296842873" }
+  district: "Praha 5"
+  summary: { en: "Czech branch of a life insurer, seated by the Anděl crossing.", cs: "Česká pobočka životní pojišťovny se sídlem u křižovatky Anděl." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/40763587", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/296842873", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: csob-stavebni-sporitelna-radlice
+  name: { cs: "ČSOB Stavební spořitelna (sídlo)", en: "ČSOB building savings bank (seat)" }
+  company: "ČSOB Stavební spořitelna, a.s."
+  ico: "49241397"
+  address: "Radlická 333/150, 150 00 Praha 5"
+  office_center: csob-campus-radlice
+  source_type: ares
+  location: { lat: 50.05829, lon: 14.38697, osm: "node/2823614736" }
+  district: "Praha 5"
+  summary: { en: "Building savings bank of the ČSOB group, seated in the Radlice campus.", cs: "Stavební spořitelna skupiny ČSOB se sídlem v radlickém kampusu." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/49241397", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/2823614736", title: "OpenStreetMap address node", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: csob-hypotecni-banka-radlice
+  name: { cs: "ČSOB Hypoteční banka (sídlo)", en: "ČSOB mortgage bank (seat)" }
+  company: "ČSOB Hypoteční banka, a.s."
+  ico: "13584324"
+  address: "Radlická 333/150, 150 00 Praha 5"
+  office_center: csob-campus-radlice
+  source_type: ares
+  location: { lat: 50.05847, lon: 14.38834, osm: "node/416151116" }
+  district: "Praha 5"
+  summary: { en: "Mortgage bank of the ČSOB group, seated in the Radlice campus.", cs: "Hypoteční banka skupiny ČSOB se sídlem v radlickém kampusu." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/13584324", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/node/416151116", title: "OpenStreetMap: ČSOB, Radlická 333/150", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: kongresove-centrum-praha-company
+  name: { cs: "Kongresové centrum Praha (sídlo)", en: "Prague Congress Centre company (seat)" }
+  company: "Kongresové centrum Praha, a.s."
+  ico: "63080249"
+  address: "5. května 1640/65, 140 00 Praha 4"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.06215, lon: 14.42859, osm: "way/8102317", wikidata: "Q12030040" }
+  district: "Praha 4"
+  summary: { en: "Company that runs the congress and exhibition centre above the Nusle valley.", cs: "Společnost provozující kongresové a výstavní centrum nad Nuselským údolím." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/63080249", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/8102317", title: "OpenStreetMap: Kongresové centrum Praha", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null
+
+- id: upmd-podoli-company
+  name: { cs: "Ústav pro péči o matku a dítě (sídlo)", en: "Institute for Mother and Child Care (seat)" }
+  company: "Ústav pro péči o matku a dítě"
+  ico: "00023698"
+  address: "Podolské nábřeží 157/36, 147 00 Praha 4"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.06230, lon: 14.41974, osm: "way/24376651" }
+  district: "Praha 4"
+  summary: { en: "State medical institute for childbirth and women's and infant care on the Podolí riverside, a large employer there.", cs: "Státní zdravotnický ústav pro porodnictví a péči o ženy a novorozence na podolském nábřeží, velký místní zaměstnavatel." }
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00023698", title: "ARES (seat)", accessed: 2026-12-29 }
+    - { url: "https://www.openstreetmap.org/way/24376651", title: "OpenStreetMap: hospital outline", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: high
+  estimate: false
+  image: null

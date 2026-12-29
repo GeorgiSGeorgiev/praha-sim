@@ -1,0 +1,20 @@
+# District economics, batch R1B (Praha 4, for the southern part B). Verified 2026-12-29.
+# Praha 5 is already in districts_econ.E1.yaml. Same notes on units as there.
+# property_tax_coefficient is left out: no district value could be verified.
+- id: econ-praha-4
+  name: { cs: "Praha 4", en: "Prague 4" }
+  district: "Praha 4"
+  momc_kod: null
+  summary:
+    en: "Prague's most populous district: Nusle, Podolí, Braník, Michle and Krč, with older tenements, large estates and the office towers of Pankrác and Brumlovka."
+    cs: "Nejlidnatější pražská městská část: Nusle, Podolí, Braník, Michle a Krč se starými činžáky, sídlišti a kancelářskými věžemi Pankráce a Brumlovky."
+  metrics:
+    population: { value: 136787, unit: "persons", year: "2026-09-30", source: 0, estimate: false, note: "preliminary CSU balance; up 439 in Q1-Q3 2026" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    avg_asking_rent_czk_m2: { value: 449, unit: "CZK/m²/month", year: "2026-Q3", source: 2, estimate: true }
+  sources:
+    - { url: "https://csu.gov.cz/pha/pohyb-obyvatelstva-v-hl-m-praze-v-1-3-ctvrtleti-2026", title: "CSU Praha: population movement in Prague, Q1-Q3 2026", accessed: 2026-12-29 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/index-najmy-ve-3-ctvrtleti-zdrazily/2905878", title: "CTK: rents rose in Q3 2026 (Deloitte Rent Index)", accessed: 2026-12-29 }
+  verified: 2026-12-29
+  confidence: medium

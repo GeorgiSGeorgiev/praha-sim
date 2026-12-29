@@ -374,6 +374,7 @@ def test_walls_on_two_levels_of_ground_are_not_joined():
     low, level = [(26, 0), (36, 0), (46, 0)], [(26, 0), (36, 0), (46, 0)]
     assert len(_join([a, _step(low, 189, 184.5)])) == 2
     assert len(_join([a, _step(level, 191, 188.0)])) == 1
+    assert len(_join([a, _step(level, 187, 184.5)])) == 1  # down a slope the top goes with the foot
 
 
 def test_a_wall_takes_the_level_of_a_line_along_it_not_of_one_that_crosses():

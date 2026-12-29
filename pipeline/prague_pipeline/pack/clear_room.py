@@ -46,6 +46,10 @@ def _along(line, step: float = 2.0) -> tuple[np.ndarray, np.ndarray]:
     return s, p
 
 
+PARAPET_M = 1.5  # a parapet (0.9 m, web terrain-step-walls.ts) and the slab over it
+BESIDE_DECK_M = 1.0  # decks this near each other leave no gap for one
+
+
 class Decks:
     """The lines of the bridge decks, to tell what drives on one from what passes under it."""
 
@@ -211,15 +215,48 @@ def _from_the_foot(q: np.ndarray, far: np.ndarray, half: float, room: Room) -> n
     return ok
 
 
-def tops(steps: list, half: float, room: Room) -> int:
-    """Marks where vehicles pass over a retaining wall's top: at a deck's end, or a street over it."""
+class OverTops:
+    """The bridge decks that lie on a wall's top, or so little over it that its parapet would stand up through
+    them: the abutments of the railway at Bubeneč had one across all the tracks (found 2026-12-29)."""
+
+    def __init__(self, lines, bh, dem):
+        geoms, width = lines["geometry"].to_numpy(), lines["width_m"].to_numpy(dtype=float)
+        rows = np.flatnonzero(lines["bridge"].to_numpy(dtype=bool) & (bh.group >= 0))
+        self.rows = rows[~np.isin(rows, list(bh.hung))]
+        self.pads = shapely.buffer(geoms[self.rows], width[self.rows] / 2, cap_style="flat")
+        self.tree = shapely.STRtree(self.pads)
+        self.level = lambda row, xz: float(bh.heights(int(row), xz, dem)[0])
+
+    def of(self, st) -> list:
+        line = shapely.LineString(st.xz)
+        cum = np.r_[0.0, np.cumsum(np.hypot(*np.diff(st.xz, axis=0).T))]
+        out = []
+        for k in self.tree.query(line, predicate="intersects"):
+            part = shapely.intersection(line, self.pads[k])
+            if part.length < 0.2:
+                continue
+            p = shapely.line_interpolate_point(shapely.get_parts(part)[0], 0.5, normalized=True)
+            top = np.interp(shapely.line_locate_point(line, p), cum, st.top)
+            over = self.level(self.rows[k], shapely.get_coordinates(p)) - top
+            if st.source == "abutment" or abs(over) < PARAPET_M:
+                out.append(shapely.buffer(self.pads[k], BESIDE_DECK_M))
+        return out
+
+
+def tops(steps: list, half: float, room: Room, decks: OverTops | None = None) -> int:
+    """Marks where vehicles pass over a retaining wall's top: at a deck's end, or a street over it. `decks`:
+    all bridges, those of trains and people too."""
     n = 0
     for st in steps:
         line = shapely.LineString(st.xz)
         hit = room.all.query(line, predicate="dwithin", distance=half)
         st.under = []
-        if len(hit) and st.source not in TUBE:
-            part = shapely.intersection(line, shapely.union_all(room.shapes[hit]).buffer(half + 0.1))
+        if st.source in TUBE:
+            continue
+        over = [*shapely.buffer(room.shapes[hit], half + 0.1)]
+        over += decks.of(st) if decks else []
+        if over:
+            part = shapely.intersection(line, shapely.union_all(over))
             st.under = [
                 g
                 for g in shapely.get_parts(

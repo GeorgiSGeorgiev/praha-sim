@@ -249,7 +249,9 @@ def find(
         st.xz, st.top, st.bottom, m = step_grid.clear_all(st.xz, st.top, st.bottom, GRID_CELL_M)
         moved += m
     if room is not None:
-        cleared["tops_under_a_road"] = clear_room.tops(steps, WALL_HALF_M, room)
+        cleared["tops_under_a_road"] = clear_room.tops(
+            steps, WALL_HALF_M, room, clear_room.OverTops(lines, bh, dem) if bh is not None else None
+        )
     if portals:  # each portal shapes its ground by the side of its headwall's final step line
         from .portals import headwall
 

@@ -277,6 +277,7 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         },
         # bus and trolleybus shapes continued along the roads at both ends (M5: a bus no longer
         # dissolves at a terminus in view)
+        "buses_over_the_kerb": snapper.kerb_report(),
         "bus_run_on": {
             "shapes": len(snapper.bus_run_m),
             "with_run_out": int(sum(v > 1.0 for v in snapper.bus_run_m)),

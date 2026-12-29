@@ -375,3 +375,17 @@ def test_thinned_lines_are_the_same_lines(area):
     assert (np.repeat(flags[no], fill[no].astype(int) + 1) == a[3][3]).all()
     solid = a[3][2] != 0xFFFF
     assert np.abs(np.interp(i, k[:-1], y[no]) - a[3][2])[solid].max() < 4
+
+
+def test_buses_keep_to_the_road_and_stops_stand_along_it():
+    """User 2026-12-29: a bus drove half on the pavement all along a road (16 % of all bus ways hung over the
+    edge), and two shelters stood across the bus lanes at Dejvická."""
+    path = DATA_BUILD / "pilot" / "14_pack" / "report.json"
+    if not path.exists():
+        pytest.skip("not built")
+    counts = json.loads(path.read_text(encoding="utf-8"))["counts"]
+    kerb = counts["sim_transit"]["buses_over_the_kerb"]
+    assert kerb["share"] <= 0.012, kerb["worst_x_z_points"][:10]
+    stops = counts["stops"]
+    assert len(stops["shelters_askew_x_z_deg"]) <= 1, stops["shelters_askew_x_z_deg"]
+    assert len(stops["posts_askew_x_z_deg"]) <= 2, stops["posts_askew_x_z_deg"]

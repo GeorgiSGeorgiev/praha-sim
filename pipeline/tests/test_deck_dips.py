@@ -15,6 +15,7 @@ from prague_pipeline.pack import deck_surface as ds
 from prague_pipeline.pack import grading
 from prague_pipeline.pack import lines as ln
 from prague_pipeline.pack import sim_heights as sh
+from prague_pipeline.pack import under as under_ground
 from prague_pipeline.pack.frame import krovak_to_scene, scene_to_krovak
 from prague_pipeline.terrain import Grid
 
@@ -249,3 +250,9 @@ def test_a_bus_between_the_tubes_stays_in_the_tunnel():
     assert (f[inside] & sh.V_UNDER).all() and not (f[np.abs(x) > x0 + 20] & sh.V_UNDER).any()
     assert (np.abs(y[inside] / 100 + sh.H_OFFSET_M - 180.0) < 0.1).all()
     assert hm.driven_on > 15
+    # ... and where the tube's estimated axis lies hardly under the river
+    shallow = SimpleNamespace(heights=lambda r, xz: np.where(np.abs(xz[:, 0]) < 200, 193.5, 180.0))
+    hm = sh.HeightModel(df, ln.bridge_heights(df, grid), shallow, grid)
+    y, f = sh.annotate(hm, np.column_stack([x, np.zeros(len(x))]), "road", road_gate=gate)
+    y, f, _ = under_ground.settle(np.column_stack([x, np.zeros(len(x))]), y, f, hm.ground)
+    assert (f[np.abs(x) < x0 - 60] & sh.V_UNDER).all()

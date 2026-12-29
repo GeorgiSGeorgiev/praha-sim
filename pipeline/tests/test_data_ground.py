@@ -207,3 +207,17 @@ def test_streets_and_tracks_run_evenly():
     assert got["joints"] <= scaled(MAX_JOINTS), got["worst_joints"]
     assert got["bumps"] <= scaled(MAX_BUMPS), got["worst_bumps"]
     assert got["bumps_over_30_cm"] <= scaled(MAX_BUMPS_30), got["worst_bumps"]
+
+
+# Whole map, 2026-12-29 (first time measured). Most lie on steep park paths and at walls.
+MAX_PATH_JOINTS, MAX_PATHS_OFF_STREET = 20, 140
+
+
+def test_footpaths_meet_streets_and_each_other():
+    """A path that ends over or under the street it meets is walked through the air (user 2026-12-29)."""
+    path = DATA_BUILD / "pilot" / "14_pack" / "report.json"
+    if not path.exists():
+        pytest.skip("not built")
+    got = json.loads(path.read_text(encoding="utf-8"))["counts"]["path_evenness"]
+    assert got["joints"] <= MAX_PATH_JOINTS, got["worst_joints"]
+    assert got["off_street"] <= MAX_PATHS_OFF_STREET, got["worst_off_street"]

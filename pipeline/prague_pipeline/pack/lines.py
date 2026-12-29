@@ -40,7 +40,7 @@ PORTAL_SNAP_M = 0.5
 
 ROAD_CLASS = {
     "motorway": 1, "trunk": 2, "primary": 3, "secondary": 4, "tertiary": 5,
-    "unclassified": 6, "road": 6, "residential": 7, "living_street": 8, "service": 9,
+    "unclassified": 6, "road": 6, "residential": 7, "living_street": 8, "service": 9, "busway": 9,
     "pedestrian": 10, "footway": 11, "sidewalk": 11, "crossing": 11, "cycleway": 12,
     "path": 13, "bridleway": 13, "steps": 14, "track": 15,
 }  # fmt: skip

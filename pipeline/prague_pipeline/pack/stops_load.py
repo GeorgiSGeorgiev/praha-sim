@@ -26,6 +26,8 @@ TRAM_MODE, BUS_MODE, TROLLEY_MODE = ts.TRAM, ts.BUS, ts.TROLLEYBUS
 SURFACE = ("footway", "pedestrian", "path", "cycleway", "track", "bridleway")
 AT_M = 0.4
 TWICE_M = 7.0
+BESIDE_M = 8.0  # a bus line this near a road runs along it
+ASKEW_DEG = 20.0
 
 
 def _ints(v) -> list[int]:
@@ -92,6 +94,11 @@ def grounds(ctx: Context, foot: np.ndarray) -> tuple[dict, tuple]:
     b = np.where(edges["oneway"].to_numpy(dtype=int) == 1, 0, b)
     lanes = np.where(b == 0, f * sp.LANE_M / 2, np.maximum(f, b) * sp.LANE_M)
     half = np.maximum(lanes, edges["width_m"].fillna(0).to_numpy(dtype=float) / 2)
+    # the lanes of bus stations are no part of the cars' network: shelters stood across them at Dejvická
+    # (user 2026-12-29)
+    only = ts.busways(gpkg)
+    eg = np.concatenate([eg, to_scene(only.geometry.to_numpy())])
+    half = np.r_[half, only["width_m"].to_numpy(dtype=float) / 2]
     ways = read_layer(gpkg, "ways", columns=["highway", "drivable", "width_m", "tunnel", "crossing_kind"])
     ways = ways[~ways["drivable"].astype(bool)].reset_index(drop=True)
     wg = to_scene(ways.geometry.to_numpy())
@@ -157,6 +164,37 @@ def load(ctx: Context, out: Path, foot: np.ndarray, walls: list, trees: np.ndarr
     entrances = [(q, str(n) if n else "") for q, n in zip(_xz(e.geometry.to_numpy()), e["name"], strict=True)]
     wt = shapely.STRtree(wg)
     return platforms(ctx), shelters, entrances, free, both, (wg, hw, under, wt), (eg, half, tracks)
+
+
+def with_buses(ctx: Context, roads: np.ndarray) -> np.ndarray:
+    """Which roads a bus line runs along: a stop belongs to one of them, not to a side street nearer by."""
+    shapes = read_layer(ctx.paths.build("10_transit") / "transit.gpkg", "shapes")
+    lines = to_scene(shapes.geometry.to_numpy()[shapes["mode"].isin([BUS_MODE, TROLLEY_MODE]).to_numpy()])
+    xz, of = shapely.get_coordinates(lines, return_index=True)
+    seg = np.hstack([xz[:-1], xz[1:]])[of[1:] == of[:-1]]
+    seg = np.unique(np.rint(seg), axis=0)  # (many lines share a street)
+    tree = shapely.STRtree(shapely.linestrings(seg.reshape(-1, 2, 2)))
+    s = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
+    at = shapely.line_interpolate_point(roads[:, None], s[None, :], normalized=True)
+    near = np.zeros(at.size, dtype=bool)
+    near[tree.query(at.ravel(), predicate="dwithin", distance=BESIDE_M)[0]] = True
+    return near.reshape(at.shape).sum(axis=1) >= 4
+
+
+def _askew(a: float, b: float) -> float:
+    """Degrees between two lines (0 to 90)."""
+    return float(np.degrees(abs((a - b + np.pi / 2) % np.pi - np.pi / 2)))
+
+
+def turned(rows: list, col: int, street, tram_of, quarter: bool) -> list:
+    """[x, z, degrees] of the rows that stand askew to the lane beside them (`quarter`: they face it)."""
+    out = []
+    for r in rows:
+        a = street(np.array(r[:2]), tram_of(r))[1] + (np.pi / 2 if quarter else 0.0)
+        off = _askew(r[col], a)
+        if off > ASKEW_DEG:
+            out.append([round(r[0]), round(r[1]), round(float(off))])
+    return out
 
 
 def way_down(p: np.ndarray, ways: tuple) -> tuple[float | None, float]:
@@ -281,8 +319,17 @@ def _shelters(yard: _Yard, sheds: np.ndarray, posts: list, street) -> tuple[list
         if far[k] > sp.SHELTER_SNAP_M:
             continue
         seen.append(s)
-        on, a = street(s, posts[k][4] == 0)
+        tram = posts[k][4] == 0
+        on, a = street(s, tram)
         got = sp.place_shelter(yard.both, s, a, on)
+        for _ in range(3):  # where it finds room another lane may be the nearest: it stands along that one
+            if got is None:
+                break
+            on, now = street(np.array(got[:2]), tram)
+            if _askew(a, now) <= ASKEW_DEG:
+                break
+            a = now
+            got = sp.place_shelter(yard.both, s, a, on)
         if got is None:
             why = yard.both.why(shapely.Point(s).buffer(1))
             gone.append([posts[k][5], round(float(s[0])), round(float(s[1])), why])
@@ -305,7 +352,8 @@ def build(
     around = [plat[["x", "z"]].to_numpy(), sheds, np.array([p for p, _ in entrances]).reshape(-1, 2)]
     pass_by = vehicle_room.transit_bodies(ctx, np.vstack(around), sp.POST_REACH_M + 12, sp.BODY_ROOM_M)
     free, both = free.also(list(pass_by), "body"), both.also(list(pass_by), "body")
-    trees_of = {True: (shapely.STRtree(tracks), tracks), False: (shapely.STRtree(eg), eg)}
+    served = eg[with_buses(ctx, eg)]
+    trees_of = {True: (shapely.STRtree(tracks), tracks), False: (shapely.STRtree(served), served)}
 
     def street(p: np.ndarray, tram: bool) -> tuple[np.ndarray, float]:
         """The point of the road or track the vehicles stop on, and its direction."""
@@ -318,8 +366,16 @@ def build(
     stairs, walk, shut = _stairs(ctx, yard, entrances, ways, foot, street)
     posts, moved, miss = _posts(yard, plat, street)
     shelters, mapped, gone = _shelters(yard, sheds, posts, street)
+    near_tram = {tuple(p[:2]): p[4] == 0 for p in posts}
+    keys = np.array(list(near_tram)).reshape(-1, 2)
+
+    def of_tram(r) -> bool:
+        return near_tram[tuple(keys[int(np.argmin(np.hypot(*(keys - r[:2]).T)))].tolist())]
+
     counts = {
         "platforms": len(plat),
+        "posts_askew_x_z_deg": turned(posts, 3, street, lambda r: r[4] == 0, False),
+        "shelters_askew_x_z_deg": turned(shelters, 3, street, of_tram, True),
         "posts": len(posts),
         "posts_tram_bus": [sum(p[4] == k for p in posts) for k in (0, 1)],
         "posts_moved_m_p50_p95_max": [round(float(v), 1) for v in np.percentile(moved or [0], [50, 95, 100])],
@@ -343,6 +399,12 @@ def report(ctx: Context, dest: Path | None = None) -> int:
     from .peds_rules import load_water
     from .terrain_tiles import sample_dem
 
+    snapper = ts.ShapeSnapper(ctx)
+    shapes = read_layer(ctx.paths.build("10_transit") / "transit.gpkg", "shapes")
+    for g, m in zip(shapes.geometry, shapes["mode"], strict=True):
+        if m in (BUS_MODE, TROLLEY_MODE):
+            snapper.process(int(m), np.asarray(g.coords)[:, :2])
+    print(f"buses over the kerb: {snapper.kerb_report()}", flush=True)
     out = ctx.paths.build("14_pack") / "out"
     foot = to_scene(
         read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings").geometry.to_numpy()

@@ -1,5 +1,7 @@
 """Walls step back from the vehicles' room (pack/clear_room.py)."""
 
+from typing import ClassVar
+
 import numpy as np
 import pandas as pd
 import shapely
@@ -91,3 +93,30 @@ def test_a_step_under_a_deck_is_told_apart_in_the_solids():
     rows = solids._step(st)
     assert sorted(r[1] for r in rows) == [solids.TOP_HALF_M, solids.STEP_HALF_M, solids.STEP_HALF_M]
     assert abs(sum(shapely.LineString(r[0]).length for r in rows) - 100) < 0.2
+
+
+def test_an_abutment_under_a_railway_bridge_has_no_parapet_across_the_tracks():
+    """Bubeneč (found 2026-12-29): the wall under the deck's end stood up between the rails."""
+    lines = pd.DataFrame(
+        {
+            "geometry": [shapely.LineString([(-20, z), (20, z)]) for z in (0, 4.5)],
+            "width_m": [3.2, 3.2],
+            "bridge": [True, True],
+        }
+    )
+
+    class Level:
+        group = np.zeros(2, dtype=int)
+        hung: ClassVar[dict] = {}
+
+        def heights(self, row, xz, dem):
+            return np.full(len(xz), 189.0)
+
+    def wall(top: float, source: str) -> Step:
+        return Step(np.array([[0.0, -10.0], [0.0, 15.0]]), np.full(2, top), np.full(2, 184.5), source)
+
+    room = Street()
+    over = cr.OverTops(lines, Level(), None)
+    walls = [wall(187.4, "abutment"), wall(188.3, "osm"), wall(186.0, "osm")]
+    cr.tops(walls, 0.2, room, over)
+    assert [round(sum(g.length for g in w.under), 1) for w in walls] == [9.7, 9.7, 0]

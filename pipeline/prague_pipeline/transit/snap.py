@@ -37,7 +37,7 @@ LANE_M = 3.2
 FALLBACK_OFFSET_M = 1.6
 ROAD_RADIUS_M = 8.0
 ROAD_MAX_ANGLE_DEG = 55.0
-EDGE_MARGIN_M = 0.8  # the lane centre stays this far inside the carriageway edge
+EDGE_MARGIN_M = 1.4  # half a bus and a hand: it stays this far inside the edge of the road
 OFFSET_RATE = 0.35  # m of lateral change per m along the shape at most
 DIR_SPAN = 2  # travel direction from the vertices this many steps either side
 
@@ -254,16 +254,18 @@ class LaneModel:
             geoms, lf=lanes_fwd, lb=lanes_bwd, one=oneway, width=width, single=single_lane_way
         )
 
-    def offsets(self, pts: np.ndarray, dirs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """(metres right of the centreline, matched) per vertex."""
+    def offsets(self, pts: np.ndarray, dirs: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Per vertex: (metres its lane lies right of the centreline, metres the vertex does, matched)."""
         n = len(pts)
         out = np.full(n, FALLBACK_OFFSET_M)
+        have = np.zeros(n)
         matched = np.zeros(n, dtype=bool)
         c = self.index.candidates(pts, dirs, ROAD_RADIUS_M, ROAD_MAX_ANGLE_DEG)
         if not len(c["pi"]):
-            return out, matched
-        # nearest candidate per point (candidates are sorted by point, then way)
-        order = np.lexsort((c["dist"], c["pi"]))
+            return out, have, matched
+        # nearest candidate per point, a carriageway against the bus only where there is no other
+        against = self.index.attrs["one"][c["way"]].astype(bool) & ~c["fwd"]
+        order = np.lexsort((c["dist"] + ROAD_RADIUS_M * against, c["pi"]))
         pi = c["pi"][order]
         first = np.ones(len(pi), bool)
         first[1:] = pi[1:] != pi[:-1]
@@ -279,7 +281,22 @@ class LaneModel:
         cap = np.maximum(a["width"][w].astype(float) / 2 - EDGE_MARGIN_M, 0.0)
         off = np.where(a["single"][w].astype(bool), 0.0, np.minimum(off, cap))
         out[p], matched[p] = off, True
-        return out, matched
+        # (in a contraflow lane the line of the timetable is the best there is)
+        have[p] = np.where(one & ~fwd, 0.0, c["side"][sel])
+        return out, have, matched
+
+
+def over_kerb(xy: np.ndarray, model: LaneModel, half: float, slack: float) -> tuple[np.ndarray, np.ndarray]:
+    """(points every few metres along `xy`, a vehicle `half` wide to each side is over the edge of the road
+    there by more than `slack`). Where no road runs along, nothing is said (see pack/off_road.py)."""
+    pts, _ = resample(xy, STEP_M)
+    c = model.index.candidates(pts, directions(pts, span=1), ROAD_RADIUS_M, MAX_ANGLE_DEG)
+    room = model.index.attrs["width"][c["way"]].astype(float) / 2 + slack
+    inside = np.abs(c["side"]) + half <= room
+    near, good = (np.zeros(len(pts), dtype=bool) for _ in range(2))
+    near[c["pi"]] = True
+    good[c["pi"][inside]] = True
+    return pts, near & ~good
 
 
 def limit_rate(off: np.ndarray, s: np.ndarray, rate: float = OFFSET_RATE) -> np.ndarray:
@@ -291,6 +308,19 @@ def limit_rate(off: np.ndarray, s: np.ndarray, rate: float = OFFSET_RATE) -> np.
     for i in range(len(off) - 2, -1, -1):
         off[i] = min(off[i], off[i + 1] + rate * ds[i])
     return off
+
+
+def even_rate(off: np.ndarray, s: np.ndarray, rate: float = OFFSET_RATE) -> np.ndarray:
+    """As limit_rate, but to both sides alike: the middle of what is reached from below and from above."""
+    return (limit_rate(off, s, rate) - limit_rate(-off, s, rate)) / 2
+
+
+def _median(v: np.ndarray) -> np.ndarray:
+    """Of each value and its two neighbours: one vertex at a junction does not pull the bus aside."""
+    if len(v) < 3:
+        return v
+    p = np.r_[v[0], v, v[-1]]
+    return np.median(np.stack([p[:-2], p[1:-1], p[2:]]), axis=0)
 
 
 def offset_right(pts: np.ndarray, off: np.ndarray) -> np.ndarray:
@@ -315,8 +345,10 @@ def offset_shape(shape: np.ndarray, model: LaneModel) -> tuple[Snapped, np.ndarr
     """A road shape moved to the kerb lane: (result, per-vertex offset, share of vertices matched)."""
     pts, s = resample(shape, ROAD_STEP_M)
     dirs = directions(pts, span=1)
-    off, matched = model.offsets(pts, dirs)
-    off = limit_rate(off, s)
+    lane, have, matched = model.offsets(pts, dirs)
+    # from where the line lies, not from the middle of the road: many lines are drawn in the right lane
+    # already, and the bus drove on the pavement (user 2026-12-29)
+    off = even_rate(limit_rate(lane, s) - _median(have), s)
     new = offset_right(pts, off)
     sn = Snapped(new, s, arc(new), matched, np.hypot(*np.diff(pts, axis=0).T))
     return sn, off, float(matched.mean())

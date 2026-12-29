@@ -30,11 +30,8 @@ GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share 
 GAP_UNDER_DECK_M = 80.0
 GAP_POINT_M = 4.0  # a wall joined across such a gap gets a point this often
 UNDER_DECK_MIN_M = 3.0  # the gap's chord runs at least this far under a deck
-FOOT_JUMP_M, FOOT_GRADE, FOOT_MOST_M = (
-    1.5,
-    0.08,
-    2.5,
-)  # joined walls stand on one ground, as steep as a street may be
+# joined walls stand on one ground, as steep as a street may be
+FOOT_JUMP_M, FOOT_GRADE, FOOT_MOST_M = 1.5, 0.08, 2.5
 OVERLAP_M = 6.0  # ... or overlapping by up to this much
 LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
 # the gap rule alone only where the DEM cannot show the wall (edges this close): zig-zag paths on the
@@ -269,7 +266,10 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None, block=None) ->
                 # walls whose feet lie at two levels are two walls: one by the tracks and one by the street
                 # under their bridge became one, its foot running down through the track bed (Bubeneč,
                 # user 2026-12-29)
-                if abs(a.bottom[-1] - b.bottom[0]) > min(FOOT_JUMP_M + FOOT_GRADE * g, FOOT_MOST_M):
+                # (down a slope its top goes with its foot: one wall, by the Strahov gardens)
+                drop, top_drop = a.bottom[-1] - b.bottom[0], a.top[-1] - b.top[0]
+                most = min(FOOT_JUMP_M + FOOT_GRADE * g, FOOT_MOST_M)
+                if abs(drop) > most and abs(drop - top_drop) > FOOT_JUMP_M:
                     continue
                 if block is not None and (
                     g < 0.5

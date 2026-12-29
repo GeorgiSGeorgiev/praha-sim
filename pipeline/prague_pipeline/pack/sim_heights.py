@@ -53,6 +53,7 @@ STREET_ALONG_M = 12.0  # ... and is on a street over the tunnel when one runs al
 STREET_AHEAD_M = 15.0  # (as near this far ahead and behind too: a street that only crosses is not)
 # a bus in a tunnel with no height of its own there: this far under the ground, going down at this grade
 UNDER_COVER_M, UNDER_GRADE = 4.0, 0.09
+SHORT_TUNNEL_M = 200.0
 DRIVE_ON_M = 400.0  # a tunnel lost on the way goes on this far at most to its mouth
 STRETCH_GAP_M = 150.0  # stretches underground this near to each other are one
 
@@ -269,7 +270,8 @@ class HeightModel:
             ]
             if any(lost):
                 share = float(on_street[a : b + 1][run].mean())
-                keep = share >= 0.5
+                # (a short one with no mouth at either end: it came from the street and goes on along it)
+                keep = share >= 0.5 or (all(lost) and s[b] - s[a] < SHORT_TUNNEL_M)
                 at = xz[(a + b) // 2]
                 self.stretches.append([int(at[0]), int(at[1]), int(s[b] - s[a]), round(share, 2), keep])
                 if keep:
@@ -442,10 +444,9 @@ def annotate(
 
 def _between(xz: np.ndarray, y: np.ndarray, under: np.ndarray, hm: HeightModel) -> np.ndarray:
     """Heights of the underground vertices the tube's axis gave none: evenly between those that have one and
-    the ground where the stretch comes up, and with the tunnel's cover over them."""
+    the ground where the stretch comes up. In a long tunnel all have its cover: the axis of Blanka is
+    an estimate, less than 3 m under the Vltava, and buses came up there again (pack/under.py settle)."""
     miss = under & ~np.isfinite(y)
-    if not miss.any():
-        return y
     s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(xz, axis=0).T))]
     g = hm.ground(xz)
     d = np.flatnonzero(np.diff(np.r_[False, under, False].astype(int)))
@@ -454,10 +455,13 @@ def _between(xz: np.ndarray, y: np.ndarray, under: np.ndarray, hm: HeightModel) 
         k = np.arange(max(a - 1, 0), min(b + 1, len(xz)))
         level = np.where(under[k], y[k], g[k])
         have, need = np.isfinite(level), np.isfinite(g[k]) & miss[k]
-        if not need.any() or not (have & under[k]).any():
+        long = s[b - 1] - s[a] >= SHORT_TUNNEL_M
+        if not (need.any() or long) or not (have & under[k]).any():
             continue
         way = np.minimum(s[k] - s[a - 1] if a else np.inf, s[b] - s[k] if b < len(xz) else np.inf)
         cover = np.minimum(UNDER_COVER_M, UNDER_GRADE * way)
+        if long:
+            need = np.isfinite(g[k]) & under[k]
         out[k[need]] = np.minimum(np.interp(s[k], s[k][have], level[have]), g[k] - cover)[need]
     return out
 

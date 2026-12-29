@@ -79,7 +79,9 @@ def _lanes(lf, lb, one, width=14.0, single=False):
 def _offsets(model, rev=False):
     pts = np.array([[0, 0.0], [100, 0.0], [200, 0.0]])
     pts = pts[::-1] if rev else pts
-    return model.offsets(pts, snap.directions(pts, span=1))
+    lane, have, ok = model.offsets(pts, snap.directions(pts, span=1))
+    assert np.allclose(have, 0)
+    return lane, ok
 
 
 def test_bus_offset_is_the_kerb_lane_right_of_travel():
@@ -90,9 +92,9 @@ def test_bus_offset_is_the_kerb_lane_right_of_travel():
     assert np.allclose(_offsets(_lanes(3, 0, 1))[0], 3.2)  # one-way, rightmost of three lanes
     assert np.allclose(_offsets(_lanes(1, 0, 1))[0], 0.0)  # one lane already: on the centre line
     assert np.allclose(_offsets(_lanes(1, 1, 0, single=True))[0], 0.0)  # bus-only way
-    assert np.allclose(_offsets(_lanes(4, 4, 0, width=5.0))[0], 1.7)  # stays inside a narrow carriageway
+    assert np.allclose(_offsets(_lanes(4, 4, 0, width=5.0))[0], 1.1)  # stays inside a narrow carriageway
     far = _lanes(2, 2, 0).offsets(np.array([[0, 50.0], [10, 50.0]]), np.array([[1.0, 0], [1.0, 0]]))
-    assert not far[1].any() and np.allclose(far[0], snap.FALLBACK_OFFSET_M)
+    assert not far[2].any() and np.allclose(far[0], snap.FALLBACK_OFFSET_M)
 
 
 def test_offset_shape_moves_right_and_tapers():
@@ -100,6 +102,31 @@ def test_offset_shape_moves_right_and_tapers():
     assert share == 1.0 and np.allclose(sn.xy[:, 1], -off)
     taper = snap.limit_rate(np.array([0.0, 4.8, 4.8, 4.8]), np.array([0, 5.0, 10.0, 15.0]))
     assert (np.abs(np.diff(taper)) <= snap.OFFSET_RATE * 5.0 + 1e-9).all()
+
+
+def test_a_line_drawn_in_its_lane_already_is_not_moved_onto_the_pavement():
+    """-1960, -3825 (user 2026-12-29): the bus drove half on the pavement all along the road."""
+    for lateral in (-4.8, -3.0, 0.0, 2.0):  # (y grows to the left of a bus that runs along x)
+        line = np.array([[0, lateral], [200, lateral]])
+        sn, _, share = snap.offset_shape(line, _lanes(2, 2, 0))
+        assert share == 1.0
+        inner = (sn.xy[:, 0] > 40) & (sn.xy[:, 0] < 160)
+        assert np.allclose(sn.xy[inner, 1], -4.8)
+
+
+def test_the_carriageway_of_its_own_direction_counts_though_the_other_is_nearer():
+    g = [shapely.linestrings([(0, 3), (200, 3)]), shapely.linestrings([(200, -4), (0, -4)])]
+    m = snap.LaneModel(
+        np.array(g, dtype=object),
+        np.array([1, 1]),
+        np.zeros(2, int),
+        np.ones(2, int),
+        np.full(2, 7.0),
+        np.zeros(2, bool),
+    )
+    sn, _, _ = snap.offset_shape(np.array([[200, 0.5], [0, 0.5]]), m)  # against x, nearer to the wrong one
+    inner = (sn.xy[:, 0] > 40) & (sn.xy[:, 0] < 160)
+    assert np.allclose(sn.xy[inner, 1], -4)
 
 
 def test_nearest_way_and_adjacency():

@@ -15,7 +15,7 @@ from ..transit.extend import TrackWalker, extend_shape
 from . import metro_profile as mp
 from . import rail_prune
 from . import sim_heights as sh
-from .frame import scene_to_krovak
+from .frame import krovak_to_scene, scene_to_krovak
 
 TRAM, METRO, RAIL, BUS, FUNICULAR, TROLLEYBUS = 0, 1, 2, 3, 7, 11
 MODE_NAME = {0: "tram", 1: "metro", 2: "rail", 3: "bus", 4: "ferry", 7: "funicular", 11: "trolleybus"}
@@ -31,6 +31,17 @@ TRAM_RUN_M = 400.0
 # BUS_START_M of a road centreline (GTFS bus shapes follow the centreline, not the kerb lane)
 BUS_RUN_M = 400.0
 BUS_START_M = 8.0
+
+
+TWO_WAY_BUSWAY_M = 6.0
+BUS_HALF_M, KERB_SLACK_M = 1.28, 0.4
+
+
+def busways(gpkg):
+    """The ways only buses may use, above ground: they are not in the network of the cars (06 edges)."""
+    ways = read_layer(gpkg, "ways", columns=["highway", "width_m", "tunnel"])
+    keep = (ways["highway"] == "busway") & ~ways["tunnel"].fillna(False).astype(bool)
+    return ways[keep.to_numpy()].reset_index(drop=True)
 
 
 @dataclass
@@ -93,25 +104,32 @@ class ShapeSnapper:
             "edges",
             columns=["highway", "oneway", "lanes_fwd", "lanes_bwd", "width_m", "tunnel", "class_id"],
         )
+        only = busways(gpkg)
+        two = only["width_m"].to_numpy(dtype=float) >= TWO_WAY_BUSWAY_M
+
+        def both(col: str, of_busways) -> np.ndarray:
+            return np.concatenate([edges[col].to_numpy(), np.broadcast_to(of_busways, len(only))])
+
         self.lanes = snap.LaneModel(
-            edges.geometry.to_numpy(),
-            edges["lanes_fwd"].to_numpy(),
-            edges["lanes_bwd"].to_numpy(),
-            edges["oneway"].to_numpy(),
-            edges["width_m"].to_numpy(dtype=float),
-            (edges["highway"] == "busway").to_numpy(),
+            np.concatenate([edges.geometry.to_numpy(), only.geometry.to_numpy()]),
+            both("lanes_fwd", 1),
+            both("lanes_bwd", 1),
+            both("oneway", 0),
+            both("width_m", only["width_m"]).astype(float),
+            np.r_[np.zeros(len(edges), dtype=bool), ~two],
         )
         self.totals = Totals()
         self.tram_walker = TrackWalker(self.family["tram"])
         self.tram_lead_m: list[float] = []
         # buses run on along roads a bus may use (class <= 7: no service ways, living streets or paths)
-        road = (edges["class_id"].to_numpy() <= 7) | (edges["highway"] == "busway").to_numpy()
+        road = edges["class_id"].to_numpy() <= 7
         r = edges[road]
         self.road_walker = TrackWalker(
             snap.LineIndex(r.geometry.to_numpy()), BUS_START_M, r["oneway"].to_numpy(dtype=int)
         )
         self.bus_lead_m: list[float] = []
         self.bus_run_m: list[float] = []
+        self.kerb_points, self.kerb_over = 0, {}
         ctx.log.info(
             "[%s] transit snap: tram %d, rail %d, subway %d, road %d segments",
             ctx.area.name, *(len(self.family[k]) for k in ("tram", "rail", "subway")), len(self.lanes.index),
@@ -137,6 +155,7 @@ class ShapeSnapper:
             t.offset_sum += float(off.sum())
             t.offset_n += len(off)
             t.matched_n += int(sn.on_track.sum())
+            self._look_at_kerbs(sn.xy)
         else:
             return xy, None
         on, total = snap.snapped_share(sn)
@@ -155,6 +174,24 @@ class ShapeSnapper:
         if mode in (BUS, TROLLEYBUS):  # the arcs of the extended shape, less the lead-in: the GTFS ones
             return sn.xy, Maps(sn.s_old - self.bus_lead_m[-1], sn.s_new)
         return sn.xy, Maps(sn.s_old, sn.s_new)
+
+    def _look_at_kerbs(self, xy: np.ndarray) -> None:
+        pts, over = snap.over_kerb(xy, self.lanes, BUS_HALF_M, KERB_SLACK_M)
+        self.kerb_points += len(pts)
+        for x, z in np.column_stack(krovak_to_scene(*pts[over].T)).tolist():
+            key = (int(x // 100), int(z // 100))
+            got = self.kerb_over.setdefault(key, [round(x), round(z), 0])
+            got[2] += 1
+
+    def kerb_report(self) -> dict:
+        """Where buses hang over the edge of the road (user 2026-12-29), all lines together."""
+        rows = sorted(self.kerb_over.values(), key=lambda r: -r[2])
+        n = sum(r[2] for r in rows)
+        return {
+            "share": round(n / max(self.kerb_points, 1), 4),
+            "places": len(rows),
+            "worst_x_z_points": rows[:40],
+        }
 
     def process_metro_in(self, xy: np.ndarray) -> np.ndarray:
         """Per vertex (5514): the nearest subway way within METRO_RADIUS_M is not a tunnel."""

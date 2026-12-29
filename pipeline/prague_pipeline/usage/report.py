@@ -10,9 +10,11 @@ import numpy as np
 import pandas as pd
 
 from ..context import Context
+from ..pack.frame import krovak_to_scene
 from .probe import table
 
 M_PER_PX = 8.0
+SEEN = Path(__file__).parents[2] / "tests" / "fixtures" / "use_seen.csv"
 COLOURS = {  # colour-blind safe (Okabe-Ito); later ones lie on top
     "other": (205, 205, 200),
     "uncertain": (230, 159, 0),
@@ -37,6 +39,31 @@ def draw(x: np.ndarray, z: np.ndarray, size: np.ndarray, what: np.ndarray) -> tu
     return img, [float(x0), float(z0)]
 
 
+def tests(ctx: Context, t: pd.DataFrame, seen: Path) -> dict:
+    """Test 1 (recorded uses hidden) and test 2 (buildings looked at on the orthophoto), with wrong ones."""
+    one = json.loads((ctx.paths.build("13_use") / "test1.json").read_text(encoding="utf-8"))
+    wrong = {}
+    for mode, rows in one["wrong"].items():
+        rows = sorted(rows, key=lambda r: r["got"] != "technical")[:12]
+        for r in rows:
+            x, z = krovak_to_scene(np.array([r.pop("x")]), np.array([r.pop("y")]))
+            r["x"], r["z"] = round(float(x[0])), round(float(z[0]))
+        wrong[mode] = rows
+    s = pd.read_csv(seen)
+    near = [
+        int(np.hypot(t["x"] - x, t["z"] - z).to_numpy().argmin()) for x, z in zip(s["x"], s["z"], strict=True)
+    ]
+    got = t.iloc[near]
+    s["class"], s["look"], s["reasons"] = (got[c].to_numpy() for c in ("class", "look", "reasons"))
+    off = s[s["seen"].isin(["home", "technical", "other"]) & (s["seen"] != s["class"])]
+    return {
+        "test1": one["summary"],
+        "wrong1": wrong,
+        "test2": [[*k, int(v)] for k, v in s.groupby(["seen", "class"]).size().items()],
+        "wrong2": off[["x", "z", "seen", "class", "look", "reasons"]].to_numpy().tolist(),
+    }
+
+
 def write(ctx: Context, out: Path, n: int = 300) -> int:
     import imagecodecs
 
@@ -58,6 +85,7 @@ def write(ctx: Context, out: Path, n: int = 300) -> int:
         "looks": {k: int(v) for k, v in t.loc[t["look"] != "", "look"].value_counts().items()},
         "drawn_differently_without_record": int(((t["look"] != "") & t["estimated"]).sum()),
         "uncertain": len(u),
+        **tests(ctx, t, SEEN),
         "listed": json.loads(u.head(n)[cols].round(1).to_json(orient="values")),
     }
     (out / "report.json").write_text(json.dumps(got, ensure_ascii=False), encoding="utf-8")

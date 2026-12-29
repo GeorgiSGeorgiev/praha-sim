@@ -20,15 +20,8 @@ import { chunkGeometries, chunksOf } from './chunks';
 import { groundMaterial } from './ground-look';
 import { KitView } from './kit-view';
 import { NearTrees } from './near-trees';
-import {
-  treeDepthMaterial,
-  treeGeometry,
-  treeGeometryFar,
-  treeMaterial,
-  TREE_FINE,
-  TREE_SWAP,
-} from './tree-look';
-import { fineTreeGeometry } from './tree-shape';
+import { treeDepthMaterial, treeMaterial, TREE_FINE, TREE_SWAP } from '../trees/tree-look';
+import { farTree, fineTree, midTree } from '../trees/tree-models';
 import { addFade, type FadeUniform } from '../fade';
 import { raisedAt } from '../worker/raised';
 import { ROAD_LIFT } from '../surface';
@@ -183,10 +176,10 @@ export class TileView {
     if (p.trees) {
       const { matrices, colors, count } = p.trees;
       const far = treeMaterial('far', this.uFade);
-      const near = treeMaterial('near', this.uFade);
+      const near = treeMaterial('mid', this.uFade);
       const fine = treeMaterial('fine', this.uFade);
       this.materials.push(far, near, fine);
-      const t = new THREE.InstancedMesh(treeGeometryFar(), far, count);
+      const t = new THREE.InstancedMesh(farTree(), far, count);
       t.instanceMatrix = new THREE.InstancedBufferAttribute(matrices, 16);
       t.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
       t.customDepthMaterial = treeDepthMaterial(false);
@@ -194,26 +187,8 @@ export class TileView {
       t.name = 'trees';
       this.trees = t;
       const ball = t.boundingSphere!;
-      this.treesNear = new NearTrees(
-        treeGeometry(),
-        matrices,
-        colors,
-        count,
-        near,
-        ball,
-        TREE_SWAP[1],
-        'near',
-      );
-      this.treesFine = new NearTrees(
-        fineTreeGeometry(),
-        matrices,
-        colors,
-        count,
-        fine,
-        ball,
-        TREE_FINE[1],
-        'fine',
-      );
+      this.treesNear = new NearTrees(midTree(), matrices, colors, count, near, ball, TREE_SWAP[1], 'near');
+      this.treesFine = new NearTrees(fineTree(), matrices, colors, count, fine, ball, TREE_FINE[1], 'fine');
       this.group.add(t, this.treesNear.mesh, this.treesFine.mesh);
       // the shadows near by are those of the middle model, further off those of the cheap one (tree-look.ts)
       this.casters.push(this.trees, this.treesNear.mesh);

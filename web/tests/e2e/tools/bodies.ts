@@ -4,6 +4,7 @@
 import type { DataIndex } from '../../../src/data/catalog';
 import { decodeContainer } from '../../../src/data/decode';
 import { BFLAG, parseTile, type Tile, QMARGIN, QSCALE } from '../../../src/data/tile';
+import { KINDS, TREE_KIND, TREE_PRUNED } from '../../../src/render/trees/kinds';
 import { heightAt, terrainGrid, type TerrainGrid } from '../../../src/render/worker/terrain-mesh';
 import { addStepCuts } from '../../../src/render/worker/terrain-steps';
 import { decodeNetwork, EDGE_TUNNEL } from '../../../src/sim/data/network';
@@ -23,8 +24,6 @@ export type Body = keyof typeof BODY;
 /** Trucks and buses are this high (m); crowns must stay above. */
 const TALL_M = 3.6;
 const STEP_M = 1;
-/** A tree whose crown starts above the vehicles (pack/street_trees.py). */
-const RAISED = 8;
 const CELL = 10;
 
 /** What stands: kind, x, z, radius, crown radius and the height under the crown (trees). */
@@ -129,9 +128,10 @@ export async function driveAll(
           const x = trees.xz[2 * i]! / QSCALE - QMARGIN + t.tx * index.tileSize;
           const z = trees.xz[2 * i + 1]! / QSCALE - QMARGIN + t.tz * index.tileSize;
           const h = trees.height[i]! / 2;
-          const wide = h * (trees.flags[i]! & 1 ? 0.38 : 0.5);
-          // (render/tiles/tree-shape.ts: the trunk and the underside of the crown)
-          if (h > 2.5) add('tree', x, z, wide * 0.034, wide / 2, trees.flags[i]! & RAISED ? 4 : h * 0.27);
+          const kind = KINDS[trees.flags[i]! & TREE_KIND]!;
+          // (render/trees/kinds.ts: the trunk and the underside of the crown)
+          const low = trees.flags[i]! & TREE_PRUNED ? 4 : h * kind.bole;
+          if (h > 2.5) add('tree', x, z, h * kind.trunk, trees.crown[i]! / 8, low);
         }
       }
     }),

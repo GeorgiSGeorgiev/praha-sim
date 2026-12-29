@@ -50,12 +50,6 @@ export function setGroundYear(day: number): void {
   setAir(AIR_ROW.canopy, cr, cg, cb, 0);
 }
 
-/** Some tree is bare or part grown: the near model then needs its twigs. */
-export function twigsOn(day: number): boolean {
-  const half = LEAF_YEAR.spread / 2;
-  return day < LEAF_YEAR.grow[1] + half || day > LEAF_YEAR.fall[0] - half;
-}
-
 /**
  * Codes in the alpha of the baked ground (tile-view.ts): cut away, paved, living green, and the same two
  * under tree crowns, at the far ends so that no blend between neighbours passes for a crown.
@@ -126,13 +120,15 @@ if (wMirror > 0.004) {
 /** The year of one broadleaf tree (vertex stage). */
 export const LEAF_GLSL = /* glsl */ `
 uniform float uLeafDay;
-/** x leaves on the tree, y fresh spring green, z autumn colour, w blossom (0 - 1); rnd: the tree's own number. */
-vec4 leafYear(float rnd) {
-  float d = uLeafDay + (fract(rnd * 7.31) - 0.5) * ${f(LEAF_YEAR.spread)};
+/** x leaves on the tree, y fresh spring green, z autumn colour, w blossom (0 - 1); rnd: the tree's own number,
+ *  late: days its kind runs behind the average. */
+vec4 leafYearAt(float rnd, float late) {
+  float d = uLeafDay - late + (fract(rnd * 7.31) - 0.5) * ${f(LEAF_YEAR.spread)};
   return vec4(
     smoothstep(${args(LEAF_YEAR.grow)}, d) * (1.0 - smoothstep(${args(LEAF_YEAR.fall)}, d)),
     1.0 - smoothstep(${args(LEAF_YEAR.fresh)}, d),
     smoothstep(${args(LEAF_YEAR.turn)}, d),
     smoothstep(${args(LEAF_YEAR.blossom.slice(0, 2))}, d) * (1.0 - smoothstep(${args(LEAF_YEAR.blossom.slice(2))}, d)));
 }
+vec4 leafYear(float rnd) { return leafYearAt(rnd, 0.0); }
 `;

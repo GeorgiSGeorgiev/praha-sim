@@ -1,9 +1,10 @@
-// The full tree models (tree-shape.ts: middle and fine) of one tile. A tile near the camera reaches hundreds of metres past the band
+// The full tree models (trees/tree-build.ts: middle and fine) of one tile. A tile near the camera reaches
+// hundreds of metres past the band
 // where the full model gives way to the cheap one (TREE_SWAP), so its trees are picked out here:
 // only those that can show are handed to the GPU. The pick is renewed after the camera has moved
 // STEP of the band, and reaches MARGIN further than the band, so no tree is ever missing in between.
 import * as THREE from 'three';
-import { treeDepthMaterial } from './tree-look';
+import { treeDepthMaterial } from '../trees/tree-look';
 
 /** As shares of the band's far edge. */
 const STEP = 0.09;

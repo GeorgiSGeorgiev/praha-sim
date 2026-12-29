@@ -116,9 +116,11 @@ describe('project switch', () => {
       xz: Uint16Array.from([...at(110, 105), ...at(200, 200)]),
       height: Uint8Array.from([20, 30]),
       flags: Uint8Array.from([0, 1]),
+      crown: Uint8Array.from([24, 36]),
     };
     const left = clearTrees(t, 0, 0, [house(100, 100).ring]);
     expect(Array.from(left.height)).toEqual([30]);
+    expect(Array.from(left.crown)).toEqual([36]);
     expect(clearTrees(t, 0, 0, [house(600, 600).ring])).toBe(t);
   });
 

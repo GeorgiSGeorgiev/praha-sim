@@ -1,0 +1,222 @@
+// What the tree shaders read, made once: every kind's model in one float texture (tree-build.ts), the kinds' colours,
+// the leaf pictures (leaf-sheet.ts), and small pictures of each model from twelve sides for the trees far away. So a
+// far tree has the outline and the colours of the near one, whatever its kind (they were 14-triangle diamonds, user
+// 2026-12-29).
+import * as THREE from 'three';
+import { buildTree, CORNER, FINE_QUADS, MID_QUADS } from './tree-build';
+import { KIND_TEXELS, KINDS, treeKindTable } from './kinds';
+import { leafSheet } from './leaf-sheet';
+
+const TEXELS = 2048;
+/** Rows of a kind in the model texture: three of the fine model, one of the middle one. */
+const ROWS = 4;
+const ROW = { fine: 0, mid: 3 } as const;
+
+/** A far tree's pictures: seen from 4 sides at 3 heights of the eye (degrees above the horizon). */
+export const VIEWS = { sides: 4, heights: [4, 32, 75], px: 128, cols: 16, margin: 1.06 } as const;
+const CELLS = VIEWS.sides * VIEWS.heights.length;
+const ATLAS_ROWS = Math.ceil((KINDS.length * CELLS) / VIEWS.cols);
+
+export const treeUniforms: Record<
+  'uTreeModels' | 'uTreeKinds' | 'uLeafSheet' | 'uTreePics',
+  { value: THREE.Texture | null }
+> = {
+  uTreeModels: { value: null },
+  uTreeKinds: { value: null },
+  uLeafSheet: { value: null },
+  uTreePics: { value: null },
+};
+
+const geometries: { fine?: THREE.BufferGeometry; mid?: THREE.BufferGeometry; far?: THREE.BufferGeometry } =
+  {};
+
+/** Quads whose corners only carry their number: the vertex shader looks the corner up (TREE_READ_GLSL). */
+function numbered(quads: number): THREE.BufferGeometry {
+  const pos = new Float32Array(quads * 12);
+  const index = new Uint16Array(quads * 6);
+  for (let q = 0; q < quads; q++) {
+    for (let c = 0; c < 4; c++) pos[(q * 4 + c) * 3] = q * 4 + c;
+    index.set([0, 1, 2, 0, 2, 3].map((c) => q * 4 + c), q * 6); // prettier-ignore
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  // (without normals three would shade the quads flat; the real ones come with the corners)
+  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(quads * 12), 3, true));
+  g.setIndex(new THREE.BufferAttribute(index, 1));
+  // (the instances' spheres are set by hand: tile-view.ts)
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.75);
+  return g;
+}
+
+export const fineTree = (): THREE.BufferGeometry => (geometries.fine ??= numbered(FINE_QUADS));
+export const midTree = (): THREE.BufferGeometry => (geometries.mid ??= numbered(MID_QUADS));
+
+/** A far tree: one card that turns to the eye. */
+export function farTree(): THREE.BufferGeometry {
+  if (geometries.far) return geometries.far;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.75);
+  return (geometries.far = g);
+}
+
+/** Reads a corner of a model and a kind's row. TREE_ROW: which model. */
+export const TREE_READ_GLSL = /* glsl */ `
+uniform highp sampler2D uTreeModels;
+uniform highp sampler2D uTreeKinds;
+vec4 treeCorner(int kind, float id, int part) {
+  int i = int(id + 0.5) * 2 + part;
+  return texelFetch(uTreeModels, ivec2(i & ${TEXELS - 1}, kind * ${ROWS} + TREE_ROW + (i >> 11)), 0);
+}
+vec4 treeKind(int kind, int k) { return texelFetch(uTreeKinds, ivec2(k, kind), 0); }
+`;
+export const treeRow = (kind: 'fine' | 'mid'): number => ROW[kind];
+
+/** Card number, light and picture coordinate out of the two texels of a corner. */
+export const TREE_CARD_GLSL = /* glsl */ `
+vec3 treeCard(vec4 c0) { // x, y in the picture; z: its layer, -1 wood
+  if (c0.w < -0.5) return vec3(0.0, 0.0, -1.0);
+  float corner = mod(c0.w, 4.0);
+  return vec3(corner > 0.5 && corner < 2.5 ? 1.0 : 0.0, corner > 1.5 ? 1.0 : 0.0, floor(c0.w / 4.0));
+}
+`;
+
+function modelTexture(): THREE.DataTexture {
+  const h = KINDS.length * ROWS;
+  const data = new Float32Array(TEXELS * h * 4);
+  KINDS.forEach((k, i) => {
+    data.set(buildTree(k, FINE_QUADS, i), i * ROWS * TEXELS * 4);
+    data.set(buildTree(k, MID_QUADS, i), (i * ROWS + ROW.mid) * TEXELS * 4);
+  });
+  if (FINE_QUADS * 4 * CORNER > ROW.mid * TEXELS * 4) throw new Error('tree model too large for its rows');
+  const t = new THREE.DataTexture(data, TEXELS, h, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Where the light falls on a leaf and how much of the picture's edge is kept when it gets small. */
+export const LEAF_ALPHA_GLSL = /* glsl */ `
+float leafKeep(vec2 uv) {
+  float px = max(length(dFdx(uv)), length(dFdy(uv))) * 256.0;
+  return 1.0 + 0.3 * clamp(log2(max(px, 1.0)), 0.0, 6.0);
+}
+`;
+
+const BAKE_VERTEX = /* glsl */ `
+#define TREE_ROW 0
+uniform int uKind;
+${TREE_READ_GLSL}
+${TREE_CARD_GLSL}
+varying vec3 vCard;
+varying vec2 vLit;
+void main() {
+  vec4 c0 = treeCorner(uKind, position.x, 0);
+  vec4 c1 = treeCorner(uKind, position.x, 1);
+  float aspect = treeKind(uKind, 0).x;
+  vCard = treeCard(c0);
+  vec3 n = normalize(c1.xyz * vec3(1.0 / aspect, 1.0, 1.0 / aspect));
+  vLit = vec2(fract(c1.w * 0.5) * 2.0, n.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(c0.xyz * vec3(aspect, 1.0, aspect), 1.0);
+}`;
+
+const BAKE_FRAGMENT = /* glsl */ `
+uniform highp sampler2DArray uLeafSheet;
+uniform bool uBare;
+varying vec3 vCard;
+varying vec2 vLit;
+${LEAF_ALPHA_GLSL}
+void main() {
+  float light = clamp(vLit.x, 0.0, 1.0) * (0.86 + 0.24 * vLit.y);
+  if (vCard.z < -0.5) { gl_FragColor = uBare ? vec4(0.0, 1.0, 0.0, 0.0) : vec4(0.0, 0.0, light, 1.0); return; }
+  vec4 t = texture(uLeafSheet, vCard);
+  float keep = leafKeep(vCard.xy);
+  float leaf = uBare ? 0.0 : t.r * keep;
+  if (max(leaf, t.g * keep) < 0.5) discard;
+  if (uBare) { gl_FragColor = vec4(0.0, 1.0, 0.0, 0.0); return; }
+  bool isLeaf = leaf >= 0.5;
+  gl_FragColor = vec4(isLeaf ? 1.0 : 0.0, 0.0, light * (isLeaf ? mix(0.62, 1.16, t.b) : 1.0), 1.0);
+}`;
+
+/** Paint the pictures of all kinds: red leaf, green twigs and trunk alone (the bare tree), blue light, alpha all. */
+function paint(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const { px, cols, heights, sides, margin } = VIEWS;
+  const rt = new THREE.WebGLRenderTarget(cols * px, ATLAS_ROWS * px, {
+    samples: 4,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    generateMipmaps: true,
+  });
+  const uniforms = { ...treeUniforms, uKind: { value: 0 }, uBare: { value: false } };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: BAKE_VERTEX,
+    fragmentShader: BAKE_FRAGMENT,
+    side: THREE.DoubleSide,
+    blending: THREE.NoBlending,
+  });
+  const mesh = new THREE.Mesh(fineTree(), material);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+  const cam = new THREE.OrthographicCamera();
+  const was = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, alpha: renderer.getClearAlpha() };
+  const colour = renderer.getClearColor(new THREE.Color());
+  renderer.autoClear = false;
+  renderer.setClearColor(0x000000, 0);
+  renderer.setRenderTarget(rt);
+  renderer.clear();
+  for (const bare of [false, true]) {
+    uniforms.uBare.value = bare;
+    // the second round adds the bare tree, into green alone
+    if (bare) {
+      renderer.clearDepth();
+      material.blending = THREE.CustomBlending;
+      material.blendEquation = THREE.MaxEquation;
+      material.blendSrc = material.blendDst = THREE.OneFactor;
+    }
+    KINDS.forEach((k, i) => {
+      uniforms.uKind.value = i;
+      for (let c = 0; c < CELLS; c++) {
+        const e = (heights[Math.floor(c / sides)]! * Math.PI) / 180;
+        const a = ((c % sides) / sides) * Math.PI * 2;
+        const w = 0.5 * k.aspect * margin;
+        const h = 0.5 * (Math.cos(e) + k.aspect * Math.sin(e)) * margin;
+        [cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far] = [-w, w, h, -h, 0.1, 8];
+        cam.updateProjectionMatrix();
+        cam.position.set(Math.sin(a) * Math.cos(e) * 4, 0.5 + Math.sin(e) * 4, Math.cos(a) * Math.cos(e) * 4);
+        cam.lookAt(0, 0.5, 0);
+        const cell = i * CELLS + c;
+        rt.viewport.set((cell % cols) * px, Math.floor(cell / cols) * px, px, px);
+        renderer.setRenderTarget(rt);
+        renderer.render(scene, cam);
+      }
+    });
+  }
+  rt.viewport.set(0, 0, cols * px, ATLAS_ROWS * px);
+  renderer.setRenderTarget(was.rt);
+  renderer.setClearColor(colour, was.alpha);
+  renderer.autoClear = was.auto;
+  material.dispose();
+  return rt.texture;
+}
+
+/** Picks a far tree's pictures and reads them. */
+export const TREE_PICS = { cols: VIEWS.cols, rows: ATLAS_ROWS, cells: CELLS } as const;
+
+/** Make everything the trees need. Call once, before the first frame. */
+export function installTrees(renderer: THREE.WebGLRenderer): void {
+  const kinds = new THREE.DataTexture(
+    treeKindTable(),
+    KIND_TEXELS,
+    KINDS.length,
+    THREE.RGBAFormat,
+    THREE.FloatType,
+  );
+  kinds.needsUpdate = true;
+  treeUniforms.uTreeKinds.value = kinds;
+  treeUniforms.uTreeModels.value = modelTexture();
+  treeUniforms.uLeafSheet.value = leafSheet();
+  treeUniforms.uTreePics.value = paint(renderer);
+}

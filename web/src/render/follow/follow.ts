@@ -7,7 +7,7 @@ import { FLAG_LEAVING, FLAG_UNDERGROUND } from '../../sim/protocol';
 import { slotOf, standsAt } from '../agents/pick-person';
 import type { SimClient } from '../agents/sim-client';
 import type { CameraRig } from '../camera';
-import { uTreeClear } from '../tiles/tree-look';
+import { uTreeClear } from '../trees/tree-look';
 import type { RoofField } from './roof-field';
 
 /** Who is followed: an agent of the simulation, or an animal (render/follow/wild.ts). */

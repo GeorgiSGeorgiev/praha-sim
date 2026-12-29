@@ -9,7 +9,8 @@ import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
 import { loadShoots } from '../data/shoot-setting';
 import { isSeason } from '../core/season';
-import { uTreeEye, uTreeRadius } from './tiles/tree-look';
+import { uTreeEye, uTreeRadius } from './trees/tree-look';
+import { installTrees } from './trees/tree-models';
 import { FilmCam } from './follow/film-cam';
 import { Follow } from './follow/follow';
 import { RoofField } from './follow/roof-field';
@@ -113,6 +114,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
+  installTrees(renderer);
   const scene = new THREE.Scene();
   const env = new Environment(
     scene,

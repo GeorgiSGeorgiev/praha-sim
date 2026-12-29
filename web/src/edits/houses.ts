@@ -161,6 +161,7 @@ export function clearTrees(t: TileTrees, tx: number, tz: number, areas: readonly
     xz: Uint16Array.from(keep.flatMap((i) => [t.xz[2 * i]!, t.xz[2 * i + 1]!])),
     height: Uint8Array.from(keep, (i) => t.height[i]!),
     flags: Uint8Array.from(keep, (i) => t.flags[i]!),
+    crown: Uint8Array.from(keep, (i) => t.crown[i]!),
   };
 }
 

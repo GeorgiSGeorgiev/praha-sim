@@ -50,8 +50,8 @@ const REST_S = [3, 14] as const;
 const LISTEN_S = 1.6;
 /** Length of a hop (m). */
 const HOP_M = 0.55;
-/** The bark as drawn, from the middle of the trunk (share of the tree's height, tiles/tree-shape.ts). */
-const TRUNK = 0.0165;
+/** The bark as drawn, from the middle of the trunk (share of the height; most kinds, render/trees/kinds.ts). */
+const TRUNK = 0.022;
 /** It climbs to just under the crown. */
 const climbTo = (h: number): number => Math.min(3.4, 0.24 * h);
 

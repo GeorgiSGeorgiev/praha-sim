@@ -10,7 +10,7 @@ import { Precipitation } from './fx/precipitation';
 import { dayOfYear } from './light-state';
 import { shared } from './materials';
 import type { Environment } from './sky';
-import { blowTrees, setTreeDay } from './tiles/tree-look';
+import { blowTrees, setTreeDay } from './trees/tree-look';
 import { SKY_WEATHER } from './weather-config';
 import { setGroundYear, setSurface } from './weather-look';
 

@@ -117,7 +117,8 @@ export interface TileWater {
 export interface TileTrees {
   xz: Uint16Array;
   height: Uint8Array; // half metres
-  flags: Uint8Array; // bit0 conifer, bit1 estimated, bit2 fruit, bit3 pruned up over a lane
+  flags: Uint8Array; // bits 0-4 kind (render/trees/kinds.ts), bit5 estimated, bit6 pruned up over a lane
+  crown: Uint8Array; // crown width, quarter metres
 }
 
 export interface Tile {
@@ -149,7 +150,13 @@ export function parseTile(c: Container): Tile {
   const w = sec(c, SEC.water);
   const fa = c.sections.get(SEC.facade)?.[0] as Uint8Array | undefined;
   const ed = c.sections.get(SEC.edges)?.[0] as Uint8Array | undefined;
-  const tr = c.sections.get(SEC.trees) ?? [new Uint16Array(0), new Uint8Array(0), new Uint8Array(0)];
+  const tr = c.sections.get(SEC.trees) ?? [
+    new Uint16Array(0),
+    new Uint8Array(0),
+    new Uint8Array(0),
+    new Uint8Array(0),
+  ];
+  const trees = treesOf(tr);
   return {
     tx: meta[0] as number,
     tz: meta[1] as number,
@@ -197,7 +204,26 @@ export function parseTile(c: Container): Tile {
       xz: w[2] as Uint16Array,
       level: w[3] as Uint16Array,
     },
-    trees: { xz: tr[0] as Uint16Array, height: tr[1] as Uint8Array, flags: tr[2] as Uint8Array },
+    trees,
+  };
+}
+
+function treesOf(tr: TypedArray[]): TileTrees {
+  const [xz, height, flags, crown] = tr as [Uint16Array, Uint8Array, Uint8Array, Uint8Array?];
+  if (crown) return { xz, height, flags, crown };
+  // TEMPORARY, until the data is built anew: tiles without kinds (bit0 conifer, bit2 fruit, bit3 pruned)
+  const wide = [0.6, 0.92, 0.72, 0.74, 0.72, 0.74, 0.6, 0.8, 0.44, 0.2, 0.46, 1.05, 0.34, 0.5];
+  const f = flags.map((v, i) => {
+    const r = (xz[2 * i]! * 7 + xz[2 * i + 1]! * 13) % 97;
+    const k =
+      v & 1 ? (r % 3 ? 12 : 13) : v & 4 ? 18 : [0, 1, 2, 3, 0, 4, 2, 6, 7, 8, 5, 10, 1, 2, 9][r % 15]!;
+    return k | (v & 8 ? 64 : 0);
+  });
+  return {
+    xz,
+    height,
+    flags: f,
+    crown: height.map((h, i) => Math.min(255, h * 2 * (wide[f[i]! & 31] ?? 0.8))),
   };
 }
 

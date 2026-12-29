@@ -8,7 +8,7 @@ import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
 import { FIELD, FIELD_DECL } from '../field-lens';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './open-cuts';
-import { uTreeRadius } from './tree-look';
+import { uTreeRadius } from '../trees/tree-look';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 
 const GRASS_DECL = /* glsl */ `
@@ -35,7 +35,7 @@ const GRASS_MAIN = /* glsl */ `
   // crowns stand in for the trees only where those are no longer drawn (user 2026-12-24: patches under them)
   float crowns = max(smoothstep(CODE_GREEN, CODE_CANOPY, diffuseColor.a),
     smoothstep(CODE_AVENUE - 0.05, CODE_AVENUE, diffuseColor.a) * (1.0 - smoothstep(CODE_AVENUE, CODE_PAVED, diffuseColor.a)));
-  crowns *= smoothstep(0.45 * uTreeRadius, 0.9 * uTreeRadius, gDist);
+  crowns *= smoothstep(0.62 * uTreeRadius, 0.98 * uTreeRadius, gDist);
   if (uLens < 0.5) {
     diffuseColor.rgb = mix(diffuseColor.rgb, uAir[14].rgb, uAir[14].w * living * (1.0 - crowns));
     diffuseColor.rgb = mix(diffuseColor.rgb, uAir[15].rgb, crowns);

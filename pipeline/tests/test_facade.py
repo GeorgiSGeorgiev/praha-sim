@@ -169,3 +169,20 @@ def test_a_strong_tile_red_is_calmed_and_a_measured_one_stays():
     r, g, b = calm_tile((0xB1, 0x5C, 0x38))
     assert r == 0xB1 and abs((r - b) / r - TILE_SAT) < 0.01 and r > g > b
     assert calm_tile((0x80, 0x61, 0x50)) == (0x80, 0x61, 0x50)
+
+
+def test_ribbon_windows_only_under_the_flat_roofs_of_functionalism():
+    p = {"window": {"shape": "ribbon"}, "roof": {"material": "bitumen"}, "details": ["balcony_continuous"]}
+    flat = [
+        F.building(_row(building_id=k, era="E08", roof_shape="flat"), p, "mixed", False, None)
+        for k in range(60)
+    ]
+    hip = [
+        F.building(_row(building_id=k, era="E08", roof_shape="hipped"), p, "mixed", False, None)
+        for k in range(60)
+    ]
+    assert {f["window"] for f in flat} == {"ribbon"}
+    assert {f["window"] for f in hip} == {"rect", "panel"}
+    assert {f["roof_material"] for f in hip} == {"tile"}
+    long_balcony = [sum(bool(f["kit_bits"] & F.KIT["loggia"]) for f in k) for k in (flat, hip)]
+    assert long_balcony[1] < 0.5 * long_balcony[0]

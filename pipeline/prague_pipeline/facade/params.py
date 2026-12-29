@@ -71,9 +71,20 @@ HALL_STOREY_M = 6.0  # typologies whose storeys are at least this tall are singl
 GOTHIC_ERAS = {"E01"}
 
 
-def window_shape(p: dict, era: str, typology: str) -> str:
-    """Window shape from the parameters; worship buildings of the Gothic era get lancets."""
+CASEMENT_SHARE = 0.65  # of the moderate interwar houses: tall casements; the others wide three-part windows
+
+
+def pitched(roof_shape) -> bool:
+    return isinstance(roof_shape, str) and roof_shape not in ("flat", "")
+
+
+def window_shape(p: dict, era: str, typology: str, roof_shape: str | None = None, bid: int = 0) -> str:
+    """Window shape from the parameters; worship buildings of the Gothic era get lancets. Ribbon windows
+    go with the flat roofs of functionalism: under a hipped roof stands the moderate house of those years
+    (era_params E08, variant moderate), with windows of its own in the wall."""
     shape = (p.get("window") or {}).get("shape", "rect")
+    if shape == "ribbon" and era == "E08" and pitched(roof_shape):
+        return "rect" if _u("win", bid) < CASEMENT_SHARE else "panel"
     if typology == "T01" and era in GOTHIC_ERAS:
         return "lancet"
     return shape
@@ -107,8 +118,7 @@ def main_body_height(eave: float, ridge, roof_shape) -> float:
         return eave
     if math.isnan(r):
         return eave
-    pitched = isinstance(roof_shape, str) and roof_shape not in ("flat", "")
-    return max(eave, r - (PITCH_ALLOW_M if pitched else 0.0))
+    return max(eave, r - (PITCH_ALLOW_M if pitched(roof_shape) else 0.0))
 
 
 def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | None) -> dict:
@@ -178,10 +188,14 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         elif "chamfer" in corners and row["chamfer"]:
             corner = "chamfer"
 
+    details = list(ov.get("details") or p.get("details") or [])
     roof_shape = row["roof_shape"]
     material = ov.get("roof_material") or (p.get("roof") or {}).get("material", "tile")
     if roof_shape == "flat" and material in ("tile", "slate"):
         material = "bitumen"
+    if row["era"] == "E08" and pitched(roof_shape) and material == "bitumen":
+        material = "tile"  # (the moderate variant, as with the windows)
+        details = [*details, "chimney"]
     if roof_shape == "dome":
         material = "copper"
     if material == "green" and _u("green", bid) >= GREEN_ROOF_SHARE:
@@ -190,7 +204,6 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         DORMERS.get((p.get("roof") or {}).get("dormers", "none"), 0) if roof_shape not in ("flat",) else 0
     )
     attic = 1 if roof_shape == "mansard" else 0
-    details = ov.get("details") or p.get("details") or []
     # towers get a few small openings, not a storey grid; technical towers (masts, the TV tower) none
     tower_window = ("none" if row["typology"] == "T08" else "tower") if is_tower(row) else None
     if tower_window:
@@ -207,7 +220,9 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         "roof_material": material,
         "dormers": dormers,
         "attic": attic,
-        "window": ov.get("window") or tower_window or window_shape(p, row["era"], row["typology"]),
+        "window": ov.get("window")
+        or tower_window
+        or window_shape(p, row["era"], row["typology"], roof_shape, bid),
         **kits(details, ornament, bool(row["residential"]), bid, roof_shape),
     }
 
@@ -226,7 +241,9 @@ def kits(details: list[str], ornament: int, residential: bool, bid: int, roof_sh
         bits |= KIT["sill"]
     if "balcony_iron" in d and ornament >= 3 and residential and _u("balc", bid) < BALCONY_SHARE:
         bits |= KIT["balcony_iron"]
-    if d & {"loggia", "balcony_continuous"} and residential and _u("logg", bid) < LOGGIA_SHARE:
+    # (long balconies too go with the flat roof; under a pitched one a few houses have them)
+    share = LOGGIA_SHARE if roof_shape == "flat" or "balcony_continuous" not in d else 0.25
+    if d & {"loggia", "balcony_continuous"} and residential and _u("logg", bid) < share:
         bits |= KIT["loggia"]
     if d & {"pediment_triangular", "pediment_segmental"} and ornament >= 4:
         bits |= KIT["pediment"]

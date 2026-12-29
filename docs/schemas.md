@@ -220,6 +220,25 @@ Curated places (M3) from `data/curated/` content files: `notable_buildings`, `la
   Notable ids add the buildings that 04 matched.
 - `meta.checks`: the coordinate check per file: total, ok, failed, osm, wikidata (`content/coords.py`). A record passes when it is within 20 m of its OSM node, or inside or within 25 m of its OSM way/relation, and the Wikidata P625 point lies within 150 m of that shape. A record with no ids needs `confidence: low`. Any failure stops the build; run `pp check-coords` to list failures.
 
+## Gardens (stages `16_plots`, `17_gardens`, `prague_pipeline/gardens/`, `web/src/render/gardens/`)
+`index.json` `gardens: { cell: 500, path, has: ["i_j", …] }`; one `gardens/{i}_{j}.json.gz` per square of 500 m, loaded near the
+camera: `{ version: 1, x, z, runs, areas, things }`, x and z its north-west corner. Lengths are whole centimetres from that corner,
+every point after the first a step from the one before. `real` is 1 where a source shows the object, 0 where a rule made it (always
+the same one: seeded by the plot's id).
+- `runs` `[style, height cm, tone 0–15, real, x, z, dx, dz, …]`: fences and walls. Style (`fences.STYLES`) + 32 car gate, + 64 wicket.
+- `areas` `[kind, height cm, tone, real, [ring, hole, …]]`, kind (`surfaces.KINDS`): slabs, gravel, concrete, asphalt, terrace, steps, pool,
+  shed, bed, cobbles, clay (tennis), mark (its lines), pavement, roadway (where the real one is wider than the drawn street), kerb,
+  lane (lines between lanes, an estimate from the network's lanes).
+- `things` `[kind, x, z, turn in degrees, own number, real]`, kind (`things.KINDS`). A shrub's number is its height in dm · 100 + 0–99.
+
+**16_plots** (after 01) reads the public drawing of the digital technical map (DTM) and the cadastral plots into `plots.gpkg`: `lines`
+(kind, sub: `fetch/dtm.py` LINES), `areas` (AREAS), `plots` (id, land type; never owners). **17_gardens** (after 14) joins plots to
+properties outwards from the houses (not across a real fence), says what kind of place each is (`plots.TYPES`), shares colonies out
+among their huts, keeps every mapped fence, fills the missing ones only on properties whose kind has them, opens a wicket where one
+could not get in, and furnishes by kind. `properties.csv`: ident, kind, building_id, area_m2, x, z. `pp gardens --at=x,z --radius R --draw
+f.svg` draws a plan, `--report` the shares of real and generated. A garden wall OSM and the DTM both have is drawn once, with the
+gardens (`pack/walls.py`); fortifications, walls of historic gardens and curated ones stay in the tiles.
+
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
 One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–27.
 

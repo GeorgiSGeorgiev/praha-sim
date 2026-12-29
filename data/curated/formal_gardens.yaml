@@ -31,3 +31,14 @@
   sources:
     - { url: "https://prague.eu/cs/objevujte/zahrady-pod-prazskym-hradem/", title: "Prague City Tourism: palace gardens below the Castle (five terraced Baroque gardens)", accessed: 2026-12-23 }
   verified: 2026-12-23
+
+- id: formal-troja-garden
+  name: { cs: "Zámecká zahrada v Troji", en: "Garden of Troja Château" }
+  osm: [r7184311]
+  hedge_m: 0.6
+  flowers: true
+  estimate: true
+  sources:
+    - { url: "https://www.ghmp.cz/en/buildings/troja-chateau/", title: "Prague City Gallery: Troja Château (garden below the two-armed staircase, open all year)", accessed: 2026-12-29 }
+    - { url: "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer", title: "ČÚZK orthophoto: beds edged by clipped hedges along the paths", accessed: 2026-12-29 }
+  verified: 2026-12-29

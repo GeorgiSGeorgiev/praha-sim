@@ -23,6 +23,7 @@ from .faces import faces
 from .osm_zoo import Thing
 
 FRONT_M = 7.0  # a path this near makes a visitors' side
+FAR_FRONT_M = (9.0, 12.0, 16.0)
 HOUSE_M = 1.2  # an outline this close to a house wall runs along it
 WATER_M = 1.6  # on an island the water begins this close outside
 STEP_M = 1.5  # the outline is judged in pieces of this length
@@ -203,9 +204,11 @@ def resolve(things: dict[str, Thing], zoo_outline, drawn=None) -> list[Enclosure
         land = poly.buffer(-0.5).difference(h.buffer(0.4)).difference(w.buffer(0.25))
         parts = [p for p in shapely.get_parts(land) if p.geom_type == "Polygon" and p.area > 3]
         e = Enclosure(r, poly, shapely.union_all(parts), w)
-        e.sides = sides(
-            poly, paths, h, wet, island, bool(r["has"].get("walk")), r["has"].get("view", FRONT_M)
-        )
+        # the side of the visitors; where the path keeps off, the one that is nearest to it
+        for view in (r["has"].get("view", FRONT_M), *FAR_FRONT_M):
+            e.sides = sides(poly, paths, h, wet, island, bool(r["has"].get("walk")), view)
+            if any(k in ("front", "moat") for k, _ in e.sides):
+                break
         if not parts:
             e.problems.append("no room for its animals")
         if not zoo_outline.buffer(4).contains(poly):

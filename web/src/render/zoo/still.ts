@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { TILE } from '../../data/tile';
 import type { TileManager } from '../tiles/tile-manager';
-import { barrier, gate, porch, type GroundAt } from './barriers';
+import { barrier, gate, porch, type GroundAt, withoutGates } from './barriers';
 import { hash, MAT, Sheets, Solid, type V3 } from './build';
 import { inRing, middle, type Enclosure, type ZooFile } from './data';
 import { netRoof, pit, prop } from './furniture';
@@ -216,7 +216,9 @@ export class Still {
 function enclosureTasks(zoo: ZooFile, e: Enclosure, g: GroundAt): Task[] {
   const forms = new Set(e.animals.map((a) => zoo.species[a.s]!.form));
   const high = Math.max(1.2, ...e.lines.filter((l) => l[2] === 'b').map((l) => l[1]));
-  const out: Task[] = e.lines.map((l) => (S, T) => barrier(S, T, l, g, !!e.has.basalt));
+  const out: Task[] = e.lines
+    .flatMap((l) => withoutGates(l, e.gates))
+    .map((l) => (S, T) => barrier(S, T, l, g, !!e.has.basalt));
   out.push((S, T) => {
     for (const a of e.gates) gate(S, T, a, high, g);
     for (const a of e.ways_in) porch(S, T, a, high, g);

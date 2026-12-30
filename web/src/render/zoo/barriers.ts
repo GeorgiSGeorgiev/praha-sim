@@ -214,15 +214,64 @@ function columns(S: Solid, p: readonly V3[], h: number): void {
   }
 }
 
+/** Half the width of a keepers' gate with its posts (m), and the barriers one cannot look through: they end at it. */
+const GATE_M = 1.6;
+const SOLID = new Set(['wall', 'wood', 'logfence', 'rocks']);
+
+/** The barrier without the pieces where its gates stand. */
+export function withoutGates(l: BarrierLine, gates: readonly Spot[]): BarrierLine[] {
+  if (!SOLID.has(l[0])) return [l];
+  let parts: number[][] = [[...l[3]]];
+  for (const [x, z] of gates)
+    parts = parts.flatMap((q) => {
+      let s = 0;
+      let [best, at] = [0.7, -1];
+      for (let i = 0; i + 3 < q.length; i += 2) {
+        const [ax, az, dx, dz] = [q[i]!, q[i + 1]!, q[i + 2]! - q[i]!, q[i + 3]! - q[i + 1]!];
+        const len = Math.hypot(dx, dz);
+        const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (len * len || 1)));
+        const d = Math.hypot(x - ax - t * dx, z - az - t * dz);
+        if (d < best) [best, at] = [d, s + t * len];
+        s += len;
+      }
+      return at < 0
+        ? [q]
+        : [stretch(q, 0, at - GATE_M), stretch(q, at + GATE_M, s)].filter((r) => r.length >= 4);
+    });
+  return parts.map((q) => [l[0], l[1], l[2], q]);
+}
+
+/** The piece of a line from `from` to `to` (m along it). */
+function stretch(l: readonly number[], from: number, to: number): number[] {
+  const out: number[] = [];
+  let s = 0;
+  if (to - from < 0.05) return out;
+  for (let i = 0; i + 3 < l.length; i += 2) {
+    const [ax, az, bx, bz] = [l[i]!, l[i + 1]!, l[i + 2]!, l[i + 3]!];
+    const len = Math.hypot(bx - ax, bz - az);
+    const [a, b] = [Math.max(from, s), Math.min(to, s + len)];
+    if (b > a) {
+      const p = (m: number): [number, number] => [
+        ax + ((bx - ax) * (m - s)) / len,
+        az + ((bz - az) * (m - s)) / len,
+      ];
+      if (!out.length) out.push(...p(a));
+      out.push(...p(b));
+    }
+    s += len;
+  }
+  return out;
+}
+
 /** A gate in the fence at `at`: two leaves between strong posts; `h`: of the fence. */
 export function gate(S: Solid, T: Sheets, at: Spot, h: number, ground: GroundAt): void {
   const [x, z, a] = at;
   const [c, s] = [-Math.sin(a), Math.cos(a)]; // along the fence
   const y = ground(x, z);
-  const high = Math.min(2.4, Math.max(1.4, h));
+  const high = Math.min(3.2, Math.max(1.4, h));
   const p = (t: number): V3 => [x + c * t, y, z + s * t];
   S.paint(DARK_STEEL, MAT.steel, 0.8);
-  for (const t of [-1.6, 1.6]) S.pole(up(p(t), -0.4), up(p(t), high + 0.15), 0.07, 0.07, 6);
+  for (const t of [-GATE_M, GATE_M]) S.pole(up(p(t), -0.4), up(p(t), high + 0.15), 0.07, 0.07, 6);
   for (const [t0, t1] of [
     [-1.52, -0.03],
     [0.03, 1.52],

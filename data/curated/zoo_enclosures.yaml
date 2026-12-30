@@ -73,7 +73,7 @@
   ground: gravel
   front: [{ type: net, height_m: 3.2 }]
   back: [{ type: net, height_m: 3.2 }]
-  has: { roofed: true, rocks: 6, climb: 3 }
+  has: { roofed: true, rocks: 2, climb: 2 }
   fact: { cs: "Dvě venkovní voliéry manulů uzavírají celý komplex Gobi.", en: "Two outdoor aviaries for Pallas's cats complete the Gobi complex." }
   estimate: ["count", "barriers", "outline traced"]
   sources:

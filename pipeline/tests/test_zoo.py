@@ -176,3 +176,17 @@ def test_the_built_zoo_has_no_problems():
             assert a["s"] in doc["species"]
         if not e["has"].get("walk"):
             assert e["look"] or e["has"].get("closed") or not e["animals"], e["id"]
+
+
+def test_a_yard_off_the_path_still_has_a_side_for_visitors():
+    """Fennecs, bat-eared foxes: nobody stands before the wall at the back."""
+    import shapely
+
+    from prague_pipeline.zoo.enclosures import FAR_FRONT_M, sides
+
+    yard = shapely.box(0, 0, 10, 10)
+    path = shapely.LineString([(-9, -20), (-9, 30)])
+    none = shapely.Polygon()
+    seen = [{k for k, _ in sides(yard, path, none, none, False, False, v)} for v in (4.0, *FAR_FRONT_M)]
+    assert "front" not in seen[0]
+    assert "front" in seen[2]

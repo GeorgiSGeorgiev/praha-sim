@@ -7,7 +7,8 @@ The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 distr
 - Room: everything along the streets comes by squares of 1 km (`sim/region/`, `render/agents/region.ts`, `pack/near.py`, `props/near-first.ts`); small street things are drawn by squares (`props/squares.ts`).
 - Areas `RING_1A/B/C` in `areas.py`; facts in `data/curated/*.R1A|R1B|R1C.yaml`; sights with categories `docs/sights-by-district.md`.
 - CI builds the data in four jobs; raw data 2.8 of 3 GB: **ring 2 must fetch district by district first**.
-- Misses: frame time in the old area +1.4 to 1.7 ms (limit 1); bodies in walls; the north end of Trojský most; 7 crucial sights without a model; zoo without animals.
+- Misses: frame time in the old area +1.4 to 1.7 ms (limit 1); bodies in walls; the north end of Trojský most; 7 crucial sights without a model.
+- Prague Zoo, done 2026-12-30: 116 yards, 797 animals of 138 species; facts `data/curated/zoo_*.yaml`, data `pipeline/.../zoo/` (`pp zoo --table | --check`), looks `render/zoo/`, pictures `zoo-shots.mjs`; most barriers and numbers are estimates.
 
 ## Walls, fixture, 13 points of the user: done 2026-12-28
 - Vehicles and walls: `pack/clear_room.py` (walls step back from the vehicles' room, decks as wide as theirs, no parapet across a lane); check `web/tests/unit/walls-pilot.test.ts`, tool `bodycheck.ts` on `bodies.ts`; what is left in `docs/m9-todo.md`.
@@ -20,7 +21,6 @@ The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 distr
 - People: who goes where by room and distance `sim/peds/{populate,share,spots,waiting}.ts`; seats and picnics `seats.ts`; lives `core/life.ts` + `ui/PersonLife.tsx`.
 
 ## M9 round 1: done 2026-12-27 (`docs/M9_ROUND1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
-Everything of parts 1-14 and the film shoots, before the rings of the city are added.
 - Traffic: Czech rules per way, roundabouts, circles of waiting let out in turn; tools `longrun.ts`, `crowdfuzz.ts`.
 - Film shoots `pipeline/.../pack/scenes/`, `web/src/render/street/film/`; who plays is worked out ahead in `core/acting/`; check with `film-frames.mjs`.
 - People and things beside the roads no longer hang 25 cm in the air: ask `tiles.streetAt`, not `heightAt`, for what one stands on.

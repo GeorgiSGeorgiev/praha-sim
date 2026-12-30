@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AIR, AIR_ROW, installToneMapping } from './air';
 import type { Catalog } from '../data/catalog';
 import { agentRate, GameClock, pragueParts } from '../core/clock';
+import { LoadPace } from '../core/load-pace';
 import { dayShare } from '../core/birds';
 import { sunAt } from '../core/sun';
 import { pragueDate } from '../core/sun-moments';
@@ -583,6 +584,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   void optional<StopsFile>('stops').then((f) => f && (soundWorld.stops = f.posts));
   const river = { hour: 12, month: 1, rain: 0, drops: 0, q: 0, day: 0.5, wind: 0, fog: 0, ice: 0 };
   let raf = 0;
+  const loadPace = new LoadPace();
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
     const wall = Math.min((now - last) / 1000, 10);
@@ -686,14 +688,18 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     for (const b of street.bangs) soundscape.bang(b.what, b.x, b.y, b.z, b.loud);
     street.bangs.length = 0;
     const still = shaken(rig.camera, street.jolt, now);
-    if (env.effects.steady) steady.render(scene, rig.camera);
+    // (until the city can be used, a slow computer loads more than it draws)
+    const draws = ready || loadPace.draws(now);
+    if (!draws) {
+      // the picture before stays
+    } else if (env.effects.steady) steady.render(scene, rig.camera);
     else {
       AIR[AIR_ROW.range * 4 + 3] = 0;
       rig.camera.layers.enable(AFTER_LAYER);
       renderer.render(scene, rig.camera);
     }
     still?.();
-    if (env.bloom > 0.01) bloom.render(env.bloom);
+    if (draws && env.bloom > 0.01) bloom.render(env.bloom);
     flyover.drawn();
     if (!ready && tiles.idle) {
       ready = true;

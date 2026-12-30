@@ -155,8 +155,7 @@ export class Still {
       }
     } else {
       const most = Math.max(this.ready ? BUDGET_MS : FIRST_MS, SHARE * 1000 * dt);
-      while (w.at < w.c.tasks.length && performance.now() - now < most)
-        w.c.tasks[w.at++]!(w.S, w.T);
+      while (w.at < w.c.tasks.length && performance.now() - now < most) w.c.tasks[w.at++]!(w.S, w.T);
       this.spent += performance.now() - now;
       if (w.at >= w.c.tasks.length) {
         this.finish(w.c, w.S, w.T);

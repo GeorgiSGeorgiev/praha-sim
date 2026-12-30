@@ -1000,5 +1000,5 @@ Track whether that actually happens.
 - Files read (approx.): n/a; large reads avoided via: `pp zoo --check/--table/--survey`, contact sheets, `zooStats`.
 - Rework: frame rate measured four times, as other sessions' browsers ran beside it; animals' heads three rounds; waterfalls were never drawn and no check noticed until the pictures were looked at.
 - Helped: half an hour of every herd's life as a unit test; the census and `--parts` of `frameprof.mjs`; one lock for the PC shared by all sessions (from noon).
-- Hurt / missing: the picture tool stood nearer to small animals than the camera draws (looked like holes in their bodies); a paused app draws no further pictures, so anything that waits for a later one stays wrong.
+- Hurt / missing: the picture tool stood nearer to small animals than the camera draws (looked like holes in their bodies); animals took up to 37 frames to follow a finer ground, which a slow machine shows for many seconds.
 - Setup change proposed: none.

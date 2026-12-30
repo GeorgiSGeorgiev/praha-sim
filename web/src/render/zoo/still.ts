@@ -16,6 +16,8 @@ const CHUNK_M = 230;
 const BUDGET_MS = 3.5;
 /** While it is not there yet: sooner seen. */
 const FIRST_MS = 9;
+/** Or this share of the time a frame takes: where pictures come slowly it is there as soon. */
+const SHARE = 0.12;
 const CLIFF_STEP_M = 2.1;
 const ROCK_STEP_M = 5.5;
 /** Rock breaks out where the ground rises more than so much a metre. */
@@ -152,7 +154,8 @@ export class Still {
           this.boards = sum;
       }
     } else {
-      while (w.at < w.c.tasks.length && performance.now() - now < (this.ready ? BUDGET_MS : FIRST_MS))
+      const most = Math.max(this.ready ? BUDGET_MS : FIRST_MS, SHARE * 1000 * dt);
+      while (w.at < w.c.tasks.length && performance.now() - now < most)
         w.c.tasks[w.at++]!(w.S, w.T);
       this.spent += performance.now() - now;
       if (w.at >= w.c.tasks.length) {

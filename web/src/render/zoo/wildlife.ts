@@ -178,8 +178,7 @@ export class Wildlife {
         continue;
       }
       any = true;
-      // The ground got finer: everything is put on it at once. Paused, the app draws no more pictures once all is loaded,
-      // and whoever waits for a later one stands in the ground until then.
+      // the ground got finer: everything is put on it at once, or it stands in the ground until its next turn
       const l = this.lodsOf(h);
       if (h.lods < 0 && l < 0) continue;
       if ((l >= 0 && l !== h.lods) || (i + this.round) % 37 === 0) {

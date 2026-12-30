@@ -353,7 +353,7 @@ def check_nav(e: Enclosure, z, animal: dict, nav) -> list[str]:
     return out
 
 
-def summary(ctx, out=None) -> int:
+def summary(ctx, keep: bool = True) -> int:
     """`pp zoo --build`: makes it, prints counts and problems."""
     import json
 
@@ -363,8 +363,8 @@ def summary(ctx, out=None) -> int:
     bld = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
     bld = bld[~(bld.geometry.is_empty | bld.geometry.isna())]
     doc, rep = build(ctx, fairs.load(ctx), bld)
-    path = out or ctx.paths.build("15_content") / "out" / "zoo.json"
-    write_json(doc, path)
+    if keep:
+        write_json(doc, ctx.paths.build("15_content") / "out" / "zoo.json")
     for k, v in rep.items():
         if k != "problems":
             print(f"[pp] zoo {k}: {v}")

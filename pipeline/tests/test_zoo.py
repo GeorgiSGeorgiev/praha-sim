@@ -17,7 +17,7 @@ from prague_pipeline.zoo.faces import faces
 from prague_pipeline.zoo.furnish import furnish
 from prague_pipeline.zoo.nav import ways_for
 from prague_pipeline.zoo.osm_zoo import Thing
-from prague_pipeline.zoo.zone import closed, zone
+from prague_pipeline.zoo.zone import THICK_M, closed, thick, zone
 
 BARRIERS = {
     "rail", "wood", "logfence", "ropefence", "mesh", "wall", "glass", "ditch", "water", "rocks", "net",
@@ -169,11 +169,20 @@ def test_the_built_zoo_has_no_problems():
     assert doc["version"] == 1 and len(doc["enclosures"]) >= 110
     for e in doc["enclosures"]:
         ring = Polygon(np.reshape(e["ring"], (-1, 2)))
+        stones = shapely.union_all(
+            [
+                LineString(np.reshape(q, (-1, 2))).buffer(thick(t, bool(e["has"].get("basalt"))) - 0.05)
+                for t, _, _, q in e["lines"]
+                if t in THICK_M
+            ]
+        )
         for a in e["animals"]:
             at = np.reshape(a["p"], (-1, 4))
             assert sum(a["n"]) > 0 and len(at) > 1, (e["id"], a["s"])
             assert shapely.distance(shapely.points(at[:, :2]), ring).max() < 2.5, (e["id"], a["s"])
             assert a["s"] in doc["species"]
+            on_land = at[at[:, 2] == 0][:, :2]
+            assert not shapely.contains(stones, shapely.points(on_land)).any(), (e["id"], a["s"])
         if not e["has"].get("walk"):
             assert e["look"] or e["has"].get("closed") or not e["animals"], e["id"]
 
@@ -204,3 +213,11 @@ def test_nobody_looks_in_from_inside_a_boulder():
     ]
     assert room_to_stand(rows) == ["b"]
     assert [len(r["look"]) for r in rows] == [1, 0, 1]
+
+
+@pytest.mark.parametrize(("has", "free"), [({}, 1.15), ({"basalt": True}, 0.45)])
+def test_animals_keep_out_of_a_rock_wall(has, free):
+    e = yard([{"type": "rocks", "height_m": 2.0}], [{"type": "rocks", "height_m": 2.0}], **has)
+    z = zone(e, Polygon())
+    assert abs(z.land.distance(e.ring.exterior) - free) < 0.02
+    assert closed(e, z) == 0

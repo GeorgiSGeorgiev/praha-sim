@@ -18,6 +18,9 @@ from .enclosures import Enclosure
 DITCH_M = 2.6  # wide
 MOAT_M = 3.6
 BEHIND = {"wall": 0.12, "rail": 0.9, "wood": 0.8, "ropefence": 0.9, "logfence": 0.9, "glass": 0.9}
+# half the thickness of a barrier as web barriers.ts draws it (zoo/sign-spot.ts has the same)
+THICK_M = {"rocks": 1.15, "wall": 0.24, "logfence": 0.12}
+BASALT_M = 0.45  # columns stand closer than boulders
 HOLES = ("ditch", "water")
 BANK_H = 0.5  # `water` lower than this is an island's bank, no moat of its own
 INSTEAD = {"type": "mesh", "height_m": 2.0}  # where an island's outline has no water after all
@@ -30,6 +33,10 @@ class Zone:
     )  # type, height, side, points
     holes: list[tuple[object, float, int]] = field(default_factory=list)  # polygon, depth, 1 = water
     land: object = None  # the ground inside every barrier
+
+
+def thick(kind: str, basalt: bool = False) -> float:
+    return BASALT_M if basalt and kind == "rocks" else THICK_M.get(kind, 0.08)
 
 
 def _strip(line: np.ndarray, d: float, ring: Polygon):
@@ -113,6 +120,9 @@ def zone(e: Enclosure, wet) -> Zone:
                         z.lines.append((t, h, kind, _to_ring(q, ring)))
                 taken.append(strip)
             prev = t
+    # nobody walks through the stones of a rock wall
+    basalt = bool(e.rec.get("has", {}).get("basalt"))
+    taken += [LineString(p).buffer(thick(t, basalt)) for t, _, _, p in z.lines if t in THICK_M]
     z.land = _biggest(ring.difference(shapely.union_all(taken))) if taken else ring
     return z
 

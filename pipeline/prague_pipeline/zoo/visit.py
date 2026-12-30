@@ -11,14 +11,13 @@ from shapely.geometry import LineString, Point
 
 from .enclosures import Enclosure, visitor_paths
 from .osm_zoo import Thing
+from .zone import thick
 
 LOOK_M = 0.75  # from the first barrier
 LOOK_STEP_M = 1.4
 LOOK_MOST = 26
 REACH_M = (6.5, 11.0, 16.0)  # to the path: the nearest that gives a place
-# half the thickness of a barrier (web barriers.ts), and the room somebody standing there needs
-THICK_M = {"rocks": 1.15, "wall": 0.24, "logfence": 0.12}
-STAND_M = 0.2
+STAND_M = 0.2  # the room somebody standing there needs
 OVER_M = 26.0  # an island is seen over this much water
 SNAP_M = 0.6
 ALONG_M = 0.75  # half the width of a door for two
@@ -134,7 +133,7 @@ def room_to_stand(rows: list[dict]) -> list[str]:
     solid = []
     for r in rows:
         for kind, _, _, flat in r["lines"]:
-            solid.append(LineString(np.reshape(flat, (-1, 2))).buffer(THICK_M.get(kind, 0.08) + STAND_M))
+            solid.append(LineString(np.reshape(flat, (-1, 2))).buffer(thick(kind) + STAND_M))
     tree = shapely.STRtree(solid)
     none = []
     for r in rows:

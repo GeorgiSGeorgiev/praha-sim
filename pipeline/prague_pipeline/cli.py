@@ -199,10 +199,10 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
         from .zoo import report
 
         return report.write(ctx, args.report)
-    if args.build:
+    if args.build or args.check:
         from .zoo import build
 
-        bad = build.summary(ctx)
+        bad = build.summary(ctx, keep=not args.check)
         if bad:
             return bad
     if args.publish:
@@ -529,6 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     zo.add_argument("--table", action="store_true", help="the enclosures and what is wrong with them")
     zo.add_argument("--report", type=Path, help="write the enclosures as an HTML table here")
     zo.add_argument("--build", action="store_true", help="make zoo.json alone and check it")
+    zo.add_argument("--check", action="store_true", help="as --build, but writes nothing")
     zo.add_argument("--publish", action="store_true", help="only the zoo into the published data")
     zo.set_defaults(func=_cmd_zoo)
     nt = sub.add_parser("new-trams", help="the lines planned on a tram track still being built")

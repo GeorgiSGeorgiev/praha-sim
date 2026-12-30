@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Catalog, TileEntry } from '../../data/catalog';
 import { fadeEase, fadeOut } from '../fade';
 import { WALL_BAND } from '../materials';
-import { desiredLod, distanceToBox, farDistanceToBox, type Box } from './lod';
+import { desiredLod, distanceToBox, type Box } from './lod';
 import type { MeshPool } from './mesh-pool';
 import { isWater } from '../style';
 import { ROAD_LIFT } from '../surface';
@@ -22,6 +22,8 @@ const UPDATE_MS = 250;
 /** What stands in a tile reaches at most this far out of its box (m). */
 const OVER_M = 40;
 const FADE_MS = 700;
+/** Half the usual opening of the camera (camera.ts). */
+const USUAL_TAN = Math.tan((25 * Math.PI) / 180);
 
 interface Slot {
   entry: TileEntry;
@@ -122,20 +124,26 @@ export class TileManager {
   }
 
   private readonly sight = new TreeSight();
-  private nearTrees(camera: THREE.PerspectiveCamera): void {
+  private treesAt = NaN;
+  private trees(camera: THREE.PerspectiveCamera, now: number): void {
     const p = camera.position;
     this.sight.look(camera);
+    const dt = Math.min(0.25, Math.max(0, (now - this.treesAt) / 1000 || 0));
+    this.treesAt = now;
+    const zoom = Math.tan((camera.fov * Math.PI) / 360) / USUAL_TAN / camera.zoom;
+    let shadows = false;
     for (const s of this.slots.values()) {
-      s.view?.updateNearTrees(p.x, p.y, p.z, this.sight);
-      s.prev?.updateNearTrees(p.x, p.y, p.z, this.sight);
+      if (s.view?.updateTrees(p.x, p.y, p.z, dt, zoom, this.sight)) shadows = true;
+      s.prev?.updateTrees(p.x, p.y, p.z, dt, zoom, this.sight);
     }
+    if (shadows && this.shadows) this.onShadowsChanged();
   }
 
   /** Call every frame; does real work every UPDATE_MS. */
   update(camera: THREE.PerspectiveCamera, target: THREE.Vector3, now: number): void {
     this.hCache.tx.fill(NaN);
     const p = camera.position;
-    this.nearTrees(camera);
+    this.trees(camera, now);
     camera.updateMatrixWorld(); // (the camera may have moved since the last draw)
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);
@@ -161,9 +169,8 @@ export class TileManager {
     for (const s of this.slots.values()) {
       s.dist = distanceToBox(p.x, p.y, p.z, s.box);
       if (s.view) {
-        const far = farDistanceToBox(p.x, p.y, p.z, s.box);
-        s.view.setTreeDetail(s.dist, far, this.treeRadius);
-        s.prev?.setTreeDetail(s.dist, far, this.treeRadius);
+        s.view.treesWithin(s.dist, this.treeRadius);
+        s.prev?.treesWithin(s.dist, this.treeRadius);
       }
       const q = this.soon;
       if (q) s.dist = Math.min(s.dist, distanceToBox(q[0], q[1], q[2], s.box));
@@ -177,7 +184,6 @@ export class TileManager {
       if (s.later) continue;
       queue.push({ slot: s, score: (s.view ? 1e7 : 0) + (visible ? 0 : 1e6) + s.dist });
     }
-    this.nearTrees(camera); // tiles whose full models were just switched on
     queue.sort((a, b) => a.score - b.score);
     let free = this.pool.size * 2 - this.pool.inFlight;
     for (const { slot } of queue) {
@@ -205,6 +211,7 @@ export class TileManager {
         s.prev?.dispose();
         s.prev = s.view;
         s.view = view;
+        if (s.prev?.treeLevels) view.treeLevels?.adopt(s.prev.treeLevels);
         s.fadeStart = performance.now();
         view.setFade(0);
         s.prev?.setFade(fadeOut(0));
@@ -274,6 +281,22 @@ export class TileManager {
   /** Terrain elevation (m Bpv) at scene (x, z) from the loaded tiles; NaN where nothing is loaded. */
   classAt(x: number, z: number): number {
     return this.viewAt(x, z)?.classAt(x, z) ?? 255;
+  }
+
+  /** For the tests: every tree not drawn as a card, by its place: [x, z, level], and the changes of model so far. */
+  treeLevels(): { trees: [number, number, number][]; changes: number } {
+    const trees: [number, number, number][] = [];
+    let changes = 0;
+    for (const v of this.views()) {
+      const l = v.treeLevels;
+      if (!l) continue;
+      changes += l.changes;
+      const m = v.trees!.matrices;
+      l.level.forEach((q, i) => {
+        if (q < 3) trees.push([Math.round(v.tx * 10000 + m[i * 16 + 12]! * 10) / 10, Math.round(v.tz * 10000 + m[i * 16 + 14]! * 10) / 10, q]); // prettier-ignore
+      });
+    }
+    return { trees, changes };
   }
 
   /** LOD of the tile drawn at a point; -1: none. */

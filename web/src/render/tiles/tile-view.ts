@@ -19,8 +19,9 @@ import { chunkGeometries, chunksOf } from './chunks';
 import { groundMaterial } from './ground-look';
 import { waterMaterial } from './water-look';
 import { KitView } from './kit-view';
-import { bySquare, FarTreeSquares, NearTreeSquares, type TreeSight } from './near-trees';
-import { treeMaterial, TREE_FINE, TREE_LOW, TREE_SWAP, SHADOW_FAR, uTreeRadius } from '../trees/tree-look';
+import { ballOf, bySquare, FarTreeSquares, NearTreeSquares, type TreeSight } from './near-trees';
+import { TreeLevels } from '../trees/tree-levels';
+import { treeMaterial, uTreeRadius } from '../trees/tree-look';
 import { farTree, fineTree, lowTree, midTree } from '../trees/tree-models';
 import { addFade, type FadeUniform } from '../fade';
 import { raisedAt } from '../worker/raised';
@@ -81,12 +82,10 @@ export class TileView {
   /** Draw-only geometries of the building chunks (they share the picking mesh's attributes). */
   private readonly chunkGeoms: THREE.BufferGeometry[] = [];
   readonly trees: FarTreeSquares | null = null;
-  /** The light tree model, drawn only while some of the tile's trees are inside TREE_SWAP. */
-  readonly treesLow: NearTreeSquares | null = null;
-  /** The full one, inside TREE_LOW. */
-  readonly treesNear: NearTreeSquares | null = null;
-  /** The finest one, for the trees right before the camera (TREE_FINE). */
-  readonly treesFine: NearTreeSquares | null = null;
+  /** How detailed each tree is drawn, and the models of the nearer ones: full, middle, light. */
+  readonly treeLevels: TreeLevels | null = null;
+  private readonly treeModels: NearTreeSquares[] = [];
+  private treeShadows = 0;
   /** Cross-fade state (render/fade.ts): 1 = steady. */
   readonly uFade: FadeUniform = { value: 1 };
   private fading = false;
@@ -196,42 +195,18 @@ export class TileView {
       const low = treeMaterial('low', this.uFade);
       this.materials.push(far, low, near, fine);
       const starts = bySquare(matrices, colors, count);
-      this.trees = new FarTreeSquares(farTree(), matrices, colors, starts.far, far, TREE_SWAP[0]);
-      this.treesLow = new NearTreeSquares(
-        lowTree(),
-        matrices,
-        colors,
-        starts.near,
-        low,
-        TREE_SWAP[1],
-        0,
-        'low',
-        TREE_LOW[0],
+      this.trees = new FarTreeSquares(farTree(), matrices, colors, starts.far, far);
+      const levels = new TreeLevels(matrices, colors, count, starts.near, (a, b) => ballOf(matrices, a, b));
+      this.treeLevels = levels;
+      const middle = new NearTreeSquares(midTree(), matrices, colors, levels, near, 1, 'near');
+      this.treeModels.push(
+        new NearTreeSquares(fineTree(), matrices, colors, levels, fine, 0, 'fine'),
+        middle,
+        new NearTreeSquares(lowTree(), matrices, colors, levels, low, 2, 'low'),
       );
-      this.treesNear = new NearTreeSquares(
-        midTree(),
-        matrices,
-        colors,
-        starts.near,
-        near,
-        TREE_LOW[1],
-        SHADOW_FAR,
-        'near',
-        TREE_FINE[0],
-      );
-      this.treesFine = new NearTreeSquares(
-        fineTree(),
-        matrices,
-        colors,
-        starts.near,
-        fine,
-        TREE_FINE[1],
-        0,
-        'fine',
-      );
-      this.group.add(this.trees.root, this.treesLow.root, this.treesNear.root, this.treesFine.root);
+      this.group.add(this.trees.root, ...this.treeModels.map((m) => m.root));
       // the shadows near by are those of the middle model, further off those of the cheap one (tree-look.ts)
-      this.casters.push(this.trees, this.treesNear);
+      this.casters.push(this.trees, middle);
     }
 
     const n = p.info.count;
@@ -300,26 +275,25 @@ export class TileView {
     this.group.updateMatrixWorld = () => {};
   }
 
-  /**
-   * Which tree models to draw for the camera's nearest and farthest distance to the tile: the full
-   * one while any tree may be inside the swap band's far edge, the cheap one while any may be
-   * beyond its near edge (the shader dissolves one into the other per tree), none past the radius.
-   */
-  setTreeDetail(minDist: number, maxDist: number, radius: number): void {
-    if (!this.trees || !this.treesNear) return;
-    this.treesLow!.root.visible = minDist < TREE_SWAP[1];
-    this.treesNear.root.visible = minDist < TREE_LOW[1];
-    this.treesFine!.root.visible = minDist < TREE_FINE[1];
-    this.trees.root.visible = maxDist > TREE_SWAP[0] && minDist < radius;
+  /** No trees past `radius` (m) from the camera; `near`: its nearest distance to the tile. */
+  treesWithin(near: number, radius: number): void {
+    if (this.trees) this.trees.root.visible = near < radius;
   }
 
-  /** Every frame: the trees near enough for the full model (camera in scene coordinates). */
-  updateNearTrees(x: number, y: number, z: number, sight?: TreeSight): void {
+  /**
+   * Every frame: how detailed each tree is, and which of them are in the picture (camera in scene coordinates; `dt` s
+   * since the last one). True when the trees' shadows changed.
+   */
+  updateTrees(x: number, y: number, z: number, dt: number, zoom: number, sight: TreeSight): boolean {
+    const levels = this.treeLevels;
+    if (!levels) return false;
     const [lx, ly, lz] = [x - this.tx * TILE, y - this.base, z - this.tz * TILE];
-    this.trees?.update(lx, ly, lz, uTreeRadius.value);
-    this.treesLow?.update(lx, ly, lz, sight);
-    this.treesNear?.update(lx, ly, lz, sight);
-    this.treesFine?.update(lx, ly, lz, sight);
+    levels.update(lx, ly, lz, dt, zoom);
+    this.trees!.update(lx, ly, lz, uTreeRadius.value, levels);
+    for (const m of this.treeModels) m.update(lx, ly, lz, sight);
+    const changed = this.isCasting && levels.shadowVersion !== this.treeShadows;
+    this.treeShadows = levels.shadowVersion;
+    return changed;
   }
 
   /**
@@ -453,9 +427,7 @@ export class TileView {
   dispose(): void {
     // (they keep the shared geometry)
     this.trees?.dispose();
-    this.treesLow?.dispose();
-    this.treesNear?.dispose();
-    this.treesFine?.dispose();
+    for (const m of this.treeModels) m.dispose();
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         const g = o.geometry as THREE.BufferGeometry;

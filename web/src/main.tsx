@@ -64,6 +64,8 @@ async function start(): Promise<void> {
     idle: () => app.tiles.idle,
     // level of detail of the tile at a place (0: the full one, -1: none yet)
     lodAt: (x: number, z: number) => app.tiles.lodAt(x, z),
+    // how detailed each tree near by is drawn: x, z, 0 (full) … 3 (card), broken numbers on the way; and all changes
+    treeLevels: () => app.tiles.treeLevels(),
     stats: () => app.stats(),
     fairStats: () => app.fairStats(),
     boatStats: () => app.boatStats(),

@@ -7,14 +7,8 @@ import {
   TREE_KIND,
   treeKindTable,
 } from '../../src/render/trees/kinds';
-import {
-  buildTree,
-  CORNER,
-  FINE_QUADS,
-  LOW_QUADS,
-  MID_QUADS,
-  thinTree,
-} from '../../src/render/trees/tree-build';
+import { buildTree, CORNER, FINE_QUADS, LOW_QUADS, MID_QUADS } from '../../src/render/trees/tree-build';
+import { LOW_SPRAYS, MID_SPRAYS, shownBare, treeModels } from '../../src/render/trees/tree-lighter';
 
 const LEN = 4 * CORNER;
 /** The quads of a model that are drawn: their corners as [x, y, z, code]. */
@@ -46,7 +40,7 @@ describe('trees', () => {
     ['low', LOW_QUADS],
   ] as const)('%s models have a trunk, branches and leaves inside their size', (name, most) => {
     KINDS.forEach((k, i) => {
-      const a = name === 'low' ? thinTree(buildTree(k, MID_QUADS, i), most) : buildTree(k, most, i);
+      const a = treeModels(k, i)[name];
       expect(a.length, k.id).toBeLessThanOrEqual(most * LEN);
       expect(a.every(Number.isFinite), k.id).toBe(true);
       const all = quads(a);
@@ -68,6 +62,41 @@ describe('trees', () => {
         wood.flat().some((c) => c[1]! < 0.02),
         k.id,
       ).toBe(true);
+    });
+  });
+
+  it('the lighter models are the full one with some of its sprays, each larger, at the same places', () => {
+    const middle = (a: Float32Array, q: number): number[] =>
+      [0, 1, 2].map((e) => (a[q * LEN + e]! + a[q * LEN + 2 * CORNER + e]!) / 2);
+    KINDS.forEach((k, i) => {
+      const { fine, mid, low } = treeModels(k, i);
+      const box = (a: Float32Array): number[] => {
+        const all = quads(a).flat();
+        return [Math.max(...all.map((c) => c[1]!)), Math.max(...all.map((c) => Math.hypot(c[0]!, c[2]!)))];
+      };
+      for (const [a, n] of [
+        [mid, MID_SPRAYS],
+        [low, LOW_SPRAYS],
+      ] as const) {
+        // prettier-ignore
+        // (a mean over the sprays, in tree heights: a grown one at the crown's edge is moved in)
+        let off = 0;
+        for (let q = 0; q < n; q++) {
+          const by = middle(fine, q).map((v, e) => (v - middle(a, q)[e]!) * (e === 1 ? 1 : k.aspect));
+          off += Math.hypot(...by) / n;
+          // the same picture, light and number
+          expect([a[q * LEN + 3], a[q * LEN + 7]], k.id).toEqual([fine[q * LEN + 3], fine[q * LEN + 7]]);
+        }
+        expect(off, k.id).toBeLessThan(k.habit === 'bush' ? 0.1 : 0.05); // (a bush is a metre or two high)
+        const [was, is] = [box(fine), box(a)];
+        expect(Math.abs(was[0]! - is[0]!), `${k.id} height`).toBeLessThan(0.1);
+        expect(Math.abs(was[1]! - is[1]!), `${k.id} width`).toBeLessThan(0.09);
+      }
+      // bare, a tree goes on with twigs that showed already
+      const known = [...Array(MID_SPRAYS).keys()].filter((q) =>
+        shownBare(Math.floor(fine[q * LEN + 7]! / 2)),
+      );
+      expect(known.length, k.id).toBeGreaterThan(0.95 * MID_SPRAYS);
     });
   });
 

@@ -1,15 +1,11 @@
-// The full tree models (trees/tree-build.ts: middle and fine) of one tile. A tile near the camera reaches
-// hundreds of metres past the band
-// where the full model gives way to the cheap one (TREE_SWAP), so its trees are picked out here:
-// only those that can show are handed to the GPU. The pick is renewed after the camera has moved
-// STEP of the band, and reaches MARGIN further than the band, so no tree is ever missing in between.
+// The trees of one tile by model. How detailed a tree is drawn stands on a scale of its own (trees/tree-levels.ts),
+// which only its distance moves; here the trees of each model are picked out, and of those only the ones in the
+// picture are handed to the graphics chip. What is picked never changes how a tree looks.
 import * as THREE from 'three';
+import type { TreeLevels } from '../trees/tree-levels';
 import { treeDepthMaterial } from '../trees/tree-look';
 
-/** As shares of the band's far edge. */
-const STEP = 0.09;
-const MARGIN = 0.14;
-/** … and with the camera's sight, for what it moves between the pick and the picture (m). */
+/** What the camera moves between the pick and the picture (m). */
 const SIGHT_MARGIN_M = 3;
 
 const CORNERS = [-1, -1, 1, -1, 1, 1, -1, 1] as const;
@@ -54,7 +50,8 @@ export class TreeSight {
   }
 }
 
-export class NearTrees {
+/** The trees of one square that one model draws. */
+class NearTrees {
   readonly mesh: THREE.InstancedMesh;
   private readonly matrices: THREE.InstancedBufferAttribute;
   private readonly colors: THREE.InstancedBufferAttribute;
@@ -66,21 +63,22 @@ export class NearTrees {
   private readonly far: Float32Array;
   private drawn = 0;
   private saw = 0;
+  private version = -1;
 
   constructor(
     geometry: THREE.BufferGeometry,
     private readonly srcMatrices: Float32Array,
     private readonly srcColors: Float32Array,
+    private readonly levels: Float32Array,
     private readonly total: number,
     material: THREE.Material,
     sphere: THREE.Sphere,
-    /** The far edge of the band this model is drawn in (m). */
-    private readonly edge: number,
+    /** Trees from here up to (not with) there on the scale. */
+    private readonly from: number,
+    private readonly to: number,
     name: string,
-    /** Nearer trees than this are drawn by the finer models alone (m). */
-    private readonly nearest = 0,
     /** Drawn in the shadow passes only: the picture has a mesh of its own, with the trees it shows. */
-    private readonly shade = false,
+    private readonly shade: boolean,
   ) {
     this.order = Uint32Array.from({ length: total }, (_, i) => i);
     this.far = new Float32Array(total);
@@ -92,9 +90,8 @@ export class NearTrees {
     m.instanceMatrix = this.matrices;
     m.instanceColor = this.colors;
     m.customDepthMaterial = treeDepthMaterial(true);
-    m.boundingSphere = sphere.clone(); // of all the tile's trees
+    m.boundingSphere = sphere.clone(); // of all the square's trees
     m.name = `trees ${name}`;
-    m.visible = false;
     if (shade) {
       m.castShadow = true;
       m.onBeforeShadow = () => void (m.count = this.drawn);
@@ -104,18 +101,16 @@ export class NearTrees {
   }
 
   /**
-   * Pick the trees around the camera (tile coordinates). Cheap while the camera stays about. With `sight` only
+   * Pick the trees (camera in tile coordinates); `version` tells whether any moved on the scale. With `sight` only
    * those in the picture: a wood stands all round the camera, and the graphics chip pays for every corner of it.
    */
-  update(x: number, y: number, z: number, sight?: TreeSight): void {
-    if (!this.mesh.visible) return;
-    const mx = x - this.atX;
-    const my = y - this.atY;
-    const mz = z - this.atZ;
+  update(x: number, y: number, z: number, version: number, sight?: TreeSight): void {
+    const [mx, my, mz] = [x - this.atX, y - this.atY, z - this.atZ];
     // (never true for the first NaN)
-    const moved = !(mx * mx + my * my + mz * mz < (sight ? 0.01 : (STEP * this.edge) ** 2));
-    if (!moved && (!sight || sight.version === this.saw)) return;
+    const moved = sight && !(mx * mx + my * my + mz * mz < 0.01);
+    if (!moved && version === this.version && (sight?.version ?? 0) === this.saw) return;
     this.saw = sight?.version ?? 0;
+    this.version = version;
     this.atX = x;
     this.atY = y;
     this.atZ = z;
@@ -123,32 +118,29 @@ export class NearTrees {
     const col = this.srcColors;
     const dst = this.matrices.array;
     const dcol = this.colors.array;
-    // (those in the picture are picked anew with every step of the camera)
-    const margin = sight ? SIGHT_MARGIN_M : MARGIN * this.edge;
-    const reach = (this.edge + margin) ** 2;
-    const inner = Math.max(0, this.nearest - margin) ** 2;
-    const { order, far } = this;
-    // nearest first: what stands behind a crown then costs nothing
-    for (let k = 0; k < this.total; k++) {
-      const i = order[k]!;
-      const o = i * 16;
-      const q = (src[o + 12]! - x) ** 2 + (src[o + 13]! - y) ** 2 + (src[o + 14]! - z) ** 2;
-      far[i] = q;
-      let at = k; // (the order of the last time is nearly right)
-      for (; at > 0 && far[order[at - 1]!]! > q; at--) order[at] = order[at - 1]!;
-      order[at] = i;
+    const { order, far, levels, from, to } = this;
+    if (sight) {
+      // nearest first: what stands behind a crown then costs nothing
+      for (let k = 0; k < this.total; k++) {
+        const i = order[k]!;
+        const o = i * 16;
+        const q = (src[o + 12]! - x) ** 2 + (src[o + 13]! - y) ** 2 + (src[o + 14]! - z) ** 2;
+        far[i] = q;
+        let at = k; // (the order of the last time is nearly right)
+        for (; at > 0 && far[order[at - 1]!]! > q; at--) order[at] = order[at - 1]!;
+        order[at] = i;
+      }
     }
     let n = 0;
     for (let k = 0; k < this.total; k++) {
       const i = order[k]!;
-      const q = far[i]!;
-      if (q > reach) break;
-      if (q < inner) continue;
+      const l = levels[i]!;
+      if (l < from || l >= to) continue;
       if (sight) {
         const o = i * 16;
         const high = src[o + 5]!;
         // (a little more than the tree: it leans in the wind, and the camera may still move before the picture)
-        const r = 0.8 * Math.max(Math.hypot(src[o]!, src[o + 2]!), high) + 1 + 0.03 * Math.sqrt(q);
+        const r = 0.8 * Math.max(Math.hypot(src[o]!, src[o + 2]!), high) + SIGHT_MARGIN_M + 0.03 * Math.sqrt(far[i]!); // prettier-ignore
         if (!sight.sees(src[o + 12]! - x, src[o + 13]! + 0.5 * high - y, src[o + 14]! - z, r)) continue;
       }
       for (let e = 0; e < 16; e++) dst[n * 16 + e] = src[i * 16 + e]!;
@@ -213,7 +205,7 @@ export function bySquare(matrices: Float32Array, colors: Float32Array, count: nu
 }
 
 /** The ball round the trees \`from\` to \`to\`, as wide and high as they are. */
-function ballOf(matrices: Float32Array, from: number, to: number): THREE.Sphere {
+export function ballOf(matrices: Float32Array, from: number, to: number): THREE.Sphere {
   const box = new THREE.Box3();
   const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
   for (let i = from; i < to; i++) {
@@ -240,10 +232,8 @@ export class FarTreeSquares {
     /** Of all trees of the tile, in its own coordinates. */
     readonly matrices: Float32Array,
     colors: Float32Array,
-    starts: readonly number[],
+    private readonly starts: readonly number[],
     material: THREE.Material,
-    /** Nearer than this the full models stand alone (m). */
-    private readonly nearest: number,
   ) {
     this.root.name = 'trees';
     for (let k = 0; k + 1 < starts.length; k++) {
@@ -268,14 +258,32 @@ export class FarTreeSquares {
     for (const m of this.meshes) m.castShadow = on;
   }
 
-  /** The squares between the full models and the edge of the trees (camera in tile coordinates). */
-  update(x: number, y: number, z: number, radius: number): void {
+  /** The squares up to the edge of the trees (camera in tile coordinates), and what moved on the scale of models. */
+  update(x: number, y: number, z: number, radius: number, levels: TreeLevels): void {
+    if (levels.dirtyTo >= 0) this.hand(levels);
     if (!this.root.visible) return;
     for (const m of this.meshes) {
       const { center: c, radius: r } = m.boundingSphere!;
-      const d = Math.sqrt((c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2);
-      m.visible = d - r < radius && d + r > this.nearest;
+      m.visible = Math.sqrt((c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2) - r < radius;
     }
+  }
+
+  private hand(levels: TreeLevels): void {
+    for (let k = 0; k < this.meshes.length; k++) {
+      const from = Math.max(this.starts[k]!, levels.dirtyFrom) - this.starts[k]!;
+      const to = Math.min(this.starts[k + 1]!, levels.dirtyTo + 1) - this.starts[k]!;
+      if (to <= from) continue;
+      const c = this.meshes[k]!.instanceColor!;
+      // (a square not drawn since keeps one range for all of it)
+      const had = c.updateRanges[0];
+      const a = had ? Math.min(had.start, from * 3) : from * 3;
+      const b = had ? Math.max(had.start + had.count, to * 3) : to * 3;
+      c.clearUpdateRanges();
+      c.addUpdateRange(a, b - a);
+      c.needsUpdate = true;
+    }
+    levels.dirtyFrom = Infinity;
+    levels.dirtyTo = -1;
   }
 
   dispose(): void {
@@ -284,22 +292,15 @@ export class FarTreeSquares {
   }
 }
 
-interface TreeSquare {
-  from: number;
-  to: number;
-  ball: THREE.Sphere;
-  near: NearTrees | null;
-  /** Those that cast a shadow, in the picture or not. */
-  shade: NearTrees | null;
-}
-
 /**
  * One model of a tile's trees in squares, so that only the squares in the picture are drawn (and those whose shadows
  * fall into it): a wood of thousands of trees stands round the camera, most of it behind.
  */
 export class NearTreeSquares {
   readonly root = new THREE.Group();
-  private readonly squares: TreeSquare[] = [];
+  /** By square: for the picture, and those that cast a shadow, in the picture or not. */
+  private readonly near: (NearTrees | null)[];
+  private readonly shade: (NearTrees | null)[];
   private shadows = false;
   private readonly sample: THREE.InstancedMesh;
 
@@ -307,24 +308,19 @@ export class NearTreeSquares {
     private readonly geometry: THREE.BufferGeometry,
     private readonly matrices: Float32Array,
     private readonly colors: Float32Array,
-    starts: readonly number[],
+    private readonly levels: TreeLevels,
     private readonly material: THREE.Material,
-    private readonly edge: number,
-    /** Trees further off than this cast no shadow of this model (m); 0: none does. */
-    private readonly shadowM: number,
+    /** The model's place on the scale: 0 full, 1 middle, 2 light. */
+    private readonly model: 0 | 1 | 2,
     private readonly name: string,
-    private readonly nearest = 0,
   ) {
-    this.root.visible = false;
+    this.near = levels.squares.map(() => null);
+    this.shade = levels.squares.map(() => null);
     // (never drawn: by it the tile's shaders are made before the first tree comes near, tile-manager.ts prepare)
     this.sample = new THREE.InstancedMesh(geometry, material, 0);
     this.sample.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
     this.sample.visible = false;
     this.root.add(this.sample);
-    for (let k = 0; k + 1 < starts.length; k++) {
-      const [from, to] = [starts[k]!, starts[k + 1]!];
-      this.squares.push({ from, to, ball: ballOf(matrices, from, to), near: null, shade: null });
-    }
   }
 
   get castShadow(): boolean {
@@ -333,51 +329,49 @@ export class NearTreeSquares {
 
   set castShadow(on: boolean) {
     this.shadows = on;
-    if (!on) for (const s of this.squares) if (s.shade) s.shade.mesh.visible = false;
+    if (!on) for (const s of this.shade) if (s) s.mesh.visible = false;
   }
 
-  update(x: number, y: number, z: number, sight?: TreeSight): void {
-    if (!this.root.visible) return;
-    for (const s of this.squares) {
-      const c = s.ball.center;
-      const d = Math.sqrt((c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2) - s.ball.radius;
-      s.near = this.pick(s, s.near, d < this.edge, false);
-      s.near?.update(x, y, z, sight);
+  update(x: number, y: number, z: number, sight: TreeSight): void {
+    const { squares } = this.levels;
+    for (let k = 0; k < squares.length; k++) {
+      const s = squares[k]!;
+      const near = this.pick(k, this.near, s.drawn[this.model] > 0, false);
+      if (near?.mesh.visible) near.update(x, y, z, s.version, sight);
       if (!this.shadows) continue;
-      s.shade = this.pick(s, s.shade, d < this.shadowM, true);
-      s.shade?.update(x, y, z);
+      const shade = this.pick(k, this.shade, s.drawn[0] + s.drawn[1] > 0, true);
+      if (shade?.mesh.visible) shade.update(x, y, z, s.version);
     }
   }
 
   /** A square's mesh for the picture or for the shadows, made when it is first needed. */
-  private pick(s: TreeSquare, had: NearTrees | null, on: boolean, shade: boolean): NearTrees | null {
+  private pick(k: number, list: (NearTrees | null)[], on: boolean, shade: boolean): NearTrees | null {
+    const had = list[k]!;
     if (had) had.mesh.visible = on;
     if (had || !on) return had;
+    const { from, to, ball } = this.levels.squares[k]!;
     const made = new NearTrees(
       this.geometry,
-      this.matrices.subarray(s.from * 16, s.to * 16),
-      this.colors.subarray(s.from * 3, s.to * 3),
-      s.to - s.from,
+      this.matrices.subarray(from * 16, to * 16),
+      this.colors.subarray(from * 3, to * 3),
+      this.levels.level.subarray(from, to),
+      to - from,
       this.material,
-      s.ball,
-      shade ? Math.min(this.shadowM, this.edge) : this.edge,
+      ball,
+      shade ? 0 : this.model,
+      shade ? 2 : this.model + 1,
       shade ? `${this.name} shade` : this.name,
-      shade ? 0 : this.nearest,
       shade,
     );
-    made.mesh.visible = true;
     this.root.add(made.mesh);
     made.mesh.updateWorldMatrix(true, false); // (a tile's group is frozen once it stands: tile-view.ts)
-    return made;
+    return (list[k] = made);
   }
 
   /** The buffers of the squares; geometry and material belong to others. */
   dispose(): void {
     this.sample.dispose();
-    for (const s of this.squares) {
-      s.near?.mesh.dispose();
-      s.shade?.mesh.dispose();
-    }
+    for (const s of [...this.near, ...this.shade]) s?.mesh.dispose();
     this.root.clear();
   }
 }

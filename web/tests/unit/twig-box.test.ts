@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { KINDS, SPRITES } from '../../src/render/trees/kinds';
 import { twigBox, twigsOf } from '../../src/render/trees/leaf-sheet';
-import { buildTree, CORNER, LOW_QUADS, MID_QUADS, thinTree } from '../../src/render/trees/tree-build';
+import { CORNER } from '../../src/render/trees/tree-build';
+import { treeModels } from '../../src/render/trees/tree-lighter';
 
 describe('the cards of a bare tree', () => {
   it('are cut to the twigs, and every twig is within', () => {
@@ -19,8 +20,7 @@ describe('the cards of a bare tree', () => {
 
   it('have straight, parallel edges, so that a part of one can be worked out from three corners', () => {
     for (const k of KINDS) {
-      const mid = buildTree(k, MID_QUADS, 1);
-      for (const m of [mid, thinTree(mid, LOW_QUADS)])
+      for (const m of Object.values(treeModels(k, 1)))
         for (let q = 0; q < m.length; q += 4 * CORNER) {
           if (m[q + 3]! < 0) continue;
           for (let i = 0; i < 3; i++) {

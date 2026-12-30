@@ -42,6 +42,8 @@ export interface TreeKind {
   trunk: number;
   rise: number;
   bark: RGB;
+  /** Its thin twigs, where they are not as the bark: a birch is white on trunk and boughs only. */
+  twig?: RGB;
   leaf: RGB;
   fresh: RGB;
   /** The two colours its leaves turn to; evergreens keep theirs. */
@@ -74,9 +76,9 @@ export const KINDS: readonly TreeKind[] = [
   // prettier-ignore
   { id: 'ash', habit: 'clumps', sprite: 'feather', aspect: 0.6, bole: 0.24, profile: [0.5, 0.88, 1, 0.84, 0.35], clumps: 15, clump: 0.36, flat: 0.95, card: 0.125, trunk: 0.02, rise: 0.6, bark: [0.24, 0.22, 0.18], leaf: [0.13, 0.25, 0.07], fresh: [0.27, 0.42, 0.11], autumn: [[0.5, 0.47, 0.12], DULL], late: 14 },
   // prettier-ignore
-  { id: 'plane', habit: 'clumps', sprite: 'palmate', aspect: 0.8, bole: 0.2, profile: [0.66, 0.98, 1, 0.84, 0.4], clumps: 17, clump: 0.35, flat: 0.9, card: 0.115, trunk: 0.028, rise: 0.3, bark: [0.42, 0.39, 0.29], leaf: [0.155, 0.27, 0.075], fresh: [0.35, 0.46, 0.14], autumn: [[0.52, 0.36, 0.09], RUST], late: 12 },
+  { id: 'plane', habit: 'clumps', sprite: 'palmate', aspect: 0.8, bole: 0.2, profile: [0.66, 0.98, 1, 0.84, 0.4], clumps: 17, clump: 0.35, flat: 0.9, card: 0.115, trunk: 0.028, rise: 0.3, bark: [0.42, 0.39, 0.29], twig: [0.19, 0.155, 0.11], leaf: [0.155, 0.27, 0.075], fresh: [0.35, 0.46, 0.14], autumn: [[0.52, 0.36, 0.09], RUST], late: 12 },
   // prettier-ignore
-  { id: 'birch', habit: 'clumps', sprite: 'fine', aspect: 0.44, bole: 0.2, profile: [0.62, 1, 0.86, 0.55, 0.12], clumps: 17, clump: 0.36, flat: 1.25, card: 0.1, trunk: 0.013, rise: 0.55, bark: [0.66, 0.64, 0.6], leaf: [0.18, 0.31, 0.075], fresh: [0.38, 0.52, 0.12], autumn: [[0.74, 0.56, 0.07], GOLD], late: -9 },
+  { id: 'birch', habit: 'clumps', sprite: 'fine', aspect: 0.44, bole: 0.2, profile: [0.62, 1, 0.86, 0.55, 0.12], clumps: 17, clump: 0.36, flat: 1.25, card: 0.1, trunk: 0.013, rise: 0.55, bark: [0.66, 0.64, 0.6], twig: [0.12, 0.075, 0.062], leaf: [0.18, 0.31, 0.075], fresh: [0.38, 0.52, 0.12], autumn: [[0.74, 0.56, 0.07], GOLD], late: -9 },
   // prettier-ignore
   { id: 'poplar', habit: 'clumps', sprite: 'fine', aspect: 0.2, bole: 0.06, profile: [0.55, 0.92, 1, 0.8, 0.15], clumps: 20, clump: 0.62, flat: 1.5, card: 0.075, trunk: 0.016, rise: 0.95, bark: [0.22, 0.2, 0.16], leaf: [0.15, 0.26, 0.06], fresh: [0.33, 0.46, 0.11], autumn: [[0.68, 0.52, 0.07], GOLD], late: -4 },
   // prettier-ignore
@@ -128,13 +130,14 @@ export function treeKindTable(): Float32Array {
   const out = new Float32Array(KINDS.length * KIND_TEXELS * 4);
   KINDS.forEach((k, i) => {
     const [flower, share] = k.flower ?? [k.fresh, 0];
+    const twig = k.twig ?? k.bark; // (in the free places of three texels)
     out.set(
       [
         [k.aspect, k.bole, k.evergreen ? 1 : 0, k.late],
         [...tame(k.leaf, 0.8, 0.88), share],
-        [...tame(k.fresh, 0.76, 0.84), 0],
-        [...tame(k.autumn[0], 0.86, 0.9), 0],
-        [...tame(k.autumn[1], 0.86, 0.9), 0],
+        [...tame(k.fresh, 0.76, 0.84), twig[0]],
+        [...tame(k.autumn[0], 0.86, 0.9), twig[1]],
+        [...tame(k.autumn[1], 0.86, 0.9), twig[2]],
         [...flower, 0],
         [...k.bark, 0],
       ].flat(),

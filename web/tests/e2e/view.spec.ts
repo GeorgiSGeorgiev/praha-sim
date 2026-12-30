@@ -10,6 +10,14 @@ type PrahaApp = {
   look(x: number, z: number, d: number, h: number, p: number): void;
 };
 
+type TreeApp = {
+  app: AppHandle;
+  look(x: number, z: number, d: number, h: number, p: number): void;
+  eye(x: number, z: number, eyeH: number, h: number, p: number): void;
+  lodAt(x: number, z: number): number;
+  treeLevels(): { trees: [number, number, number][]; changes: number };
+};
+
 test.describe('view', () => {
   const s = sharedPage('?pause=1&weather=clear&tier=low&t=12:00&season=summer&debug=1');
 
@@ -156,6 +164,96 @@ test.describe('view', () => {
     });
     console.log(`window flicker, pixels per million: ${r.join(', ')}`);
     expect(Math.min(...r)).toBeLessThan(9000);
+  });
+
+  test('trees keep their shape when the view turns, moves a little or zooms fast (user 2026-12-30)', async () => {
+    const page = s.page();
+    // Stromovka, a path through old trees
+    await page.evaluate(() =>
+      (window as unknown as { __praha: TreeApp }).__praha.look(-300, -2350, 120, 20, 30),
+    );
+    await page.waitForFunction(
+      () => {
+        const p = (window as unknown as { __praha: TreeApp }).__praha;
+        return p.lodAt(-300, -2350) === 0 && p.treeLevels().trees.length > 300;
+      },
+      null,
+      { timeout: 120_000 },
+    );
+    const got = await page.evaluate(async () => {
+      const p = (window as unknown as { __praha: TreeApp }).__praha;
+      p.app.scene.visible = false; // (this is about how detailed they are; drawing hundreds of pictures on the CPU takes minutes)
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      /** Level of each tree so near the middle of the view (3: a card, not in the list). */
+      const read = (within: number) =>
+        new Map(
+          p.treeLevels().trees.filter(([x, z]) => Math.hypot(x + 300, z + 2350) < within).map(([x, z, l]) => [`${x},${z}`, l]), // prettier-ignore
+        );
+      /** Until every change is over (in the time of the trees: a picture counts for a quarter of a second at most). */
+      const calm = async () => {
+        let [quiet, was, at] = [0, -1, performance.now()];
+        for (let f = 0; f < 400 && quiet < 3.5; f++) {
+          await frame();
+          const { changes, trees } = p.treeLevels();
+          const t = performance.now();
+          quiet =
+            changes !== was || trees.some((q) => q[2] % 1) ? 0 : quiet + Math.min(0.25, (t - at) / 1000);
+          [was, at] = [changes, t];
+        }
+      };
+      /** Pictures at these views: how often the tree that changed most turned back or began again. */
+      const follow = async (views: [number, number][]) => {
+        const PASSED = 50; // m; (a zoom from 60 m out goes past the trees that stand further off)
+        const seen = new Map<string, { level: number; way: number; turns: number }>();
+        for (const [k, l] of read(PASSED)) seen.set(k, { level: l, way: 0, turns: 0 });
+        for (const [d, h] of views) {
+          p.look(-300, -2350, d, h, 30);
+          await frame();
+          const now = read(PASSED);
+          for (const k of now.keys()) if (!seen.has(k)) seen.set(k, { level: 3, way: 0, turns: 0 });
+          for (const [k, t] of seen) {
+            const way = Math.sign((now.get(k) ?? 3) - t.level);
+            if (way && t.way && way !== t.way) t.turns++;
+            if (way) t.way = way;
+            t.level = now.get(k) ?? 3;
+          }
+        }
+        return Math.max(...[...seen.values()].map((t) => t.turns));
+      };
+
+      // on the spot, all the way round
+      p.eye(-300, -2350, 12, 0, 5);
+      await calm();
+      const [first, before] = [read(300), p.treeLevels().changes];
+      for (let h = 0; h <= 360; h += 20) {
+        p.eye(-300, -2350, 12, h, 5);
+        await frame();
+      }
+      const turned = p.treeLevels().changes - before;
+      const same = [...read(300)].every(([k, l]) => first.get(k) === l) && read(300).size === first.size;
+
+      // some metres to and fro
+      p.look(-300, -2350, 120, 20, 30);
+      await calm();
+      const sway = await follow(Array.from({ length: 20 }, (_, i) => [i % 2 ? 117 : 123, 20]));
+
+      // as fast as can be from near to far and back
+      const ways = Array.from({ length: 8 }, (_, i): [number, number] => [60 * (700 / 60) ** (i / 7), 20]);
+      const zoom = [];
+      for (const way of [ways, [...ways].reverse()]) {
+        p.look(-300, -2350, ...way[0]!, 30);
+        await calm();
+        zoom.push(await follow(way));
+      }
+      // what is near is there in full a moment after the zoom ends, and stays so
+      await calm();
+      const still = p.treeLevels().changes;
+      for (let i = 0; i < 10; i++) await frame();
+      p.app.scene.visible = true;
+      return { trees: first.size, turned, same, sway, zoom, after: p.treeLevels().changes - still };
+    });
+    expect(got.trees).toBeGreaterThan(100);
+    expect(got).toMatchObject({ turned: 0, same: true, sway: 0, zoom: [0, 0], after: 0 });
   });
 
   test('the river at night is dark blue, not red', async () => {

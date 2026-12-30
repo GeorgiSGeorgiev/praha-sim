@@ -1,9 +1,10 @@
 // What the tree shaders read, made once: every kind's model in one float texture (tree-build.ts), the kinds' colours,
-// the leaf pictures (leaf-sheet.ts), and small pictures of each model from twelve sides for the trees far away. So a
+// the leaf pictures (leaf-sheet.ts), and small pictures of each model from many sides for the trees far away. So a
 // far tree has the outline and the colours of the near one, whatever its kind (they were 14-triangle diamonds, user
 // 2026-12-29).
 import * as THREE from 'three';
-import { buildTree, CORNER, FINE_QUADS, LOW_QUADS, MID_QUADS, thinTree } from './tree-build';
+import { CORNER, FINE_QUADS, LOW_QUADS, MID_QUADS } from './tree-build';
+import { BARE_SPRAYS, LOW_SPRAYS, MID_SPRAYS, treeModels } from './tree-lighter';
 import { KIND_TEXELS, KINDS, SPRITES, treeKindTable } from './kinds';
 import { leafSheet, twigBox } from './leaf-sheet';
 
@@ -12,20 +13,21 @@ const TEXELS = 2048;
 const ROWS = 5;
 const ROW = { fine: 0, mid: 3, low: 4 } as const;
 
-/** A far tree's pictures: seen from 4 sides at 3 heights of the eye (degrees above the horizon). */
-export const VIEWS = { sides: 4, heights: [4, 32, 75], px: 128, cols: 16, margin: 1.06 } as const;
+/** A far tree's pictures: seen from 6 sides at 3 heights of the eye (degrees above the horizon). */
+export const VIEWS = { sides: 6, heights: [4, 32, 75], px: 128, cols: 18, margin: 1.06 } as const;
 const CELLS = VIEWS.sides * VIEWS.heights.length;
 const ATLAS_ROWS = Math.ceil((KINDS.length * CELLS) / VIEWS.cols);
 const rad = (i: number): string => ((VIEWS.heights[i]! * Math.PI) / 180).toFixed(6);
 
 export const treeUniforms: Record<
-  'uTreeModels' | 'uTreeKinds' | 'uLeafSheet' | 'uTreePics',
+  'uTreeModels' | 'uTreeKinds' | 'uLeafSheet' | 'uTreePics' | 'uTreeFaces',
   { value: THREE.Texture | null }
 > = {
   uTreeModels: { value: null },
   uTreeKinds: { value: null },
   uLeafSheet: { value: null },
   uTreePics: { value: null },
+  uTreeFaces: { value: null },
 };
 
 const geometries: Partial<Record<'fine' | 'mid' | 'low' | 'far', THREE.BufferGeometry>> = {};
@@ -73,10 +75,10 @@ vec4 treeCorner(int kind, float id, int part) {
 }
 vec4 treeKind(int kind, int k) { return texelFetch(uTreeKinds, ivec2(k, kind), 0); }
 `;
+/** Row of the next lighter model, and how many corners of this one go on in it. */
+export const treeNext = (kind: 'fine' | 'mid' | 'low'): { row: number; corners: number } =>
+  ({ fine: { row: ROW.mid, corners: MID_SPRAYS * 4 }, mid: { row: ROW.low, corners: LOW_SPRAYS * 4 }, low: { row: 0, corners: 0 } })[kind]; // prettier-ignore
 export const treeRow = (kind: 'fine' | 'mid' | 'low'): number => ROW[kind];
-
-/** The share of the full model's sprays whose twigs a bare tree shows; the lighter models have no twig to spare. */
-const BARE_SPRAYS = 0.42;
 
 /** Card number, light and picture coordinate out of the two texels of a corner. */
 export const TREE_CARD_GLSL = /* glsl */ `
@@ -100,13 +102,33 @@ const box = (s: (typeof SPRITES)[number]): string => `vec4(${twigBox(s).map((v) 
  */
 export const TREE_BARE_GLSL = /* glsl */ `
 const vec4 TWIG_BOX[${SPRITES.length}] = vec4[${SPRITES.length}](${SPRITES.map(box).join(', ')});
-void bareCard(int kind, float id, float leaves, inout vec3 at, inout vec3 card) {
-  if (card.z < -0.5 || leaves >= 0.01) return;
-  float first = id - mod(id + 0.5, 4.0) + 0.5;
-  vec3 a = treeCorner(kind, first, 0).xyz;
+/** A corner on its way to the next lighter model (\`t\` 0 – 1): its spray grows into that model's, or shrinks away. */
+vec3 onItsWay(int kind, float first, float c, float t, bool here) {
+  vec3 p = treeCorner(kind, first + c, 0).xyz;
+  if (t <= 0.0) return p;
+  vec3 mid = 0.5 * (p + treeCorner(kind, first + mod(c + 2.0, 4.0), 0).xyz);
+#if TREE_NEXT > 0
+  if (first < float(TREE_NEXT)) mid = texelFetch(uTreeModels, ivec2(int(first + c + 0.5) * 2, kind * ${ROWS} + TREE_NEXT_ROW), 0).xyz;
+#endif
+  return mix(here ? p : 0.5 * (p + treeCorner(kind, first + mod(c + 2.0, 4.0), 0).xyz), mid, t);
+}
+void treeCardCorner(int kind, float id, float leaves, float t, bool here, inout vec3 at, inout vec3 card) {
+  bool bare = leaves < 0.01 && card.z > -0.5;
+  if (card.z < -0.5) {
+#if TREE_NEXT > 0
+    return; // (trunk and branches stay as they are up to the change)
+#endif
+  }
+  if (t <= 0.0 && !bare) return;
+  float first = floor((id + 0.5) * 0.25) * 4.0;
+  if (!bare) {
+    at = onItsWay(kind, first, id - first, t, here);
+    return;
+  }
+  vec3 a = onItsWay(kind, first, 0.0, t, here);
   vec4 b = TWIG_BOX[int(card.z + 0.5)];
   card.xy = mix(b.xz, b.yw, card.xy);
-  at = a + (treeCorner(kind, first + 1.0, 0).xyz - a) * card.x + (treeCorner(kind, first + 3.0, 0).xyz - a) * card.y;
+  at = a + (onItsWay(kind, first, 1.0, t, here) - a) * card.x + (onItsWay(kind, first, 3.0, t, here) - a) * card.y;
 }
 `;
 
@@ -114,10 +136,10 @@ function modelTexture(): THREE.DataTexture {
   const h = KINDS.length * ROWS;
   const data = new Float32Array(TEXELS * h * 4);
   KINDS.forEach((k, i) => {
-    data.set(buildTree(k, FINE_QUADS, i), i * ROWS * TEXELS * 4);
-    const mid = buildTree(k, MID_QUADS, i);
+    const { fine, mid, low } = treeModels(k, i);
+    data.set(fine, i * ROWS * TEXELS * 4);
     data.set(mid, (i * ROWS + ROW.mid) * TEXELS * 4);
-    data.set(thinTree(mid, LOW_QUADS), (i * ROWS + ROW.low) * TEXELS * 4);
+    data.set(low, (i * ROWS + ROW.low) * TEXELS * 4);
   });
   if (FINE_QUADS * 4 * CORNER > ROW.mid * TEXELS * 4) throw new Error('tree model too large for its rows');
   const t = new THREE.DataTexture(data, TEXELS, h, THREE.RGBAFormat, THREE.FloatType);
@@ -142,6 +164,7 @@ ${TREE_CARD_GLSL}
 varying vec3 vCard;
 varying vec2 vLit;
 varying vec2 vIn;
+varying vec3 vFace;
 void main() {
   int kind = gl_InstanceID / ${CELLS};
   int view = gl_InstanceID % ${CELLS};
@@ -150,7 +173,8 @@ void main() {
   float aspect = treeKind(kind, 0).x;
   vCard = treeCard(c0);
   vec3 n = normalize(c1.xyz * vec3(1.0 / aspect, 1.0, 1.0 / aspect));
-  vLit = vec2(fract(c1.w * 0.5) * 2.0, n.y);
+  vLit = vec2(fract(c1.w * 0.5) * 2.0, 0.0);
+  vFace = n;
   float a = float(view % ${VIEWS.sides}) * ${((Math.PI * 2) / VIEWS.sides).toFixed(6)};
   int high = view / ${VIEWS.sides};
   float e = high == 0 ? ${rad(0)} : high == 1 ? ${rad(1)} : ${rad(2)};
@@ -162,36 +186,48 @@ void main() {
   gl_Position = vec4(at / vec2(${VIEWS.cols}, ${ATLAS_ROWS}) * 2.0 - 1.0, -dot(p, eye) * 0.25, 1.0);
 }`;
 
+/** The light in the pictures is stored as a share of this. */
+export const PIC_LIGHT = '1.5';
+
 const BAKE_FRAGMENT = /* glsl */ `
 uniform highp sampler2DArray uLeafSheet;
 uniform bool uBare;
+uniform bool uFace;
 varying vec3 vCard;
 varying vec2 vLit;
 varying vec2 vIn;
+varying vec3 vFace;
 ${LEAF_ALPHA_GLSL}
 void main() {
   if (max(abs(vIn.x), abs(vIn.y)) > 1.0) discard; // the neighbour's picture
-  float light = clamp(vLit.x, 0.0, 1.0) * (0.86 + 0.24 * vLit.y);
-  if (vCard.z < -0.5) { gl_FragColor = uBare ? vec4(0.0, 1.0, 0.0, 0.0) : vec4(0.0, 0.0, light, 1.0); return; }
+  // (as bright as the models near by: tree-look.ts MODEL_COLOUR)
+  float light = (0.42 + 0.8 * clamp(vLit.x, 0.0, 1.0)) / ${PIC_LIGHT};
+  vec4 face = vec4(normalize(vFace) * 0.5 + 0.5, 1.0);
+  if (vCard.z < -0.5) { gl_FragColor = uFace ? face : uBare ? vec4(0.0, 1.0, 0.0, 0.0) : vec4(0.0, 0.0, light, 1.0); return; }
   vec4 t = texture(uLeafSheet, vCard);
   float keep = leafKeep(vCard.xy);
   float leaf = uBare ? 0.0 : t.r * keep;
   if (max(leaf, t.g * keep) < 0.5) discard;
   if (uBare) { gl_FragColor = vec4(0.0, 1.0, 0.0, 0.0); return; }
+  if (uFace) { gl_FragColor = face; return; }
   bool isLeaf = leaf >= 0.5;
-  gl_FragColor = vec4(isLeaf ? 1.0 : 0.0, 0.0, light * (isLeaf ? mix(0.62, 1.16, t.b) : 1.0), 1.0);
+  gl_FragColor = vec4(isLeaf ? 1.0 : 0.0, 0.0, light * (isLeaf ? mix(0.6, 1.22, t.b) : 1.0), 1.0);
 }`;
 
-/** Paint the pictures of all kinds: red leaf, green twigs and trunk alone (the bare tree), blue light, alpha all. */
-function paint(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const { px, cols } = VIEWS;
+/**
+ * Paint the pictures of all kinds: red leaf, green twigs and trunk alone (the bare tree), blue light, alpha all. Or
+ * (`faces`, half as large) which way each spray looks, so that the sun lights a far crown spray by spray as a near one.
+ */
+function paint(renderer: THREE.WebGLRenderer, faces: boolean): THREE.Texture {
+  const { cols } = VIEWS;
+  const px = faces ? VIEWS.px / 2 : VIEWS.px;
   const rt = new THREE.WebGLRenderTarget(cols * px, ATLAS_ROWS * px, {
     samples: 4,
     minFilter: THREE.LinearMipmapLinearFilter,
     magFilter: THREE.LinearFilter,
     generateMipmaps: true,
   });
-  const uniforms = { ...treeUniforms, uBare: { value: false } };
+  const uniforms = { ...treeUniforms, uBare: { value: false }, uFace: { value: faces } };
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: BAKE_VERTEX,
@@ -214,7 +250,7 @@ function paint(renderer: THREE.WebGLRenderer): THREE.Texture {
   renderer.setClearColor(0x000000, 0);
   renderer.setRenderTarget(rt);
   renderer.clear();
-  for (const bare of [false, true]) {
+  for (const bare of faces ? [false] : [false, true]) {
     uniforms.uBare.value = bare;
     // the second round adds the bare tree, into green alone
     if (bare) {
@@ -248,5 +284,6 @@ export function installTrees(renderer: THREE.WebGLRenderer): void {
   treeUniforms.uTreeKinds.value = kinds;
   treeUniforms.uTreeModels.value = modelTexture();
   treeUniforms.uLeafSheet.value = leafSheet();
-  treeUniforms.uTreePics.value = paint(renderer);
+  treeUniforms.uTreePics.value = paint(renderer, false);
+  treeUniforms.uTreeFaces.value = paint(renderer, true);
 }

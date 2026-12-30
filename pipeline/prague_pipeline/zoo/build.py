@@ -18,7 +18,7 @@ from .enclosures import Enclosure, houses, resolve, visitor_paths
 from .furnish import furnish
 from .nav import PERCH, WATER, ways_for
 from .osm_zoo import read
-from .visit import Finder, from_path, inner_path, looks, net, places, without_doors
+from .visit import Finder, from_path, inner_path, looks, net, places, room_to_stand, without_doors
 from .zone import closed, zone
 
 VERSION = 1
@@ -164,7 +164,6 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
             look = from_path(e, find, drawn)
         if not look and e.rec["animals"] and not has.get("walk") and not has.get("closed"):
             problems.append(f"{e.id}: nowhere to look in from, {e.ring.distance(paths):.1f} m from a path")
-        total["looks"] += len(look)
         total["props"] += len(f.props)
         lines = []
         for t, h, side, p in z.lines:
@@ -204,6 +203,8 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
                 "src": src,
             }
         )
+    problems += [f"{k}: every place to look in from is in a barrier" for k in room_to_stand(rows)]
+    total["looks"] = sum(len(r["look"]) for r in rows)
     lift = visit["zoo-chairlift"]
     ends = [[_r(v) for v in wgs84_to_scene(lon, lat)] for lat, lon in lift["ends"]]
     doors_in = []

@@ -16,6 +16,9 @@ LOOK_M = 0.75  # from the first barrier
 LOOK_STEP_M = 1.4
 LOOK_MOST = 26
 REACH_M = (6.5, 11.0, 16.0)  # to the path: the nearest that gives a place
+# half the thickness of a barrier (web barriers.ts), and the room somebody standing there needs
+THICK_M = {"rocks": 1.15, "wall": 0.24, "logfence": 0.12}
+STAND_M = 0.2
 OVER_M = 26.0  # an island is seen over this much water
 SNAP_M = 0.6
 ALONG_M = 0.75  # half the width of a door for two
@@ -124,6 +127,25 @@ def looks(e: Enclosure, find: Finder, blocked, first: list[np.ndarray]) -> list[
                 out = [out[k] for k in pick]
             return out
     return []
+
+
+def room_to_stand(rows: list[dict]) -> list[str]:
+    """Drops places to look in from that are in a barrier (as thick as drawn); returns who has none left."""
+    solid = []
+    for r in rows:
+        for kind, _, _, flat in r["lines"]:
+            solid.append(LineString(np.reshape(flat, (-1, 2))).buffer(THICK_M.get(kind, 0.08) + STAND_M))
+    tree = shapely.STRtree(solid)
+    none = []
+    for r in rows:
+        if not r["look"]:
+            continue
+        spots = shapely.points([q[:2] for q in r["look"]])
+        shut = set(tree.query(spots, "within")[0].tolist())
+        r["look"] = [q for k, q in enumerate(r["look"]) if k not in shut]
+        if not r["look"]:
+            none.append(r["id"])
+    return none
 
 
 def from_path(e: Enclosure, find: Finder, solid) -> list[list[float]]:

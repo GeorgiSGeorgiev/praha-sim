@@ -190,3 +190,17 @@ def test_a_yard_off_the_path_still_has_a_side_for_visitors():
     seen = [{k for k, _ in sides(yard, path, none, none, False, False, v)} for v in (4.0, *FAR_FRONT_M)]
     assert "front" not in seen[0]
     assert "front" in seen[2]
+
+
+def test_nobody_looks_in_from_inside_a_boulder():
+    from prague_pipeline.zoo.visit import room_to_stand
+
+    rocks = ["rocks", 1.5, "front", [0, 0, 10, 0]]
+    fence = ["mesh", 2.0, "front", [0, 5, 10, 5]]
+    rows = [
+        {"id": "a", "lines": [rocks], "look": [[5, 0.75, 0, 0, 1], [5, 2.0, 0, 0, 1]]},
+        {"id": "b", "lines": [fence], "look": [[5, 1.0, 0, 0, 1]]},
+        {"id": "c", "lines": [], "look": [[5, 5.75, 0, 0, 1]]},
+    ]
+    assert room_to_stand(rows) == ["b"]
+    assert [len(r["look"]) for r in rows] == [1, 0, 1]

@@ -5,6 +5,7 @@ import { MAT, type Solid, type V3 } from './build';
 import type { ZooFile } from './data';
 import { uZooIn, ZOO_FAR } from './look';
 import { FADE_NOISE_GLSL } from '../fade';
+import { signSpots } from './sign-spot';
 
 const [COLS, W, H] = [6, 340, 176];
 const SIGN_W = 0.92;
@@ -100,12 +101,7 @@ export class Signs {
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), m);
     this.mesh.name = 'zoo-signs';
     this.mesh.visible = false;
-    this.posts = zoo.enclosures.map((e) => {
-      const l = e.look[Math.floor(e.look.length * 0.3)];
-      if (!l) return null;
-      // beside the place where one stands, close to the barrier
-      return [l[0] + 0.42 * Math.cos(l[2]), l[1] + 0.42 * Math.sin(l[2]), l[2] + Math.PI];
-    });
+    this.posts = signSpots(zoo);
   }
 
   /** The posts and backs of all boards, into the still mesh `S`; `only`: this enclosure. */

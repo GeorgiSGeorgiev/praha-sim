@@ -23,15 +23,18 @@ const STAIRS = 'film-mission-impossible-1996@kampa-stairs';
 test.describe('film shoots', () => {
   const s = sharedPage('?debug=1&tier=low&weather=cloudy&date=2026-05-12&t=11:00&speed=1&cam=0,20,120,20,35');
 
-  test('a scene is started, seen, and stopped from its drawer', async () => {
+  const city = () =>
+    s.page().evaluate(() => {
+      const { clock, weather } = (window as unknown as App).__praha.app;
+      return { h: new Date(clock.time).getUTCHours(), weather: weather.choice, season: clock.season };
+    });
+  const drawer = () => s.page().locator(`[data-shoot="${STAIRS}"]`);
+
+  // (two tests, one after the other: together they took all of a slow CI machine's 7 minutes, 2026-12-30)
+  test('a scene is started from its drawer, and seen', async () => {
     const page = s.page();
-    const city = () =>
-      page.evaluate(() => {
-        const { clock, weather } = (window as unknown as App).__praha.app;
-        return { h: new Date(clock.time).getUTCHours(), weather: weather.choice, season: clock.season };
-      });
     await page.keyboard.press('9');
-    const row = page.locator(`[data-shoot="${STAIRS}"]`);
+    const row = drawer();
     await expect(row).toBeVisible({ timeout: 60_000 });
     await expect(row).toHaveAttribute('data-status', 'waiting');
     await expect(row).toContainText('fog');
@@ -89,6 +92,10 @@ test.describe('film shoots', () => {
       l.map((b) => b.getBoundingClientRect().right).filter((r) => r > innerWidth),
     );
     expect(over).toEqual([]);
+  });
+
+  test('a scene is stopped from its drawer, and the city is as it was', async () => {
+    const row = drawer();
     await row.getByRole('button', { name: /^Restart the take:/ }).click();
     await row.getByRole('button', { name: /^Stop:/ }).click();
     await expect.poll(async () => (await city()).weather).toBe('cloudy');

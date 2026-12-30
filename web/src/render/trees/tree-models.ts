@@ -16,6 +16,7 @@ const ROW = { fine: 0, mid: 3 } as const;
 export const VIEWS = { sides: 4, heights: [4, 32, 75], px: 128, cols: 16, margin: 1.06 } as const;
 const CELLS = VIEWS.sides * VIEWS.heights.length;
 const ATLAS_ROWS = Math.ceil((KINDS.length * CELLS) / VIEWS.cols);
+const rad = (i: number): string => ((VIEWS.heights[i]! * Math.PI) / 180).toFixed(6);
 
 export const treeUniforms: Record<
   'uTreeModels' | 'uTreeKinds' | 'uLeafSheet' | 'uTreePics',
@@ -104,21 +105,33 @@ float leafKeep(vec2 uv) {
 }
 `;
 
+// One instance per picture, so the whole sheet is one draw: a render of its own for each of them had the sheet
+// resolved and its mipmaps made 552 times, 4 s before the first picture of the city (2026-12-30).
 const BAKE_VERTEX = /* glsl */ `
 #define TREE_ROW 0
-uniform int uKind;
 ${TREE_READ_GLSL}
 ${TREE_CARD_GLSL}
 varying vec3 vCard;
 varying vec2 vLit;
+varying vec2 vIn;
 void main() {
-  vec4 c0 = treeCorner(uKind, position.x, 0);
-  vec4 c1 = treeCorner(uKind, position.x, 1);
-  float aspect = treeKind(uKind, 0).x;
+  int kind = gl_InstanceID / ${CELLS};
+  int view = gl_InstanceID % ${CELLS};
+  vec4 c0 = treeCorner(kind, position.x, 0);
+  vec4 c1 = treeCorner(kind, position.x, 1);
+  float aspect = treeKind(kind, 0).x;
   vCard = treeCard(c0);
   vec3 n = normalize(c1.xyz * vec3(1.0 / aspect, 1.0, 1.0 / aspect));
   vLit = vec2(fract(c1.w * 0.5) * 2.0, n.y);
-  gl_Position = projectionMatrix * viewMatrix * vec4(c0.xyz * vec3(aspect, 1.0, aspect), 1.0);
+  float a = float(view % ${VIEWS.sides}) * ${((Math.PI * 2) / VIEWS.sides).toFixed(6)};
+  int high = view / ${VIEWS.sides};
+  float e = high == 0 ? ${rad(0)} : high == 1 ? ${rad(1)} : ${rad(2)};
+  vec3 eye = vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e));
+  vec3 right = vec3(cos(a), 0.0, -sin(a));
+  vec3 p = c0.xyz * vec3(aspect, 1.0, aspect) - vec3(0.0, 0.5, 0.0);
+  vIn = vec2(dot(p, right) / aspect, dot(p, cross(eye, right)) / (cos(e) + aspect * sin(e))) * ${(2 / VIEWS.margin).toFixed(6)};
+  vec2 at = vec2(gl_InstanceID % ${VIEWS.cols}, gl_InstanceID / ${VIEWS.cols}) + 0.5 + 0.5 * vIn;
+  gl_Position = vec4(at / vec2(${VIEWS.cols}, ${ATLAS_ROWS}) * 2.0 - 1.0, -dot(p, eye) * 0.25, 1.0);
 }`;
 
 const BAKE_FRAGMENT = /* glsl */ `
@@ -126,8 +139,10 @@ uniform highp sampler2DArray uLeafSheet;
 uniform bool uBare;
 varying vec3 vCard;
 varying vec2 vLit;
+varying vec2 vIn;
 ${LEAF_ALPHA_GLSL}
 void main() {
+  if (max(abs(vIn.x), abs(vIn.y)) > 1.0) discard; // the neighbour's picture
   float light = clamp(vLit.x, 0.0, 1.0) * (0.86 + 0.24 * vLit.y);
   if (vCard.z < -0.5) { gl_FragColor = uBare ? vec4(0.0, 1.0, 0.0, 0.0) : vec4(0.0, 0.0, light, 1.0); return; }
   vec4 t = texture(uLeafSheet, vCard);
@@ -141,14 +156,14 @@ void main() {
 
 /** Paint the pictures of all kinds: red leaf, green twigs and trunk alone (the bare tree), blue light, alpha all. */
 function paint(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const { px, cols, heights, sides, margin } = VIEWS;
+  const { px, cols } = VIEWS;
   const rt = new THREE.WebGLRenderTarget(cols * px, ATLAS_ROWS * px, {
     samples: 4,
     minFilter: THREE.LinearMipmapLinearFilter,
     magFilter: THREE.LinearFilter,
     generateMipmaps: true,
   });
-  const uniforms = { ...treeUniforms, uKind: { value: 0 }, uBare: { value: false } };
+  const uniforms = { ...treeUniforms, uBare: { value: false } };
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: BAKE_VERTEX,
@@ -156,11 +171,15 @@ function paint(renderer: THREE.WebGLRenderer): THREE.Texture {
     side: THREE.DoubleSide,
     blending: THREE.NoBlending,
   });
-  const mesh = new THREE.Mesh(fineTree(), material);
+  const all = new THREE.InstancedBufferGeometry();
+  all.attributes = fineTree().attributes;
+  all.index = fineTree().index;
+  all.instanceCount = KINDS.length * CELLS;
+  const mesh = new THREE.Mesh(all, material);
   mesh.frustumCulled = false;
   const scene = new THREE.Scene();
   scene.add(mesh);
-  const cam = new THREE.OrthographicCamera();
+  const cam = new THREE.Camera();
   const was = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, alpha: renderer.getClearAlpha() };
   const colour = renderer.getClearColor(new THREE.Color());
   renderer.autoClear = false;
@@ -176,25 +195,8 @@ function paint(renderer: THREE.WebGLRenderer): THREE.Texture {
       material.blendEquation = THREE.MaxEquation;
       material.blendSrc = material.blendDst = THREE.OneFactor;
     }
-    KINDS.forEach((k, i) => {
-      uniforms.uKind.value = i;
-      for (let c = 0; c < CELLS; c++) {
-        const e = (heights[Math.floor(c / sides)]! * Math.PI) / 180;
-        const a = ((c % sides) / sides) * Math.PI * 2;
-        const w = 0.5 * k.aspect * margin;
-        const h = 0.5 * (Math.cos(e) + k.aspect * Math.sin(e)) * margin;
-        [cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far] = [-w, w, h, -h, 0.1, 8];
-        cam.updateProjectionMatrix();
-        cam.position.set(Math.sin(a) * Math.cos(e) * 4, 0.5 + Math.sin(e) * 4, Math.cos(a) * Math.cos(e) * 4);
-        cam.lookAt(0, 0.5, 0);
-        const cell = i * CELLS + c;
-        rt.viewport.set((cell % cols) * px, Math.floor(cell / cols) * px, px, px);
-        renderer.setRenderTarget(rt);
-        renderer.render(scene, cam);
-      }
-    });
+    renderer.render(scene, cam);
   }
-  rt.viewport.set(0, 0, cols * px, ATLAS_ROWS * px);
   renderer.setRenderTarget(was.rt);
   renderer.setClearColor(colour, was.alpha);
   renderer.autoClear = was.auto;

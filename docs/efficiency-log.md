@@ -992,3 +992,13 @@ Track whether that actually happens.
 - Helped: pictures from fixed cameras before and after; one session doing the shared build.
 - Hurt / missing: no frame rate after each change of a model; tests of the growing region only with a running clock (fixed).
 - Setup change proposed: see the ranked ideas in `docs/ring-debugging-review.md`.
+
+### 2026-12-30 — M9 — Prague Zoo: every enclosure, its barriers and animals, visitors, keepers, chairlift
+- Outcome: done, see "Prague Zoo" in `docs/m9-todo.md` for what is open.
+- Main session tokens / cost: n/a
+- Subagents: n/a
+- Files read (approx.): n/a; large reads avoided via: `pp zoo --check/--table/--survey`, contact sheets, `zooStats`.
+- Rework: frame rate measured four times, as other sessions' browsers ran beside it; animals' heads three rounds; waterfalls were never drawn and no check noticed until the pictures were looked at.
+- Helped: half an hour of every herd's life as a unit test; the census and `--parts` of `frameprof.mjs`; one lock for the PC shared by all sessions (from noon).
+- Hurt / missing: the picture tool stood nearer to small animals than the camera draws (looked like holes in their bodies); a paused app draws no further pictures, so anything that waits for a later one stays wrong.
+- Setup change proposed: none.

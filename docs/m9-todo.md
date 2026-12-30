@@ -188,6 +188,8 @@ Whole map; "before" is the build of ring 1.
 - **Houses of the zoo** that are not drawn by it have the city's facades, some of them in blue or grey panels; not compared with photos one by one.
 - **Insides** of the pavilions are not modelled; the card of a pavilion lists what lives there.
 - **Sounds:** no free recordings of the animals yet.
+- **Waterfalls:** the elephants' western yard and the sea lions have one; height and place are estimates. The elephants' eastern yard has none, as the map shows no water there.
+- **Frame time** (medium, UHD 630, summer, zoo views; before = without zoo, new trees and gardens): whole zoo 31 to 45 ms, lower part 37 to 48, Gobi 41 to 63, elephants 31 to 54, sea lions 33 to 63, savanna 42 to 61. Trees take 3 to 20 ms of it (most at the sea lions), the zoo's fences and rocks 1.6, its animals and nets nothing that can be measured.
 - **Arktida** is a building site until its opening (expected July 2028, not certain); the shoebill's place is closed until May 2027. Both need a look at the zoo's website then.
 
 ## Parks, trees and waters (2026-12-30)

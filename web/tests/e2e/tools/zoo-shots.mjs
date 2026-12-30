@@ -61,7 +61,7 @@ for (const id of ids) {
     if (!a) console.error('nobody out in', id);
     else {
       // from the front and a little to its side, at the height of its back
-      const [d, side] = [2.1 * a.size + 1, a.heading + 0.9];
+      const [d, side] = [2.1 * a.size + 1.2, a.heading + 0.9];
       await page.evaluate(
         (q) => window.__praha.eye(...q),
         [a.x + d * Math.cos(side), a.z + d * Math.sin(side), 0.5 * a.size + 0.35, deg(side) + 180, -8, a.y],

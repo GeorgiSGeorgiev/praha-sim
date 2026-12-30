@@ -101,7 +101,7 @@ export interface AppHandle {
   /** What the card of an animal or an enclosure of the zoo says now: "zoo:<enclosure>[:<animal>]". */
   zooAt(id: string): ZooCardNow | null;
   /** The largest animal that is out in an enclosure of the zoo. */
-  zooAnimal(id: string): { x: number; z: number; size: number; heading: number; species: string } | null;
+  zooAnimal(id: string): { x: number; y: number; z: number; size: number; heading: number; species: string } | null;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   /** The view from beside the camera of a film set. */

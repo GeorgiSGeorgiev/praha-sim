@@ -287,11 +287,20 @@ export class Wildlife {
   }
 
   /** The largest animal that is out in an enclosure, for pictures. */
-  biggest(id: string): { x: number; z: number; size: number; heading: number; species: string } | null {
+  biggest(
+    id: string,
+  ): { x: number; y: number; z: number; size: number; heading: number; species: string } | null {
     let best: Shown | null = null;
     for (const s of this.shown) if (s.h.e.id === id && !s.a.inside && (!best || s.size > best.size)) best = s;
     return (
-      best && { x: best.a.x, z: best.a.z, size: best.size, heading: best.a.heading, species: best.a.species }
+      best && {
+        x: best.a.x,
+        y: best.a.y,
+        z: best.a.z,
+        size: best.size,
+        heading: best.a.heading,
+        species: best.a.species,
+      }
     );
   }
 

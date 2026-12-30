@@ -90,7 +90,7 @@ export function quadruped(b: Body, q: Quad, c: Coat, L: number, H: number): Fram
   // front legs, straight; hind legs with a hock behind
   const topF = bh + 0.42 * d;
   const fore: Cut[] = [
-    [front, topF, zl * 0.95, 0.72 * q.lt * H, 0.95 * q.lt * H],
+    [front, topF, w * 0.5, Math.min(0.72 * q.lt * H, 0.42 * w), 0.95 * q.lt * H], // inside the shoulder
     [front - 0.01 * H, bh * 0.92, zl, 0.62 * q.lt * H, 0.7 * q.lt * H],
     [front + 0.01 * H, bh * 0.5, zl, q.lb * H * 1.15, q.lb * H * 1.2],
     [front, bh * 0.22, zl, q.lb * H * 0.9, q.lb * H * 0.95],

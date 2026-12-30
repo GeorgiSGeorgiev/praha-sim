@@ -8,7 +8,7 @@ import type { Crawler } from './others';
 export const COAT = { fur: 0, zebra: 1, giraffe: 2, tiger: 3, spots: 4, rosettes: 5, whiteLines: 6, rings: 7, scutes: 8, scales: 9, feathers: 10, saddle: 11, patches: 12, skin: 13, wool: 14, belt: 15 } as const; // prettier-ignore
 
 const ung: Quad = { bl: 0.72, bh: 0.55, w: 0.17, nl: 0.42, na: 0.85, nb: 0.17, nt: 0.095, hl: 0.33, hh: 0.17, hw: 0.13, muz: 0.55, ha: 0.55, ear: [0.15, 0.04, 0.7], lt: 0.085, lb: 0.028, ft: 0.03, tail: [0.3, 0.022, 0.014, 1.35] }; // prettier-ignore
-const cat: Quad = { bl: 0.72, bh: 0.5, w: 0.165, nl: 0.24, na: 0.35, nb: 0.18, nt: 0.15, hl: 0.31, hh: 0.27, hw: 0.25, muz: 0.4, ha: 0.25, ear: [0.08, 0.04, 0.5], lt: 0.1, lb: 0.055, ft: 0.05, paw: 0.09, tail: [0.85, 0.04, 0.032, 0.95], tuck: 0.2 }; // prettier-ignore
+const cat: Quad = { bl: 0.72, bh: 0.5, w: 0.165, nl: 0.24, na: 0.35, nb: 0.18, nt: 0.15, hl: 0.275, hh: 0.27, hw: 0.25, muz: 0.12, ha: 0.25, ear: [0.08, 0.04, 0.5], lt: 0.1, lb: 0.055, ft: 0.05, paw: 0.09, tail: [0.85, 0.04, 0.032, 0.95], tuck: 0.2 }; // prettier-ignore
 const low: Quad = { bl: 0.72, bh: 0.3, w: 0.3, rump: 1, nl: 0.3, na: 0.2, nb: 0.26, nt: 0.2, hl: 0.5, hh: 0.36, hw: 0.32, muz: 0.6, ha: 0.3, ear: [0.1, 0.05, 0.6], lt: 0.13, lb: 0.075, ft: 0.06, paw: 0.1, tail: [0.6, 0.06, 0.04, 0.4], tuck: 0.05 }; // prettier-ignore
 const monkey: Quad = { bl: 0.68, bh: 0.5, w: 0.17, rump: 0.98, nl: 0.16, na: 0.6, nb: 0.17, nt: 0.13, hl: 0.27, hh: 0.3, hw: 0.27, muz: 0.45, ha: 0.45, ear: [0.06, 0.04, 1], lt: 0.09, lb: 0.045, ft: 0.035, paw: 0.1, tail: [1.5, 0.035, 0.03, 0.3], tuck: 0.2 }; // prettier-ignore
 
@@ -22,7 +22,7 @@ export const QUADS: Record<string, Quad> = {
   goat: { ...ung, bh: 0.48, w: 0.2, nl: 0.34, na: 0.75, nb: 0.18, nt: 0.12, hl: 0.3, lt: 0.1, lb: 0.036, ft: 0.036, tail: [0.14, 0.03, 0.02, 0.9], horns: 'back', horn: 0.55 }, // prettier-ignore
   sheep: { ...ung, bh: 0.42, w: 0.22, nl: 0.3, na: 0.6, nb: 0.18, nt: 0.13, hl: 0.33, muz: 0.4, ear: [0.13, 0.05, 1.1], lb: 0.038, tail: [0.28, 0.05, 0.04, 1.4], mane: 'wool' }, // prettier-ignore
   takin: { ...ung, bh: 0.42, w: 0.21, hump: 0.04, rump: 0.9, nl: 0.24, na: 0.35, nb: 0.23, nt: 0.18, hl: 0.4, hh: 0.24, hw: 0.17, muz: 0.15, ha: 0.7, lt: 0.12, lb: 0.055, ft: 0.05, tail: [0.12, 0.04, 0.03, 1.2], horns: 'bovine', horn: 0.3 }, // prettier-ignore
-  bovine: { ...ung, bh: 0.44, w: 0.21, nl: 0.27, na: 0.35, nb: 0.23, nt: 0.16, hl: 0.4, hh: 0.21, hw: 0.17, muz: 0.25, ha: 0.75, ear: [0.15, 0.06, 1], lt: 0.12, lb: 0.045, ft: 0.045, tail: [0.62, 0.025, 0.022, 1.5], horns: 'back', horn: 0.3 }, // prettier-ignore
+  bovine: { ...ung, bh: 0.44, w: 0.21, nl: 0.27, na: 0.35, nb: 0.23, nt: 0.16, hl: 0.37, hh: 0.225, hw: 0.17, muz: 0.08, ha: 0.75, ear: [0.15, 0.06, 1], lt: 0.12, lb: 0.045, ft: 0.045, tail: [0.62, 0.025, 0.022, 1.5], horns: 'back', horn: 0.3 }, // prettier-ignore
   bison: { ...ung, bl: 0.68, bh: 0.4, w: 0.18, hump: 0.1, rump: 0.78, tuck: 0.22, nl: 0.14, na: 0, nb: 0.25, nt: 0.19, hl: 0.34, hh: 0.26, hw: 0.22, muz: 0.25, ha: 1.0, ear: [0.07, 0.03, 1], lt: 0.1, lb: 0.04, ft: 0.04, tail: [0.34, 0.02, 0.018, 1.45], horns: 'bovine', horn: 0.2, mane: 'chest' }, // prettier-ignore
   camel: { ...ung, bl: 0.56, bh: 0.55, w: 0.15, nl: 0.5, na: 0.45, nb: 0.13, nt: 0.08, hl: 0.24, hh: 0.12, hw: 0.1, muz: 0.4, ha: 0.25, ear: [0.05, 0.02, 0.4], lt: 0.075, lb: 0.032, ft: 0.05, tail: [0.28, 0.018, 0.016, 1.4], camel: true, mane: 'beard' }, // prettier-ignore
   horse: { ...ung, bl: 0.68, bh: 0.5, w: 0.165, nl: 0.4, na: 0.75, nb: 0.18, nt: 0.115, hl: 0.42, hh: 0.19, hw: 0.14, muz: 0.45, ha: 0.75, ear: [0.12, 0.034, 0.15], lt: 0.105, lb: 0.036, ft: 0.042, tail: [0.6, 0.03, 0.05, 1.45], mane: 'erect' }, // prettier-ignore
@@ -31,9 +31,9 @@ export const QUADS: Record<string, Quad> = {
   pig: { ...ung, bl: 0.68, bh: 0.38, w: 0.2, nl: 0.1, na: 0.2, nb: 0.28, nt: 0.24, hl: 0.52, hh: 0.34, hw: 0.24, muz: 0.6, ha: 0.45, ear: [0.16, 0.06, 0.8], lt: 0.12, lb: 0.045, ft: 0.045, tail: [0.3, 0.02, 0.015, 1.3], snout: 'pig' }, // prettier-ignore
   lion: { ...cat, tail: [0.85, 0.032, 0.045, 1.1] },
   tiger: cat,
-  leopard: { ...cat, bl: 0.7, hl: 0.29, hh: 0.24, hw: 0.23, tail: [1.15, 0.05, 0.045, 0.9] },
-  cheetah: { ...cat, bl: 0.68, bh: 0.56, w: 0.13, nl: 0.26, na: 0.5, nb: 0.14, nt: 0.11, hl: 0.22, hh: 0.2, hw: 0.18, lt: 0.085, lb: 0.036, ft: 0.034, tail: [0.95, 0.034, 0.034, 0.9], tuck: 0.35 }, // prettier-ignore
-  smallcat: { ...cat, bh: 0.42, w: 0.22, hl: 0.4, hh: 0.36, hw: 0.36, ear: [0.12, 0.08, 0.7], tail: [0.95, 0.075, 0.07, 0.6] }, // prettier-ignore
+  leopard: { ...cat, bl: 0.7, hl: 0.265, hh: 0.24, hw: 0.23, tail: [1.15, 0.05, 0.045, 0.9] },
+  cheetah: { ...cat, bl: 0.68, bh: 0.56, w: 0.13, nl: 0.26, na: 0.5, nb: 0.14, nt: 0.11, hl: 0.2, hh: 0.2, hw: 0.18, lt: 0.085, lb: 0.036, ft: 0.034, tail: [0.95, 0.034, 0.034, 0.9], tuck: 0.35 }, // prettier-ignore
+  smallcat: { ...cat, bh: 0.42, w: 0.22, hl: 0.35, hh: 0.36, hw: 0.36, ear: [0.12, 0.08, 0.7], tail: [0.95, 0.075, 0.07, 0.6] }, // prettier-ignore
   bear: { bl: 0.72, bh: 0.44, w: 0.22, rump: 1.02, nl: 0.32, na: 0.2, nb: 0.23, nt: 0.16, hl: 0.4, hh: 0.24, hw: 0.21, muz: 0.55, ha: 0.25, ear: [0.06, 0.05, 0.5], lt: 0.13, lb: 0.085, ft: 0.08, paw: 0.13, tail: [0.08, 0.04, 0.03, 1.1], tuck: 0.02 }, // prettier-ignore
   dog: { ...cat, bl: 0.68, bh: 0.54, w: 0.15, nl: 0.26, na: 0.5, nb: 0.18, nt: 0.14, hl: 0.36, hh: 0.21, hw: 0.18, muz: 0.62, ha: 0.25, ear: [0.13, 0.05, 0.25], lt: 0.095, lb: 0.036, ft: 0.034, tail: [0.55, 0.06, 0.05, 1.05], tuck: 0.3 }, // prettier-ignore
   hyena: { ...cat, bl: 0.68, bh: 0.54, w: 0.17, rump: 0.84, nl: 0.32, na: 0.45, nb: 0.2, nt: 0.16, hl: 0.36, hh: 0.24, hw: 0.21, muz: 0.45, ha: 0.3, ear: [0.17, 0.06, 0.3], lt: 0.1, lb: 0.042, ft: 0.04, tail: [0.38, 0.06, 0.05, 1.2], mane: 'long' }, // prettier-ignore

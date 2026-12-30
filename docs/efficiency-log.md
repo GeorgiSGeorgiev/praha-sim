@@ -1012,3 +1012,13 @@ Track whether that actually happens.
 - Helped: the technical map with real fences; the lock for the PC; `--novsync`, as normal runs stick to steps of the screen.
 - Hurt / missing: no budget in ms for a new layer before it is built.
 - Setup change proposed: give each new visible layer a budget in ms and measure it with `--novsync --parts` after the first test area, not at the end. Not applied: for the user to decide.
+
+### 2026-12-30 — tools — automations for the debugging of later rings
+- Outcome: partial — safe builds, queue, fixture trial and CI job, pre-push check built; doc updates of the commands blocked by auto mode.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 15; large reads avoided via: output to log files, `pp status`
+- Rework: raw hashes compared at the wrong length (found by a dry run on the real pilot); a stage imported the build runner (found by the first fixture run); the push check's server clashed with another session's.
+- Helped: trying every part on the real `fixture` and on the pilot's old outputs; unit tests alone would have missed all three.
+- Hurt / missing: web unit tests time out beside another heavy job; a fixture build is 11 minutes, not the minute the review assumed.
+- Setup change proposed: the new commands in `CLAUDE.md` and the `prague-data` skill (not applied, see above).

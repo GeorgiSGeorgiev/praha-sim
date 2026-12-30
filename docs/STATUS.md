@@ -2,6 +2,11 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
+## Build and check automations: done 2026-12-30 (what each does: `docs/ring-debugging-review.md`, ideas 1, 2, 5, 9 and half of 4)
+- `pp status|build|publish`: fingerprint per stage (`fingerprint.py`), only stale stages run, tried on `fixture` first; publish refuses stale stages. **Pilot outputs read `unknown`**: the next `pp build --area pilot` rebuilds all, unless the user confirms them current (`pp adopt --area pilot`, then `--confirm [--despite STAGES]`).
+- One queue for heavy work: `.heavy/`, `heavy.py`, `web/tests/tools/slot.mjs`; `npm run check:push` before every push (full run of all browser groups not tried yet: only `smoke`).
+- Not done: the new commands are not yet in `CLAUDE.md`, the `prague-data` skill, the review doc and `m9-todo.md` (auto mode blocked that edit; needs the user's OK). `fixture` takes about 11 minutes to build from nothing.
+
 ## M9 round 2, ring 1: live since 2026-12-29 (`docs/M9_RING1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
 The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 districts new or completed, from Troja to Pankrác and from Břevnov to Libeň.
 - Room: everything along the streets comes by squares of 1 km (`sim/region/`, `render/agents/region.ts`, `pack/near.py`, `props/near-first.ts`); small street things are drawn by squares (`props/squares.ts`).

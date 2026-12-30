@@ -2,6 +2,7 @@
 //   [--base http://localhost:4173/] [--query k=v] [--json out.json] [--parts a,b]
 //   parts may also be the name of an object (stops, road-crossings), a level of detail ("lod 2"),
 //   "all", or several at once ("lod 1+lod 2+props")
+//   "gardens" is everything of the gardens; --views <file.json>: other viewpoints (as npm run perf takes)
 //   --census: no times, but what is drawn (draw calls and triangles by part and LOD)
 // Needs a preview of the current build. Headed Edge (like `npm run perf` on Windows: headless rAF pacing
 // is irregular). At each perf viewpoint it measures the mean frame time and the main thread's time in the
@@ -25,11 +26,12 @@ const PARTS = arg(
   'agents,terrain,roads,walls,bridges,water,buildings,kits,landmarks,trees,props,lenses,other',
 ).split(',');
 const vps = JSON.parse(
-  readFileSync(new URL('../../perf/viewpoints.json', import.meta.url)),
+  readFileSync(arg('views', null) ?? new URL('../../perf/viewpoints.json', import.meta.url)),
 ).viewpoints.filter((v) =>
   only.length
     ? only.includes(v.id)
-    : ['old-town-square', 'narodni', 'old-town-hall-tower', 'parizska-near', 'wenceslas'].includes(v.id),
+    : arg('views', null) ||
+      ['old-town-square', 'narodni', 'old-town-hall-tower', 'parizska-near', 'wenceslas'].includes(v.id),
 );
 const browser = await chromium.launch({
   channel: 'msedge',
@@ -58,6 +60,7 @@ await page.evaluate(() => {
   })();
   const partOf = (o) => {
     const n = o.name || '';
+    for (let q = o; q; q = q.parent) if (q.name === 'gardens') return 'gardens';
     if (n === 'terrain') return 'terrain';
     if (n === 'roads') return 'roads';
     if (n === 'walls') return 'walls';
@@ -90,11 +93,12 @@ await page.evaluate(() => {
             .split('+')
             .some((q) => q === 'all' || p === q || o.name === q || o.parent?.name.endsWith(` ${q}`))
         ) {
-          o.visible = false;
-          hidden.push(o);
+          // (by its layer: some layers set `visible` anew every frame)
+          hidden.push([o, o.layers.mask]);
+          o.layers.mask = 0;
         }
       });
-      this.restore = () => hidden.forEach((o) => (o.visible = true));
+      this.restore = () => hidden.forEach(([o, mask]) => (o.layers.mask = mask));
       return hidden.length;
     },
     restore() {},

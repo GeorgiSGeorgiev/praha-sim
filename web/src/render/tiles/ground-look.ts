@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
 import { FIELD, FIELD_DECL } from '../field-lens';
-import { SOFT_NOISE, softNoise } from '../noise';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './open-cuts';
 import { uLeafDay } from '../weather-look';
@@ -22,7 +21,12 @@ uniform float uLeafDay;
 uniform vec2 uTreeWind;
 uniform sampler2D uCls;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-${softNoise('gNoise')}
+float gNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 `;
 
 /**
@@ -245,7 +249,7 @@ export function groundMaterial(
   m.onBeforeCompile = (s) => {
     lampLit(s, `diffuseColor.rgb * ${ZOO_GROUND_LAMP}`);
     s.uniforms.uLens = shared.uLens;
-    Object.assign(s.uniforms, FIELD, SOFT_NOISE);
+    Object.assign(s.uniforms, FIELD);
     s.uniforms.uTreeRadius = uTreeRadius;
     s.uniforms.uCls = { value: classes };
     s.uniforms.uLeafDay = uLeafDay;
@@ -276,6 +280,6 @@ export function groundMaterial(
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${DAPPLES}\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v16-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v15-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

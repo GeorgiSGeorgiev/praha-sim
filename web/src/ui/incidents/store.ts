@@ -1,6 +1,7 @@
 // The incidents the shell shows (top-bar badge, tracker cards, world markers, minimap dots): the
 // worker's event rows (app.agents.sim.events) with their card view, a place name and the latest
 // milestone. Milestones are read out through the live region; nothing pops up mid-screen.
+import { usable } from '../../core/usable';
 import { signal } from '@preact/signals';
 import { titleOf } from '../../core/street-events';
 import { lang, t } from '../../i18n';
@@ -55,8 +56,8 @@ function burningOf(e: SimEvent): number {
 let entries: Promise<SearchEntry[]> | null = null;
 
 export async function placeName(catalog: Catalog, x: number, z: number): Promise<string> {
-  entries ??= catalog
-    .global<{ entries: SearchEntry[] }>('search')
+  entries ??= usable
+    .then(() => catalog.global<{ entries: SearchEntry[] }>('search'))
     .then((s) => s.entries)
     .catch(() => []);
   const list = await entries;

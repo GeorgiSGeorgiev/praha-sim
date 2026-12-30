@@ -15,7 +15,7 @@ import { TreeSight } from './near-trees';
 import { TileView, type GroundPalette } from './tile-view';
 
 /** Until the city can be used, tiles come in LOD 1 only this near (m); the rest is refined after. */
-const START_LOD1_M = 1500;
+const START_LOD1_M = 1300;
 /** … and those farther than this that are out of the picture come after it. */
 const START_FAR_M = 4000;
 const UPDATE_MS = 250;

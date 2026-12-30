@@ -10,6 +10,7 @@ import type { Tier } from '../core/tier';
 import type { AppHandle } from '../render/app';
 import { LENSES, type LensId } from '../render/lens';
 import type { Selection } from '../render/picking';
+import { usable } from '../core/usable';
 import { loadContent, type Content } from '../data/content';
 import { AboutData } from './AboutData';
 import { openPlace } from './Collection';
@@ -92,7 +93,8 @@ export function App({ state, tier }: Props) {
   const [point, setPoint] = useState<ScenePoint | null>(null);
   const [waits, setWaits] = useState(WAITS);
   useEffect(() => {
-    if (st.catalog && app) void loadContent(st.catalog).then(setContent);
+    const { catalog } = st;
+    if (catalog && app) void usable.then(() => loadContent(catalog)).then(setContent);
   }, [st.catalog, app]);
   useEffect(() => void app?.projects.then(setProjects), [app]);
   const ask = useMemo(() => app && ((what: string) => app.agents.sim.query(what)), [app]);

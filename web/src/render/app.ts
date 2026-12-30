@@ -10,6 +10,7 @@ import { loadRandom, randomCommand } from '../data/random-setting';
 import { loadShoots } from '../data/shoot-setting';
 import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './trees/tree-look';
+import { cityUsable, usable } from '../core/usable';
 import { firstCornerRules } from './first-corner';
 import { installTrees } from './trees/tree-models';
 import { NatureLayer } from './nature/layer';
@@ -316,8 +317,6 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let frameSmooth = 16;
   let lastSunUpdate = -Infinity;
   let ready = false;
-  let nowReady: () => void = () => {};
-  const usable = new Promise<void>((done) => (nowReady = done));
   const frameCbs: (() => void)[] = [];
   const interaction = createInteraction(canvas, tiles, rig.camera, palette);
   const g = index.globals as Record<string, string | undefined>;
@@ -660,7 +659,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     siteLayer?.update(dt, pace);
     landmarks?.update(rig.camera, canvas.height, pace);
     greens.update(rig.camera, month === 12 || month < 3);
-    gardens.update(rig.camera, now);
+    if (ready) gardens.update(rig.camera, now); // (they grow in once the city can be used: a first visit stays under 10 MB)
     nature.update(rig.camera, { temp: weather.now.temp, rain: river.rain, day: river.day, wind: river.wind });
     zoo.update({ dt, pace, time, hour: river.hour, month, day: river.day, rain: river.rain, temp: weather.now.temp, camera: rig.camera, height: canvas.height }); // prettier-ignore
     uTreeEye.value.copy(rig.camera.position);
@@ -698,7 +697,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     flyover.drawn();
     if (!ready && tiles.idle) {
       ready = true;
-      nowReady();
+      cityUsable();
       if (agents.sim.region) agents.sim.region.usable = true;
       tiles.refine();
       document.documentElement.dataset.ready = '1';

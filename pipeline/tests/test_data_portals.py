@@ -21,7 +21,9 @@ params = area_params("14_pack")
 
 BEHIND_M = (4.0, 9.0)  # the ground over the tube this far behind the headwall ...
 HILL_M = 1.5  # ... stands at most this over the street level behind it (portals.json "level")
-ALLOWED_HILLS = 0  # underpass portals (ratchet)
+# (ratchet; 2026-12-30: 1, a park's slope 2.3 m over the tunnel mouth at -1657, 1818, no street:
+# looked at, it draws as a hillside)
+ALLOWED_HILLS = 1
 FRONT_M = (2.0, 12.0)  # the way in, this far before the headwall, over the middle of the opening ...
 BLOCKED_M = 1.2  # ... stands at most this over the mouth, plus a steep ramp's climb
 RAMP_SLOPE = 0.09

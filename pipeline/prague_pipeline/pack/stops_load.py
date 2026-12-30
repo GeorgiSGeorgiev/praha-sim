@@ -166,6 +166,9 @@ def load(ctx: Context, out: Path, foot: np.ndarray, walls: list, trees: np.ndarr
     return platforms(ctx), shelters, entrances, free, both, (wg, hw, under, wt), (eg, half, tracks)
 
 
+ALONG_COS = 0.85
+
+
 def with_buses(ctx: Context, roads: np.ndarray) -> np.ndarray:
     """Which roads a bus line runs along: a stop belongs to one of them, not to a side street nearer by."""
     shapes = read_layer(ctx.paths.build("10_transit") / "transit.gpkg", "shapes")
@@ -177,8 +180,37 @@ def with_buses(ctx: Context, roads: np.ndarray) -> np.ndarray:
     s = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
     at = shapely.line_interpolate_point(roads[:, None], s[None, :], normalized=True)
     near = np.zeros(at.size, dtype=bool)
-    near[tree.query(at.ravel(), predicate="dwithin", distance=BESIDE_M)[0]] = True
+    i, j = tree.query(at.ravel(), predicate="dwithin", distance=BESIDE_M)
+    # ... along it: a short street across the end of one is all within reach of the line too, and shelters
+    # stood along that (Škola Radlice, 2026-12-30)
+    length = shapely.length(roads)[:, None]
+    d = shapely.get_coordinates(
+        shapely.line_interpolate_point(roads[:, None], np.minimum(s * length + 1, length))
+    ) - shapely.get_coordinates(shapely.line_interpolate_point(roads[:, None], np.maximum(s * length - 1, 0)))
+    way = seg[:, 2:] - seg[:, :2]
+    dot = np.abs((d[i] * way[j]).sum(axis=1))
+    near[i[dot >= ALONG_COS * np.hypot(*d[i].T) * np.hypot(*way[j].T)]] = True
     return near.reshape(at.shape).sum(axis=1) >= 4
+
+
+def _along_a_lane(room, s: np.ndarray, post: np.ndarray, street) -> tuple | None:
+    """A shelter's place along the lane nearest to where it is mapped. Where it finds room another may be the
+    nearest: then along that one or the one its stop is on, whichever it ends up closest beside (between two
+    lanes each can be the nearest from where the other put it)."""
+    tried: list[tuple[float, float, tuple]] = []
+    q = s
+    for at in (s, None, None, post):
+        on, a = street(q if at is None else at)
+        if any(_askew(a, b) <= ASKEW_DEG for _, b, _ in tried):
+            continue
+        got = sp.place_shelter(room, s, a, on)
+        if got is None:
+            continue
+        q = np.array(got[:2])
+        tried.append((abs(float((q - on) @ [-np.sin(a), np.cos(a)])), a, got))
+        if _askew(a, street(q)[1]) <= ASKEW_DEG:
+            return got
+    return min(tried, key=lambda t: t[0])[2] if tried else None
 
 
 def _askew(a: float, b: float) -> float:
@@ -320,16 +352,7 @@ def _shelters(yard: _Yard, sheds: np.ndarray, posts: list, street) -> tuple[list
             continue
         seen.append(s)
         tram = posts[k][4] == 0
-        on, a = street(s, tram)
-        got = sp.place_shelter(yard.both, s, a, on)
-        for _ in range(3):  # where it finds room another lane may be the nearest: it stands along that one
-            if got is None:
-                break
-            on, now = street(np.array(got[:2]), tram)
-            if _askew(a, now) <= ASKEW_DEG:
-                break
-            a = now
-            got = sp.place_shelter(yard.both, s, a, on)
+        got = _along_a_lane(yard.both, s, spots[k], lambda q, tram=tram: street(q, tram))
         if got is None:
             why = yard.both.why(shapely.Point(s).buffer(1))
             gone.append([posts[k][5], round(float(s[0])), round(float(s[1])), why])

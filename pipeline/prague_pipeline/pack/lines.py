@@ -57,6 +57,7 @@ RAIL_CLASS = {
 }
 # metres, used when OSM has no width tag (06 estimates widths from lanes, which suits drivable ways only)
 DEFAULT_WIDTH = {10: 6.0, 11: 2.0, 12: 2.0, 13: 1.5, 14: 2.5, 15: 3.0, OTHER_ROAD: 2.0}
+ON_RAILS_M = 2.0
 RAIL_WIDTH = {1: 3.2, 2: 2.6, 3: 3.2, 4: 2.6, 5: 2.2, 6: 2.0, 7: 2.0}
 LOD_SIMPLIFY = {0: 0.0, 1: 1.0, 2: 4.0}
 LOD_MAX_ROAD = {0: 99, 1: 8, 2: 4}  # highest road class kept per LOD
@@ -250,6 +251,17 @@ def bury_subway_gaps(rail: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return out, len(hit)
 
 
+def beside_rails(lines: np.ndarray, rails: np.ndarray) -> np.ndarray:
+    """Lines that lie on a track for most of their way: a bus lane there is the track's bed, which has the
+    level already (a street of its own tore the ground at the new bridge at -849, 4177; 2026-12-30)."""
+    if not len(lines) or not len(rails):
+        return np.zeros(len(lines), dtype=bool)
+    at = shapely.line_interpolate_point(lines[:, None], np.linspace(0.1, 0.9, 5)[None, :], normalized=True)
+    near = np.zeros(at.size, dtype=bool)
+    near[shapely.STRtree(rails).query(at.ravel(), predicate="dwithin", distance=ON_RAILS_M)[0]] = True
+    return near.reshape(at.shape).sum(axis=1) >= 3
+
+
 def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge, portal_start,
     portal_end (the line meets a long tunnel there), underpass (a short tunnel drawn at ground level).
@@ -274,7 +286,12 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     drivable = w["drivable"].astype(bool).to_numpy()
     width = w["width_m"].to_numpy(dtype=float)
     fallback = np.array([DEFAULT_WIDTH.get(c, 2.0) for c in cls])
-    width = np.where(tagged | drivable, width, fallback)
+    bus = (w["highway"] == "busway").to_numpy()
+    on_rails = bus & beside_rails(
+        w.geometry.to_numpy(), rail[~rail["tunnel"].astype(bool)].geometry.to_numpy()
+    )
+    cls = np.where(on_rails, OTHER_ROAD, cls)
+    width = np.where(tagged | drivable | (bus & ~on_rails), width, fallback)
     roads = pd.DataFrame(
         {
             "geometry": w.geometry.to_numpy(),

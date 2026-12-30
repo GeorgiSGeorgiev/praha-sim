@@ -157,7 +157,7 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 ## Gardens and plots (2026-12-29)
 
 - **Steep plots:** no terraces or retaining walls are generated. What stands there comes from the technical map (13,751 steps and the walls); other steep gardens are plain slopes with the things set on the ground.
-- **Generated fences:** 30 % of the length (401 of 1,348 km). Their kind (mesh, planks, bars, hedge) follows the type of house, not the real fence: the technical map has the line but seldom the look.
+- **Generated fences:** 30 % of the length (401 of 1,338 km). Their kind (mesh, planks, bars, hedge) follows the type of house, not the real fence: the technical map has the line but seldom the look.
 - **Residents** mow, sit, play and hang out washing by hour and weather, up to 90 in view, the nearest first. Not made: coming home through the gate, watering, the sound of a mower.
 - **House heights that do not fit the floors:** 3,037 houses with a ridge above 7 m a floor + 4 m, and 661 with one below 2.2 m a floor. The panel says "to the ridge" since; which of the two sources is wrong is open for each.
 - **Garden steps lie flat:** the 13,744 mapped flights are drawn as a grey surface with lines, not as steps that rise. On a level terrace they look like a stain, for example at the Petschek Villa, (-1136, -1412).

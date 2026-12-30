@@ -162,3 +162,15 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **House heights that do not fit the floors:** 3,037 houses with a ridge above 7 m a floor + 4 m, and 661 with one below 2.2 m a floor. The panel says "to the ridge" since; which of the two sources is wrong is open for each.
 - **Exact spot of the photo of Juliska** (planked fence, chestnut, white garage) not found; the comparison uses Na Pískách, a similar street there.
 - **Outside the built area:** Spořilov and Stodůlky; checked at Břevnov and Střešovičky instead.
+
+## Seven problems of the user, and bus lanes and stops (2026-12-29)
+
+Whole map; "before" is the build of ring 1.
+- **Streets and tracks:** 258 bumps over 30 cm (432 before) and 70 places where two streets meet at different heights (71). The worst joints lie on steep slopes and at tunnel mouths: (-1636, 592) 11.6 m, (-1457, 557) 9.0 m, (-1730, 611) 7.9 m, (-1323, 539) 6.9 m, (-2882, 29) 6.7 m, (1208, 149) 6.4 m.
+- **Footpaths** are measured for the first time: 2,964 bumps over 30 cm, 13 joints, 118 path ends off their street. Most lie in steep parks and at walls; the worst is (-1852, -767).
+- **Buses over the edge of the road:** 1.0 % of their way (15.9 % before), at 655 places. Worst: (-860, 4006), (-782, 4142), (-861, 3471), (451, -498), (-864, 3940). Not looked at one by one.
+- **The triangle at (-1301, -2283):** 8 jams instead of 29 in the same test; 10 streets driven again instead of 20.
+- **Lines of buses away from any road:** `buses_away_from_any_road` in the pack report lists them; the longest stretch is 684 m at (-4802, 4176). Not looked into.
+- **A slope over a tunnel mouth** at (-1657, 1818) stands 2.3 m over the mouth's street level: a park with a path, no street; allowed in the test.
+- **The new tram and bus bridge** round (-849, 4177) to (-878, 4216): its tracks are there twice at two levels, and the ground stands up to 3.6 m off the deck's end. Why they are doubled is not found.
+- **One bus shelter of 532** stands askew: (3898, -482), 68 degrees. Two stop posts are 24 and 31 degrees off: (2166, -2534), (1391, 2551).

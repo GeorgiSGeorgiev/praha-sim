@@ -32,6 +32,7 @@ from ..gardens import plots as pl
 from ..gardens import things as th
 from ..io import read_layer, write_csv
 from ..landmarks import works
+from ..pack.footbridges import MAX_LEN_M
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.walls import DTM_NEAR_M, read_walls
 from ..terrain import load_dem
@@ -40,6 +41,7 @@ STAGE = "17_gardens"
 DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify", "06_roads", "07_landuse",
            "08_pois", "14_pack", "15_content", "16_plots"]  # fmt: skip
 FENCE, ENTRY, WALL, RAILING, WALL_EDGE = 1, 2, 3, 4, 5  # fetch/dtm.py
+BRIDGE_ROOM_M = 2.8  # from the middle of a small footbridge to past its mapped railings
 ROAD, PAVEMENT, CYCLE, PARKING, RAMP = 20, 21, 22, 23, 26
 STREET_KINDS = (ROAD, PAVEMENT, CYCLE, PARKING, RAMP)
 ALLOTMENTS = 20
@@ -80,6 +82,15 @@ def corridors(ctx: Context) -> tuple[np.ndarray, np.ndarray]:
     road = shapely.buffer(line[car], half[car], cap_style="flat", quad_segs=2)
     path = shapely.buffer(line[~car], np.minimum(half[~car], PATH_HALF_M), cap_style="flat", quad_segs=2)
     return np.concatenate([road, shapely.buffer(r, RAIL_HALF_M, cap_style="flat", quad_segs=2)]), path
+
+
+def footbridges(ctx: Context) -> np.ndarray:
+    """The room of the small footbridges with the railings the map has beside them."""
+    w = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
+    w = w[w["bridge"].to_numpy(bool) & ~w["drivable"].to_numpy(bool)]
+    line = to_scene(w.geometry[w.geometry.geom_type == "LineString"].to_numpy())
+    line = line[shapely.length(line) <= MAX_LEN_M]
+    return shapely.buffer(line, BRIDGE_ROOM_M, quad_segs=2)
 
 
 def zebras(ctx: Context) -> np.ndarray:
@@ -152,7 +163,11 @@ def run(ctx: Context) -> StageReport:
     near = np.concatenate([near, shapely.buffer(tall, DTM_NEAR_M, quad_segs=1)])
     wall, _ = fences.cut_away(lg[lk == WALL], np.concatenate([away, gate_ground, near]))
     fences.dress(wall, np.full(len(wall), 4), True, p, streets, runs)
+    # (nor on a small footbridge: it is drawn with railings of its own, pack/footbridges.py)
     rail, _ = fences.cut_away(lg[lk == RAILING], np.concatenate([hg, road, near]))
+    whole = shapely.length(rail).sum()
+    rail, _ = fences.cut_away(rail, footbridges(ctx))
+    rep.counts["railings_at_footbridges_m"] = round(float(whole - shapely.length(rail).sum()))
     for g in rail:
         runs.add(g, fences.RAIL, fences.HEIGHT[fences.RAIL], 0, True, -1)
 

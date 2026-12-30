@@ -51,6 +51,13 @@ def test_no_tree_stands_in_the_water():
 
 
 def test_wooden_footbridges_are_drawn_of_wood():
-    """5 of 72 were, because an unmapped width counted as a street's (2026-12-30)."""
+    """5 were, because an unmapped width counted as a street's; 43 are, the others are longer (2026-12-30)."""
     c = _counts("14_pack")
-    assert c["wooden_bridges"] > 50
+    assert c["wooden_bridges"] > 35
+
+
+def test_no_second_railing_on_a_small_footbridge():
+    c = _counts("17_gardens")
+    if "railings_at_footbridges_m" not in c:
+        pytest.skip("built before")
+    assert c["railings_at_footbridges_m"] > 0

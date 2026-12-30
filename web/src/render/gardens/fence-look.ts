@@ -150,7 +150,7 @@ float cover = 1.0;
     float bar = bars(x, 0.13, 0.026);
     float tip = step(h - 0.32, y);
     cover = max(sheet, max(bar * tip, step(abs(y - h + 0.3), 0.03)));
-    c = mix(vec3(0.2, 0.3, 0.215) * (0.9 + 0.1 * sin(x * 48.0)), vec3(0.05, 0.05, 0.048), max(bar, tip));
+    c = mix(vec3(0.33, 0.46, 0.35) * (0.9 + 0.1 * sin(x * 48.0)), vec3(0.05, 0.05, 0.048), max(bar, tip));
   }
   if (gate > 0.5 && wicket < 0.5 && s > 0.5) cover = max(cover, step(h - 0.05, y));
   c = mix(c, vec3(0.8, 0.82, 0.86), uSnowG * step(0.5, vFn.y) * 0.85);

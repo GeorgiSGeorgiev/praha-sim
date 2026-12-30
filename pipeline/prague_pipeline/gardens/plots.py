@@ -42,6 +42,7 @@ class Properties:
     ident: np.ndarray  # a stable number (the smallest plot id): seeds everything generated on it
     of_plot: np.ndarray  # property of each plot, -1 none
     fronts: dict = field(default_factory=dict)  # property: style, height, tone of its street fence (curated)
+    belts: dict = field(default_factory=dict)  # property: lowest and tallest evergreen behind that fence
 
 
 def borders(geoms: np.ndarray, of: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -173,5 +174,7 @@ def known(p: Properties, records: list[dict], styles: tuple[str, ...]) -> int:
         if len(hit):
             f = r["fence"]
             p.fronts[int(hit[0])] = (styles.index(f["style"]), float(f["height_m"]), int(f.get("tone", 0)))
+            if "belt_m" in r:
+                p.belts[int(hit[0])] = tuple(r["belt_m"])
             p.kind[hit[0]] = INSTITUTION  # laid out for itself: no family's things in it
     return len(p.fronts)

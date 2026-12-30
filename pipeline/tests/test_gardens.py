@@ -358,3 +358,15 @@ def test_the_gardens_hold_back_from_the_enclosures_of_the_zoo(tmp_path):
     c.thing(30, 10, th.SHRUB, 0, 0, True)
     c.area(box(5, 5, 9, 9), 0, 0, True)
     assert c.barred == 2 and [len(v["things"]) + len(v["areas"]) for v in c.at.values()] == [1]
+
+
+def test_a_belt_of_evergreens_stands_inside_behind_the_fence_and_leaves_the_drive_free():
+    front = LineString([(0, 0), (40, 0)])
+    drive = box(18, -1, 22, 10)
+    got = sh.belt(
+        np.array([front], dtype=object), box(0, 0, 40, 30), np.array([drive], dtype=object), (3.5, 6)
+    )
+    assert len(got) > 30
+    for x, z, h, own in got:
+        assert 0.8 < z < 3 and not 17.7 < x < 22.3 and 3.5 <= h <= 6
+        assert (own / 100 + 0.005) * 3.7 % 1 >= 0.75

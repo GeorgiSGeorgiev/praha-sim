@@ -275,6 +275,11 @@ def run(ctx: Context) -> StageReport:
     parked = [th.rect(x, z, a, (1.15, 2.5)) for x, z, a, _ in cars]
     solid_ground = np.concatenate([solid_ground, low, np.array(parked, dtype=object)])
     standing: dict[str, int] = {"shrub_real": len(green), "car": len(cars)}
+    for k, high in p.belts.items():
+        mine = lines[(np.array(runs.front) == k) & (np.array(runs.style) < fences.GATE)]
+        for x, z, h, own_no in shrubs.belt(mine, p.ground[k], solid_ground, high):
+            out.thing(x, z, th.SHRUB, 0.0, th.shrub_var(h, own_no), False)
+            standing["belt"] = standing.get("belt", 0) + 1
     for x, z, a, k in cars:
         out.thing(x, z, th.CAR, a, int(fences.rnd(np.array([int(p.ident[k])]), 73)[0] * 1000), False)
     for x, z, what, a, own_no in drives.at_gates(runs, p):

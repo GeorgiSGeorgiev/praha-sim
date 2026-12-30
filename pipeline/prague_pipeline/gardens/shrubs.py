@@ -88,3 +88,31 @@ def real(ctx: Context, ground: np.ndarray, houses: np.ndarray, blockers: np.ndar
     p, of, h = p[ok], of[ok], h[ok]
     ok = clear(p, houses, WALL_M) & clear(p, blockers, 0.2) & clear(p, fences, FENCE_M)
     return np.column_stack([p[ok], h[ok], of[ok]])
+
+
+BELT_ROWS = (1.1, 2.5)  # metres behind the fence
+BELT_STEP_M = 1.7
+EVERGREEN = tuple(k for k in range(100) if (k / 100 + 0.005) * 3.7 % 1 >= 0.75)  # as shrub-look.ts reads it
+
+
+def belt(lines: np.ndarray, ground, blockers: np.ndarray, high: tuple[float, float]) -> list[tuple]:
+    """Dense evergreens behind the street fence of a known garden: x, z, height, own number (generated)."""
+    out = []
+    shapely.prepare(ground)
+    for line in lines:
+        n = int(line.length / BELT_STEP_M)
+        for row, off in enumerate(BELT_ROWS):
+            at = (np.arange(n) + 0.5 * (row + 1)) * BELT_STEP_M
+            a, b = (
+                shapely.get_coordinates(shapely.line_interpolate_point(line, at + d)) for d in (-0.1, 0.1)
+            )
+            u = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-6)[:, None]
+            for side in (-1, 1):
+                p = (a + b) / 2 + side * off * np.column_stack([-u[:, 1], u[:, 0]])
+                p = p[shapely.contains_xy(ground, p[:, 0], p[:, 1])]
+                p = p[clear(p, lines, off - 0.2) & clear(p, blockers, 0.3)]
+                r = rnd((p * 10).astype(np.int64) @ np.array([1_000_003, 1]), 33)
+                for (x, z), v in zip(p, r, strict=True):
+                    h = high[0] + (high[1] - high[0]) * v
+                    out.append((x, z, h, EVERGREEN[int(v * 997) % len(EVERGREEN)]))
+    return out

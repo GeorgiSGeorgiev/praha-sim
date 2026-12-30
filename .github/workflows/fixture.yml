@@ -1,0 +1,41 @@
+name: Small test area
+
+# The `fixture` area (a few hundred metres round Old Town Square) built from nothing, every stage and
+# its published files: the trial every changed stage takes on the PC must not rot unnoticed.
+on:
+  push:
+    branches: [main]
+    paths: ['pipeline/**', 'data/curated/**', '.github/workflows/fixture.yml']
+  schedule:
+    - cron: '17 4 * * 1' # Mondays: sources change without a commit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fixture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      # the city build's downloads hold what the small area needs (read only: it saves nothing)
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          restore-keys: raw-v1-
+      - name: Build every stage
+        run: uv run pp.py build --area fixture
+      - name: Write the final files and check the index names them all
+        run: uv run pp.py publish --area fixture --to ../data/build/fixture/.ci-publish
+      - run: uv run pp.py status --area fixture

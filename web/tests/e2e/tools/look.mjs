@@ -4,9 +4,10 @@
 //   node tests/e2e/tools/look.mjs <outdir> '[["name", x, z, dist, heading, pitch], …]' ["?query"]
 // Scene x = east, z = −north (metres from Old Town Square). VP=phone uses a Pixel 7 viewport.
 // RUN='…' runs that code in the page before the shots (e.g. to call the helicopter).
+// CAMS=1 also writes each shot's ?cam= value (cams-….json), to link to the same view.
 // GPU=0 uses SwiftShader (like CI, slow); the default is the real GPU.
 import { chromium, devices } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { contactSheet } from './sheet.mjs';
 
 const [out, json, query = '?pause=1&weather=clear&t=11:00&season=summer'] = process.argv.slice(2);
@@ -34,6 +35,7 @@ await page.goto(new URL(query, base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });
 const shots = [];
+const cams = {};
 if (process.env.RUN) await page.evaluate((c) => void window.eval(c), process.env.RUN);
 for (const [name, x, z, d, h, p] of JSON.parse(json)) {
   // (distance 0: at eye height on the ground there, looking along the heading)
@@ -47,8 +49,13 @@ for (const [name, x, z, d, h, p] of JSON.parse(json)) {
   await page.waitForTimeout(1500);
   const file = `${out}/${name}.png`;
   await page.screenshot({ path: file });
+  if (process.env.CAMS) {
+    const c = await page.evaluate(() => window.__praha.state());
+    cams[name] = [c.x, c.y, c.z, c.heading, c.pitch].map((v) => Math.round(v * 10) / 10).join(',');
+  }
   shots.push(file);
 }
+if (process.env.CAMS) writeFileSync(`${out}/cams-${shots.length}-${Date.now()}.json`, JSON.stringify(cams, null, 1));
 await contactSheet(browser, shots, `${out}/_sheet.png`);
 console.log(`${shots.length} shots and _sheet.png in ${out}`);
 await browser.close();

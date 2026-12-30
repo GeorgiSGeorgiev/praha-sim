@@ -130,7 +130,7 @@ def ground(
     rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
     ways = ways.assign(wood=footbridges.wood_class(ways, DATA_CURATED))
     rep.counts["wooden_bridges"] = int((ways["wood"] > 0).sum())
-    lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
+    lines, tj = tram_join.join_gaps(footbridges.widen(ln.prepare(ways, rail, dem)))
     rep.counts["tram_gaps"] = tj
     # a mouth stands clear of the street crossing behind it (pack/mouth_shift.py)
     lines, rep.counts["tunnel_mouths_cleared"] = mouth_shift.clear_mouths(lines)

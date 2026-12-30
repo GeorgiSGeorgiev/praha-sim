@@ -48,3 +48,9 @@ def test_no_tree_stands_in_the_water():
     if "trees_in_water" not in c:
         pytest.skip("packed before the rule")
     assert c["trees_in_water"]["left_out"] < 400
+
+
+def test_wooden_footbridges_are_drawn_of_wood():
+    """5 of 72 were, because an unmapped width counted as a street's (2026-12-30)."""
+    c = _counts("14_pack")
+    assert c["wooden_bridges"] > 50

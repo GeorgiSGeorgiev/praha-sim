@@ -11,6 +11,7 @@ import pandas as pd
 import shapely
 
 from ..terrain import Grid
+from . import footbridges
 from .lines import BRIDGE_CLEARANCE, KIND_RAIL
 from .terrain_tiles import sample_dem
 
@@ -36,6 +37,8 @@ class BridgeHeights:
 
     # row -> (geometry, s, metres): decks that meet lie on one surface (pack/deck_level.py), last of all
     even: dict[int, tuple[object, np.ndarray, np.ndarray]] = field(default_factory=dict)
+    # gid -> metres over the ground, where it is not BRIDGE_CLEARANCE: small footbridges
+    clearance: dict[int, float] = field(default_factory=dict)
 
     def heights(self, row: int, xz: np.ndarray, dem: Grid, lift: bool = True) -> np.ndarray:
         if row in self.hung:
@@ -56,7 +59,7 @@ class BridgeHeights:
             h = h + np.interp(shapely.line_locate_point(geom, shapely.points(xz)), s, d)
         if gid not in self.planes:  # a slab stays one plane: clamping each deck to the ground waved it
             ground = sample_dem(dem, xz[:, 0], xz[:, 1])
-            h = np.maximum(h, ground + BRIDGE_CLEARANCE)
+            h = np.maximum(h, ground + self.clearance.get(gid, BRIDGE_CLEARANCE))
         if lift and gid in self.lifts:
             from .bridge_lift import lift_profile
 
@@ -174,7 +177,9 @@ def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
         keys = {key(p) for m in members for p in (a[m], b[m])}
         terminals = [k for k in keys if degree[k] == 1] or sorted(keys)
         pts = np.array(sorted(terminals), dtype=float)
-        hs = sample_dem(dem, pts[:, 0], pts[:, 1]) + BRIDGE_CLEARANCE
+        if footbridges.small(lines.iloc[rows[members]]):
+            out.clearance[gid] = footbridges.FLUSH_M
+        hs = sample_dem(dem, pts[:, 0], pts[:, 1]) + out.clearance.get(gid, BRIDGE_CLEARANCE)
         out.ends[gid] = (pts, hs)
         # a short group of several decks (a railway bridge over a street, one way per track) is one
         # flat slab: fit a plane through its ends, so neighbouring decks match and no deck waves

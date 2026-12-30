@@ -358,7 +358,7 @@
       battlements_m: { value: 0.9, estimate: true }
       spirelets: { count: 4, base_m: { value: 17, estimate: true }, top_m: { value: 20, measured: osm }, dia_m: { value: 0.9, estimate: true } }
       openings_style: church
-  colours: { wall: "#EFE4CB", roof: "#8C5F4C", trim: "#F7F1E2", estimate: true }  # user's picture from the ponds, 2026-12-29: cream walls, red-brown roof
+  colours: { wall: "#EFE4CB", roof: "#74503F", trim: "#F7F1E2", estimate: true }  # user's picture from the ponds, 2026-12-29: cream walls, red-brown roof
   materials: { wall: plaster, roof: roof_tiles }
   window: lancet
   sources:

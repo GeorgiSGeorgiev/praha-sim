@@ -15,6 +15,8 @@ import yaml
 
 WOOD_BENT, WOOD_BOARDWALK, WOOD_PLAIN = 17, 18, 19
 MAX_W_M, MAX_LEN_M = 6.0, 40.0
+BENT_W_M = 3.0  # as wide as the bridge of the picture looks (estimate), where no width is mapped
+FLUSH_M = 0.05  # a small footbridge ends level with its path (0.5 m was a step across it, 2026-12-30)
 FOOT_CLASSES = (11, 12, 13)  # footway, cycleway, path
 PARK = "stromovka.yaml"
 
@@ -36,12 +38,23 @@ def wood_class(ways: pd.DataFrame, curated: Path) -> np.ndarray:
     """Per way: the class of a short wooden footbridge, else 0."""
     known = listed(curated)
     cls = ways["osm_id"].astype(str).map(known).fillna(WOOD_PLAIN).to_numpy(dtype=int)
-    size = (ways["width_m"].to_numpy(dtype=float) <= MAX_W_M) & (
+    # (an unmapped width is a street's here and says nothing: 67 of 72 wooden bridges were lost to it)
+    guessed = ways["width_estimate"].to_numpy(dtype=bool) if "width_estimate" in ways else False
+    size = (guessed | (ways["width_m"].to_numpy(dtype=float) <= MAX_W_M)) & (
         shapely.length(ways.geometry.to_numpy()) <= MAX_LEN_M
     )
     foot = ways["highway"].isin(["footway", "path", "cycleway", "track", "pedestrian"]).to_numpy()
     wood = (ways["surface"].fillna("") == "wood").to_numpy(dtype=bool)
     return np.where(ways["bridge"].astype(bool).to_numpy() & wood & size & foot, cls, 0)
+
+
+def widen(lines: pd.DataFrame) -> pd.DataFrame:
+    """The bridges with bent handrails at the width of the picture, not of a trodden path."""
+    if "wood" not in lines:
+        return lines
+    w = lines["width_m"].to_numpy(dtype=float)
+    bent = lines["wood"].to_numpy() == WOOD_BENT
+    return lines.assign(width_m=np.where(bent, np.maximum(w, BENT_W_M), w))
 
 
 def small(decks: pd.DataFrame) -> bool:

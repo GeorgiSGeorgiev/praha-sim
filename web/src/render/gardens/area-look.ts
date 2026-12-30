@@ -17,10 +17,12 @@ const COLOR = /* glsl */ `
   // each plot is laid its own way round
   float turn = r * 1.5;
   vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p;
-  float grain = aHash(floor(p * 14.0));
+  // (streets and pavements, most of what one sees, have patterns of their own: paving.ts)
+  bool plot = kind < 11.5;
+  float grain = plot ? aHash(floor(p * 14.0)) : 0.5;
   float soft = 1.0 - smoothstep(0.02, 0.09, fwidth(p.x) + fwidth(p.y));
   float green = leafYear(0.5).x;
-  float worn = 0.9 + 0.2 * wNoise(p * 0.7);
+  float worn = plot ? 0.9 + 0.2 * wNoise(p * 0.7) : 1.0;
   vec3 c;
   if (kind < 0.5) c = mix(vec3(0.36, 0.35, 0.33), vec3(0.42, 0.36, 0.3), r) * aTiles(q, vec2(0.5), 0.03);
   else if (kind < 1.5) c = mix(vec3(0.33, 0.31, 0.27), vec3(0.4, 0.35, 0.27), r) * mix(1.0, 0.72 + 0.56 * grain, soft);
@@ -53,7 +55,7 @@ const COLOR = /* glsl */ `
   else if (kind > 10.5) c = vec3(0.72, 0.72, 0.7);
   else if (kind > 9.5) c = vec3(0.47, 0.16, 0.075) * (0.93 + 0.14 * wNoise(p * 1.3));
   else c = mix(vec3(0.33, 0.33, 0.33), vec3(0.4, 0.3, 0.25), step(0.7, r)) * aTiles(q, vec2(0.2, 0.1), 0.012);
-  if (kind < 11.5) c *= worn;
+  c *= worn;
   if (wall < 0.5) c = wGround(c, p, 1.0, 0.0, 0.0);
   diffuseColor.rgb = c;
 }

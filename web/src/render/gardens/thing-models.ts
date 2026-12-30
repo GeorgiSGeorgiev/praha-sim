@@ -62,9 +62,15 @@ class Model {
   }
 }
 
-/** A rough ball of leaves: an icosahedron with its corners pushed about, always the same. */
-function clump(r: number, seed: number, fine: boolean): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(r, fine ? 1 : 0);
+/** A rough ball of leaves: an icosahedron with its corners pushed about, always the same. `round`: shaded as one
+ * surface, so that its faces share their corners (a shrub's clump, which is only seen from 90 m on). */
+function clump(r: number, seed: number, fine: boolean, round: boolean): THREE.BufferGeometry {
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(r, fine ? 1 : 0);
+  g.deleteAttribute('uv');
+  if (round) {
+    g.deleteAttribute('normal');
+    g = shareCorners(g);
+  }
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     // (corners that lie together must move together)
@@ -74,12 +80,12 @@ function clump(r: number, seed: number, fine: boolean): THREE.BufferGeometry {
     p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
   }
   g.computeVertexNormals();
-  g.deleteAttribute('uv');
   return g;
 }
 
-function bush(m: Model, blobs: readonly (readonly [number, number, number, number])[], c: Rgb): Model {
-  blobs.forEach(([x, y, z, r], i) => m.put(clump(r, i, i === 0), x, y, z, c, PART.leaf));
+type Blob = readonly [x: number, y: number, z: number, r: number];
+function bush(m: Model, blobs: readonly Blob[], c: Rgb, round = false): Model {
+  blobs.forEach(([x, y, z, r], i) => m.put(clump(r, i, i === 0, round), x, y, z, c, PART.leaf));
   return m;
 }
 
@@ -180,7 +186,7 @@ const MAKE: Record<number, () => Model> = {
     return m.box(0, 1.17, 0, 0.75, 0.05, 2.5, DARK);
   },
   [THING.shrub]: () =>
-    bush(new Model(), [[0, 0.62, 0, 0.7], [0.35, 0.42, 0.3, 0.45], [-0.32, 0.45, -0.28, 0.48], [0.1, 1.05, -0.12, 0.42]], LEAF), // prettier-ignore
+    bush(new Model(), [[0, 0.62, 0, 0.7], [0.35, 0.42, 0.3, 0.45], [-0.32, 0.45, -0.28, 0.48], [0.1, 1.05, -0.12, 0.42]], LEAF, true), // prettier-ignore
   [THING.climber]: () => MAKE[THING.shrub]!(),
   [THING.weed]: () => {
     // a tuft: a few blades and broad leaves, no higher than a hand or two

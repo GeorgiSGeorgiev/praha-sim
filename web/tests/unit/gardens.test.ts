@@ -173,6 +173,12 @@ describe('the shapes of the gardens', () => {
     for (const g of shapes) expect(g.getAttribute('position').count).toBeLessThan(0.8 * g.index!.count);
   });
 
+  it('a shrub far away takes few corners', () => {
+    const g = thingGeometry(THING.shrub)!;
+    expect(g.index!.count / 3).toBe(140);
+    expect(g.getAttribute('position').count).toBe(78);
+  });
+
   it('are left whole when a mesh that borrowed one goes', () => {
     const g = new THREE.BufferGeometry();
     borrow(g, bodyBox, ['position', 'normal']);

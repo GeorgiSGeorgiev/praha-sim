@@ -17,6 +17,8 @@ import {
   VIEWS,
 } from './tree-models';
 
+export type TreeModel = 'fine' | 'mid' | 'low' | 'far';
+
 /** Tree draw distance (m): trees sink away one by one over its outer part, tiles beyond it hide theirs. */
 export const uTreeRadius = { value: 2500 };
 /** x: how far the wind bends a tree at its top (share of its height), y: the phase of its sway. */
@@ -35,6 +37,7 @@ export function blowTrees(wind: number, dt: number, still: boolean): void {
  * metres of it, so that hardly any tree is ever seen half dissolved (dotted trees, user 2026-12-29).
  */
 export const TREE_FINE: readonly [number, number] = [70, 100];
+export const TREE_LOW: readonly [number, number] = [120, 170];
 export const TREE_SWAP: readonly [number, number] = [230, 290];
 const SWAP_M = 12;
 /**
@@ -92,11 +95,19 @@ bool evergreen = tK.z > 0.5;
 }
 `;
 
-const DISTANCES = /* glsl */ `
+/** Where a tree changes over from one model to the next, at its own place in the range. */
+const swapAt = ([from, to]: readonly [number, number]): string =>
+  `${from.toFixed(1)} + tRnd * ${(to - from - SWAP_M).toFixed(1)}`;
+
+/** The bands of a model: where the finer one ends, where the coarser one begins. */
+const bandsOf = (kind: TreeModel) =>
+  ({ fine: [TREE_FINE, TREE_LOW], mid: [TREE_FINE, TREE_LOW], low: [TREE_LOW, TREE_SWAP], far: [TREE_LOW, TREE_SWAP] })[kind]; // prettier-ignore
+
+const distances = (kind: TreeModel): string => /* glsl */ `
 vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float treeDist = distance(treeRoot.xyz, cameraPosition);
-float tFine = ${TREE_FINE[0].toFixed(1)} + tRnd * ${(TREE_FINE[1] - TREE_FINE[0] - SWAP_M).toFixed(1)};
-float tFar = ${TREE_SWAP[0].toFixed(1)} + tRnd * ${(TREE_SWAP[1] - TREE_SWAP[0] - SWAP_M).toFixed(1)};
+float tFine = ${swapAt(bandsOf(kind)[0]!)};
+float tFar = ${swapAt(bandsOf(kind)[1]!)};
 vGo = vec4(smoothstep(tFine, tFine + ${SWAP_M.toFixed(1)}, treeDist), smoothstep(tFar, tFar + ${SWAP_M.toFixed(1)}, treeDist), 0.0, uSnow);
 `;
 
@@ -109,9 +120,9 @@ if (TREE_IS_PRUNED) {
 }
 `;
 
-const MODEL_VERTEX = /* glsl */ `
+const modelVertex = (kind: TreeModel): string => /* glsl */ `
 ${PLACE}
-${DISTANCES}
+${distances(kind)}
 if (uTreeWind.x > 0.0) {
   // the west wind: every tree leans a little and rocks in its own time, gusts run through the rows
   float p = uTreeWind.y + tRnd * 6.283;
@@ -121,6 +132,7 @@ if (uTreeWind.x > 0.0) {
   // and the leaves flutter, each spray by itself
   if (vCard.z > -0.5) transformed += c1.xyz * uTreeWind.x * 0.07 * sin(uTreeWind.y * 5.3 + vLit.y * 71.0 + tRnd * 40.0) * (0.4 + vCard.y);
 }
+${kind === 'fine' ? 'if (vCard.z > -0.5 && !sprayHere(vLit.y * 64.0, max(vLeaf.w, vFlower.w))) transformed = vec3(0.0);' : ''}
 #if TREE_ROW == 0
 if (vGo.x >= 1.0) transformed = vec3(0.0);
 #else
@@ -146,7 +158,8 @@ if (vCard.z > -0.5) {
     tTex.b = mix(tTex.b, small.b, 0.55 * tNear);
     tTex.a = mix(tTex.a, small.a, 0.7 * tNear);
   }
-  if (max(a, tTex.g * keep) < 0.5) discard;
+  // (the lighter models have fewer twigs: each is drawn thicker, so that a bare wood stays as dense)
+  if (max(a, tTex.g * keep * TWIGS) < 0.5) discard;
   tLeaf = a >= 0.5;
 }
 `;
@@ -255,7 +268,7 @@ bool treeHere(vec4 s, float lod, float leaves) {
 `;
 
 const CARD_VERTEX = /* glsl */ `
-${DISTANCES}
+${distances('far')}
 vec3 tDir = (cameraPosition - treeRoot.xyz - vec3(0.0, 0.5 * instanceMatrix[1][1], 0.0)) / max(treeDist, 1.0);
 vec3 transformed = treeCardAt(position.xy, normalize(tDir), tKind, tK.y, TREE_IS_PRUNED);
 // past its own share of the tree distance a tree sinks into the wood-coloured ground: no dots, no edge
@@ -285,8 +298,6 @@ vec3 normal = normalize(mat3(viewMatrix) * (vRight * tq.x + vTop * tq.y + cross(
 vec3 nonPerturbedNormal = normal;
 `;
 
-export type TreeModel = 'fine' | 'mid' | 'far';
-
 const MODEL_DECL = /* glsl */ `
 varying vec3 vCard;
 varying vec2 vLit; // light, the card's own number
@@ -309,7 +320,10 @@ function uniformsOf(s: THREE.WebGLProgramParametersWithUniforms): void {
 export function treeMaterial(kind: TreeModel, uFade: FadeUniform): THREE.MeshLambertMaterial {
   const far = kind === 'far';
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  m.defines = { TREE_ROW: far ? 0 : treeRow(kind) };
+  m.defines = {
+    TREE_ROW: far ? 0 : treeRow(kind),
+    TWIGS: { fine: '1.0', mid: '1.3', low: '1.75', far: '1.0' }[kind],
+  };
   m.onBeforeCompile = (s) => {
     uniformsOf(s);
     s.uniforms.uFade = uFade;
@@ -331,7 +345,7 @@ ${far ? CARD_DECL : MODEL_DECL + TREE_CARD_GLSL}`;
       )
       .replace(
         '#include <begin_vertex>',
-        far ? CARD_VERTEX : `${MODEL_VERTEX}\nvUp = normalize(c1.xyz).y;\nvTreeAt = c0.xyz;`,
+        far ? CARD_VERTEX : `${modelVertex(kind)}\nvUp = normalize(c1.xyz).y;\nvTreeAt = c0.xyz;`,
       );
     const frag = `#include <common>
 ${FADE_FRAGMENT_DECL}
@@ -358,7 +372,7 @@ if (!treeHere(tPic, tLod, tOut)) discard;`
         far ? CARD_NORMAL : 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;',
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-v21-${kind}`;
+  m.customProgramCacheKey = () => `praha-tree-v26-${kind}`;
   return m;
 }
 
@@ -420,7 +434,7 @@ ${vary}`,
           : 'float tLod;\nvec4 tPic = treePicture(tLod);\nif (!treeHere(tPic, tLod, vOut)) discard;',
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-depth-v20-${near ? 'near' : 'far'}`;
+  m.customProgramCacheKey = () => `praha-tree-depth-v23-${near ? 'near' : 'far'}`;
   depth[near ? 'near' : 'far'] = m;
   return m;
 }

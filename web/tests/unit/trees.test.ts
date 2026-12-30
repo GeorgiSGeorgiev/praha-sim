@@ -7,7 +7,14 @@ import {
   TREE_KIND,
   treeKindTable,
 } from '../../src/render/trees/kinds';
-import { buildTree, CORNER, FINE_QUADS, MID_QUADS } from '../../src/render/trees/tree-build';
+import {
+  buildTree,
+  CORNER,
+  FINE_QUADS,
+  LOW_QUADS,
+  MID_QUADS,
+  thinTree,
+} from '../../src/render/trees/tree-build';
 
 const LEN = 4 * CORNER;
 /** The quads of a model that are drawn: their corners as [x, y, z, code]. */
@@ -36,9 +43,10 @@ describe('trees', () => {
   it.each([
     ['fine', FINE_QUADS],
     ['mid', MID_QUADS],
-  ] as const)('%s models have a trunk, branches and leaves inside their size', (_, most) => {
+    ['low', LOW_QUADS],
+  ] as const)('%s models have a trunk, branches and leaves inside their size', (name, most) => {
     KINDS.forEach((k, i) => {
-      const a = buildTree(k, most, i);
+      const a = name === 'low' ? thinTree(buildTree(k, MID_QUADS, i), most) : buildTree(k, most, i);
       expect(a.length, k.id).toBeLessThanOrEqual(most * LEN);
       expect(a.every(Number.isFinite), k.id).toBe(true);
       const all = quads(a);
@@ -53,7 +61,7 @@ describe('trees', () => {
         wide = Math.max(wide, Math.hypot(x!, z!));
       }
       // (a shrub's stems start below the ground)
-      expect(low, k.id).toBeGreaterThan(k.id === 'shrub' ? -0.27 : -0.16);
+      expect(low, k.id).toBeGreaterThan(k.id === 'shrub' ? -0.29 : -0.16);
       expect(high, k.id).toBeLessThan(1.001);
       expect(wide, k.id).toBeLessThan(0.531);
       expect(

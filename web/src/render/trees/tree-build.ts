@@ -10,6 +10,8 @@ import { SPRITES, type TreeKind } from './kinds';
 /** Quads of the model right before the camera, and of the one behind it. */
 export const FINE_QUADS = 768;
 export const MID_QUADS = 256;
+/** … and of the light one behind it, made out of the middle one (thinTree). */
+export const LOW_QUADS = 96;
 /** Floats per corner: x, y, z, code (sprite · 4 + corner, or -1 wood) · normal, light (0 – 1) + 2 · card number. */
 export const CORNER = 8;
 
@@ -332,4 +334,48 @@ function fit(a: Float32Array): void {
     a[c + 1] = a[c + 1]! * high;
     a[c + 2] = a[c + 2]! * wide;
   }
+}
+
+/**
+ * The same tree with fewer quads for further away: trunk and thickest branches as they are, and of the sprays every
+ * third or so, larger by as much as makes up for the others. So outline, gaps and colours stay (a wood of full models
+ * cost a laptop a third of its frame, 2026-12-30).
+ */
+export function thinTree(model: Float32Array, quads: number): Float32Array {
+  const Q = 4 * CORNER;
+  const wood: [size: number, at: number][] = [];
+  const sprays: number[] = [];
+  for (let q = 0; q < model.length; q += Q) {
+    const size = across(model, q, 0, 2) * across(model, q, 1, 3);
+    if (size < 1e-9) continue; // (not used)
+    // (the foot of the trunk always stays)
+    const foot = Math.min(model[q + 1]!, model[q + 1 + CORNER]!, model[q + 1 + 2 * CORNER]!) < 0.02;
+    if (model[q + 3]! < 0) wood.push([foot ? 1 + size : size, q]);
+    else sprays.push(q);
+  }
+  const out = new Float32Array(quads * Q);
+  const thick = wood.sort((a, b) => b[0] - a[0]).slice(0, Math.floor(quads * 0.3));
+  let o = 0;
+  for (const [, q] of thick) {
+    out.set(model.subarray(q, q + Q), o);
+    o += Q;
+  }
+  const n = Math.min(sprays.length, quads - thick.length);
+  const grow = 0.94 * Math.sqrt(sprays.length / n);
+  for (let i = 0; i < n; i++, o += Q) {
+    const q = sprays[Math.floor(((i + 0.5) * sprays.length) / n)]!;
+    out.set(model.subarray(q, q + Q), o);
+    for (let k = 0; k < 3; k++) {
+      const mid = (model[q + k]! + model[q + CORNER + k]! + model[q + 2 * CORNER + k]! + model[q + 3 * CORNER + k]!) / 4; // prettier-ignore
+      for (let c = 0; c < 4; c++) out[o + c * CORNER + k] = mid + (model[q + c * CORNER + k]! - mid) * grow;
+    }
+  }
+  fit(out);
+  return out;
+}
+
+/** From one corner of a quad to another. */
+function across(a: Float32Array, q: number, c: number, d: number): number {
+  const [i, j] = [q + c * CORNER, q + d * CORNER];
+  return Math.hypot(a[i]! - a[j]!, a[i + 1]! - a[j + 1]!, a[i + 2]! - a[j + 2]!);
 }

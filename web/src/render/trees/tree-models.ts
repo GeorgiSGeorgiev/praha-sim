@@ -3,14 +3,14 @@
 // far tree has the outline and the colours of the near one, whatever its kind (they were 14-triangle diamonds, user
 // 2026-12-29).
 import * as THREE from 'three';
-import { buildTree, CORNER, FINE_QUADS, MID_QUADS } from './tree-build';
+import { buildTree, CORNER, FINE_QUADS, LOW_QUADS, MID_QUADS, thinTree } from './tree-build';
 import { KIND_TEXELS, KINDS, treeKindTable } from './kinds';
 import { leafSheet } from './leaf-sheet';
 
 const TEXELS = 2048;
-/** Rows of a kind in the model texture: three of the fine model, one of the middle one. */
-const ROWS = 4;
-const ROW = { fine: 0, mid: 3 } as const;
+/** Rows of a kind in the model texture: three of the fine model, one of the middle one, one of the light one. */
+const ROWS = 5;
+const ROW = { fine: 0, mid: 3, low: 4 } as const;
 
 /** A far tree's pictures: seen from 4 sides at 3 heights of the eye (degrees above the horizon). */
 export const VIEWS = { sides: 4, heights: [4, 32, 75], px: 128, cols: 16, margin: 1.06 } as const;
@@ -28,8 +28,7 @@ export const treeUniforms: Record<
   uTreePics: { value: null },
 };
 
-const geometries: { fine?: THREE.BufferGeometry; mid?: THREE.BufferGeometry; far?: THREE.BufferGeometry } =
-  {};
+const geometries: Partial<Record<'fine' | 'mid' | 'low' | 'far', THREE.BufferGeometry>> = {};
 
 /** Quads whose corners only carry their number: the vertex shader looks the corner up (TREE_READ_GLSL). */
 function numbered(quads: number): THREE.BufferGeometry {
@@ -51,6 +50,7 @@ function numbered(quads: number): THREE.BufferGeometry {
 
 export const fineTree = (): THREE.BufferGeometry => (geometries.fine ??= numbered(FINE_QUADS));
 export const midTree = (): THREE.BufferGeometry => (geometries.mid ??= numbered(MID_QUADS));
+export const lowTree = (): THREE.BufferGeometry => (geometries.low ??= numbered(LOW_QUADS));
 
 /** A far tree: one card that turns to the eye. */
 export function farTree(): THREE.BufferGeometry {
@@ -73,7 +73,10 @@ vec4 treeCorner(int kind, float id, int part) {
 }
 vec4 treeKind(int kind, int k) { return texelFetch(uTreeKinds, ivec2(k, kind), 0); }
 `;
-export const treeRow = (kind: 'fine' | 'mid'): number => ROW[kind];
+export const treeRow = (kind: 'fine' | 'mid' | 'low'): number => ROW[kind];
+
+/** The share of the full model's sprays whose twigs a bare tree shows; the lighter models have no twig to spare. */
+const BARE_SPRAYS = 0.55;
 
 /** Card number, light and picture coordinate out of the two texels of a corner. */
 export const TREE_CARD_GLSL = /* glsl */ `
@@ -82,6 +85,11 @@ vec3 treeCard(vec4 c0) { // x, y in the picture; z: its layer, -1 wood
   float corner = mod(c0.w, 4.0);
   return vec3(corner > 0.5 && corner < 2.5 ? 1.0 : 0.0, corner > 1.5 ? 1.0 : 0.0, floor(c0.w / 4.0));
 }
+// A crown has as many sprays as its leaves need. Bare, all their twigs would be a thicket nobody sees through, which
+// also cost a third of a winter frame (nothing behind a twig is hidden): the rest comes out with the leaves.
+bool sprayHere(float no, float leaves) {
+  return fract(no * 0.7548777) <= ${BARE_SPRAYS.toFixed(2)} + ${(1 - BARE_SPRAYS).toFixed(2)} * smoothstep(0.0, 0.35, leaves);
+}
 `;
 
 function modelTexture(): THREE.DataTexture {
@@ -89,7 +97,9 @@ function modelTexture(): THREE.DataTexture {
   const data = new Float32Array(TEXELS * h * 4);
   KINDS.forEach((k, i) => {
     data.set(buildTree(k, FINE_QUADS, i), i * ROWS * TEXELS * 4);
-    data.set(buildTree(k, MID_QUADS, i), (i * ROWS + ROW.mid) * TEXELS * 4);
+    const mid = buildTree(k, MID_QUADS, i);
+    data.set(mid, (i * ROWS + ROW.mid) * TEXELS * 4);
+    data.set(thinTree(mid, LOW_QUADS), (i * ROWS + ROW.low) * TEXELS * 4);
   });
   if (FINE_QUADS * 4 * CORNER > ROW.mid * TEXELS * 4) throw new Error('tree model too large for its rows');
   const t = new THREE.DataTexture(data, TEXELS, h, THREE.RGBAFormat, THREE.FloatType);

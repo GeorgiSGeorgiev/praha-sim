@@ -68,7 +68,7 @@ export class Surroundings {
       for (let tz = Math.floor((z - TREES_M) / TILE); tz <= Math.floor((z + TREES_M) / TILE); tz++) {
         const v = this.tiles.view(tx, tz);
         if (!v?.trees) continue;
-        const m = v.trees.instanceMatrix.array;
+        const m = v.trees.matrices;
         const [lx, lz] = [x - tx * TILE, z - tz * TILE];
         for (let o = 0; o + 15 < m.length; o += 16) {
           const dx = m[o + 12]! - lx;

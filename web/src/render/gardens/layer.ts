@@ -96,6 +96,8 @@ export class Gardens {
     private readonly index: GardenIndex | undefined,
     private readonly url: (file: string) => string,
     private readonly shadowsChanged: () => void,
+    /** Has the shaders of an object made off the main thread; done when they are there. */
+    private readonly compile: (o: THREE.Object3D) => Promise<unknown> = () => Promise.resolve(),
   ) {
     this.root.name = 'gardens';
     scene.add(this.root);
@@ -105,6 +107,30 @@ export class Gardens {
       const [x, z] = [i * index!.cell, j * index!.cell];
       return { x, z, key, state: 'none', runs: [], far: null, farLod: -1, born: -1, patches: [] };
     });
+  }
+
+  /** Whether the shaders of everything here are made: before that nothing is laid. */
+  private warm: 'no' | 'soon' | 'yes' = 'no';
+
+  /** Made at their first use, these shaders held the picture up for 3 s on the way down to a street (2026-12-30). */
+  private warmUp(): void {
+    if (this.warm !== 'no') return;
+    this.warm = 'soon';
+    const dot = new THREE.BufferGeometry();
+    // (without normals they would be other shaders)
+    for (const name of ['position', 'normal'])
+      dot.setAttribute(name, new THREE.Float32BufferAttribute([0, 1, 0], 3));
+    const g = new THREE.Group();
+    const { solid, open, far } = this.fences;
+    for (const m of [this.ground, this.sheds, solid, open, far]) g.add(new THREE.Mesh(dot, m));
+    for (const m of [...this.things.values(), this.shrubs.look]) g.add(new THREE.InstancedMesh(dot, m, 1));
+    void this.compile(g)
+      .catch(() => {}) // (then they are made when they are drawn)
+      .finally(() => {
+        this.warm = 'yes';
+        for (const m of g.children) if (m instanceof THREE.InstancedMesh) m.dispose();
+        dot.dispose();
+      });
   }
 
   /** Every square near the camera is there and laid (for tests and pictures). */
@@ -127,7 +153,7 @@ export class Gardens {
         if (d < FAR_M[1] + AHEAD_M && d < nextD) [next, nextD] = [q, d];
         continue;
       }
-      if (q.state !== 'here') continue;
+      if (q.state !== 'here' || this.warm !== 'yes') continue;
       if (d > FAR_M[1] + KEEP_M) {
         this.drop(q);
         continue;
@@ -150,7 +176,8 @@ export class Gardens {
         if (!laid && pd < NEAR_M[1] && p.lod !== lod) laid = this.layPatch(p, lod);
       }
     }
-    this.ready = !laid && !next && this.loading === 0;
+    this.ready = !laid && !next && this.loading === 0 && this.warm !== 'soon';
+    if (next) this.warmUp();
     if (next && this.loading < LOADS) this.load(next);
   }
 

@@ -10,6 +10,7 @@ import { loadRandom, randomCommand } from '../data/random-setting';
 import { loadShoots } from '../data/shoot-setting';
 import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './trees/tree-look';
+import { firstCornerRules } from './first-corner';
 import { installTrees } from './trees/tree-models';
 import { NatureLayer } from './nature/layer';
 import { PLAY } from '../core/park-play';
@@ -117,6 +118,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     antialias: tier.antialias,
     powerPreference: 'high-performance',
   });
+  firstCornerRules(renderer.getContext());
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
   renderer.toneMapping = installToneMapping() ? THREE.CustomToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -535,6 +537,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     index.gardens,
     (f) => dataUrl(f)!,
     () => env.invalidateShadows(),
+    (o) => renderer.compileAsync(o, rig.camera, scene),
   );
   const zoo = new ZooGate({ scene, tiles, shadows: () => env.invalidateShadows() }, dataUrl(g.zoo));
   const harvest = new Harvest(scene, groundAt, () => greens.vines);

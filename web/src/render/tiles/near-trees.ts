@@ -17,6 +17,9 @@ export class NearTrees {
   private atX = NaN;
   private atY = 0;
   private atZ = 0;
+  /** The trees by distance, nearest first, as they were last picked; and how far each is (m²). */
+  private readonly order: Uint32Array;
+  private readonly far: Float32Array;
   private drawn = 0;
   private casting = 0;
 
@@ -32,7 +35,11 @@ export class NearTrees {
     name: string,
     /** Trees further off than this cast no shadow of this model (m). */
     private readonly shadowM = Infinity,
+    /** Nearer trees than this are drawn by the finer models alone (m). */
+    private readonly nearest = 0,
   ) {
+    this.order = Uint32Array.from({ length: total }, (_, i) => i);
+    this.far = new Float32Array(total);
     this.matrices = new THREE.InstancedBufferAttribute(new Float32Array(total * 16), 16);
     this.colors = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3);
     this.matrices.setUsage(THREE.DynamicDrawUsage);
@@ -66,23 +73,29 @@ export class NearTrees {
     const dcol = this.colors.array;
     const reach = (this.edge * (1 + MARGIN)) ** 2;
     const cast = Math.min(reach, (this.shadowM + STEP * this.edge) ** 2);
+    const inner = Math.max(0, this.nearest - MARGIN * this.edge) ** 2;
+    const { order, far } = this;
+    // nearest first: what stands behind a crown then costs nothing, and the first ones are those that cast
+    for (let k = 0; k < this.total; k++) {
+      const i = order[k]!;
+      const o = i * 16;
+      const q = (src[o + 12]! - x) ** 2 + (src[o + 13]! - y) ** 2 + (src[o + 14]! - z) ** 2;
+      far[i] = q;
+      let at = k; // (the order of the last time is nearly right)
+      for (; at > 0 && far[order[at - 1]!]! > q; at--) order[at] = order[at - 1]!;
+      order[at] = i;
+    }
     let n = 0;
-    for (let pass = 0; pass < 2; pass++) {
-      const from = pass ? cast : -1;
-      const to = pass ? reach : cast;
-      for (let i = 0; i < this.total; i++) {
-        const o = i * 16;
-        const dx = src[o + 12]! - x;
-        const dy = src[o + 13]! - y;
-        const dz = src[o + 14]! - z;
-        const q = dx * dx + dy * dy + dz * dz;
-        if (!(q > from && q <= to)) continue;
-        const d = n * 16;
-        for (let k = 0; k < 16; k++) dst[d + k] = src[o + k]!;
-        for (let k = 0; k < 3; k++) dcol[n * 3 + k] = col[i * 3 + k]!;
-        n++;
-      }
-      if (!pass) this.casting = n;
+    this.casting = 0;
+    for (let k = 0; k < this.total; k++) {
+      const i = order[k]!;
+      const q = far[i]!;
+      if (q > reach) break;
+      if (q < inner) continue;
+      for (let e = 0; e < 16; e++) dst[n * 16 + e] = src[i * 16 + e]!;
+      for (let e = 0; e < 3; e++) dcol[n * 3 + e] = col[i * 3 + e]!;
+      n++;
+      if (q <= cast) this.casting = n;
     }
     this.mesh.count = this.drawn = n;
     if (!n) return;
@@ -95,32 +108,121 @@ export class NearTrees {
   }
 }
 
-const SQUARE_M = 250;
+/** The squares of the full models (m): small, since the graphics chip pays for every tree of a square in the picture. */
+const SQUARE_M = 125;
+/** The squares of the far trees (m), each of 4 x 4 small ones. */
+const FAR_SQUARE_M = 500;
 
-/** The trees of a tile put in order by square, in place. Returns where each square's trees begin, and the end. */
-export function bySquare(matrices: Float32Array, colors: Float32Array, count: number): number[] {
-  const at = new Map<number, number[]>();
+/** Where the squares' trees begin, and the end: the small squares, and the large ones they make up. */
+export interface TreeStarts {
+  near: number[];
+  far: number[];
+}
+
+/** The trees of a tile put in order by square, in place. */
+export function bySquare(matrices: Float32Array, colors: Float32Array, count: number): TreeStarts {
+  const large = new Map<number, Map<number, number[]>>();
   for (let i = 0; i < count; i++) {
-    const q =
-      Math.floor(matrices[i * 16 + 12]! / SQUARE_M) + 64 * Math.floor(matrices[i * 16 + 14]! / SQUARE_M);
+    const x = matrices[i * 16 + 12]!;
+    const z = matrices[i * 16 + 14]!;
+    const f = Math.floor(x / FAR_SQUARE_M) + 64 * Math.floor(z / FAR_SQUARE_M);
+    const q = Math.floor(x / SQUARE_M) + 64 * Math.floor(z / SQUARE_M);
+    let at = large.get(f);
+    if (!at) large.set(f, (at = new Map()));
     const list = at.get(q);
     if (list) list.push(i);
     else at.set(q, [i]);
   }
   const m = matrices.slice(0, count * 16);
   const c = colors.slice(0, count * 3);
-  const starts: number[] = [];
+  const starts: TreeStarts = { near: [], far: [] };
   let n = 0;
-  for (const list of at.values()) {
-    starts.push(n);
-    for (const i of list) {
-      matrices.set(m.subarray(i * 16, i * 16 + 16), n * 16);
-      colors.set(c.subarray(i * 3, i * 3 + 3), n * 3);
-      n++;
+  for (const at of large.values()) {
+    starts.far.push(n);
+    for (const list of at.values()) {
+      starts.near.push(n);
+      for (const i of list) {
+        matrices.set(m.subarray(i * 16, i * 16 + 16), n * 16);
+        colors.set(c.subarray(i * 3, i * 3 + 3), n * 3);
+        n++;
+      }
     }
   }
-  starts.push(n);
+  starts.near.push(n);
+  starts.far.push(n);
   return starts;
+}
+
+/** The ball round the trees \`from\` to \`to\`, as wide and high as they are. */
+function ballOf(matrices: Float32Array, from: number, to: number): THREE.Sphere {
+  const box = new THREE.Box3();
+  const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = from; i < to; i++) {
+    const o = i * 16;
+    const wide = 0.75 * Math.max(Math.hypot(matrices[o]!, matrices[o + 2]!), matrices[o + 5]!);
+    const y = matrices[o + 13]!;
+    a.set(matrices[o + 12]! - wide, y - 1, matrices[o + 14]! - wide);
+    b.set(matrices[o + 12]! + wide, y + 1.25 * matrices[o + 5]!, matrices[o + 14]! + wide);
+    box.expandByPoint(a).expandByPoint(b);
+  }
+  return box.getBoundingSphere(new THREE.Sphere());
+}
+
+/**
+ * The cards of a tile's trees in squares: one mesh for the whole tile drew five times as many trees as the picture
+ * shows, half of them past the distance they are drawn at (24 of 70 ms, 2026-12-30).
+ */
+export class FarTreeSquares {
+  readonly root = new THREE.Group();
+  private readonly meshes: THREE.InstancedMesh[] = [];
+
+  constructor(
+    geometry: THREE.BufferGeometry,
+    /** Of all trees of the tile, in its own coordinates. */
+    readonly matrices: Float32Array,
+    colors: Float32Array,
+    starts: readonly number[],
+    material: THREE.Material,
+    /** Nearer than this the full models stand alone (m). */
+    private readonly nearest: number,
+  ) {
+    this.root.name = 'trees';
+    for (let k = 0; k + 1 < starts.length; k++) {
+      const [from, to] = [starts[k]!, starts[k + 1]!];
+      const m = new THREE.InstancedMesh(geometry, material, 0);
+      m.instanceMatrix = new THREE.InstancedBufferAttribute(matrices.subarray(from * 16, to * 16), 16);
+      m.instanceColor = new THREE.InstancedBufferAttribute(colors.subarray(from * 3, to * 3), 3);
+      m.count = to - from;
+      m.customDepthMaterial = treeDepthMaterial(false);
+      m.boundingSphere = ballOf(matrices, from, to);
+      m.name = 'trees';
+      this.meshes.push(m);
+      this.root.add(m);
+    }
+  }
+
+  get castShadow(): boolean {
+    return this.meshes[0]?.castShadow ?? false;
+  }
+
+  set castShadow(on: boolean) {
+    for (const m of this.meshes) m.castShadow = on;
+  }
+
+  /** The squares between the full models and the edge of the trees (camera in tile coordinates). */
+  update(x: number, y: number, z: number, radius: number): void {
+    if (!this.root.visible) return;
+    for (const m of this.meshes) {
+      const { center: c, radius: r } = m.boundingSphere!;
+      const d = Math.sqrt((c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2);
+      m.visible = d - r < radius && d + r > this.nearest;
+    }
+  }
+
+  dispose(): void {
+    for (const m of this.meshes) m.dispose();
+    this.root.clear();
+  }
 }
 
 interface TreeSquare {
@@ -138,6 +240,7 @@ export class NearTreeSquares {
   readonly root = new THREE.Group();
   private readonly squares: TreeSquare[] = [];
   private shadows = false;
+  private readonly sample: THREE.InstancedMesh;
 
   constructor(
     private readonly geometry: THREE.BufferGeometry,
@@ -149,22 +252,17 @@ export class NearTreeSquares {
     /** Trees further off than this cast no shadow of this model (m); 0: none does. */
     private readonly shadowM: number,
     private readonly name: string,
+    private readonly nearest = 0,
   ) {
     this.root.visible = false;
-    const box = new THREE.Box3();
-    const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
+    // (never drawn: by it the tile's shaders are made before the first tree comes near, tile-manager.ts prepare)
+    this.sample = new THREE.InstancedMesh(geometry, material, 0);
+    this.sample.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+    this.sample.visible = false;
+    this.root.add(this.sample);
     for (let k = 0; k + 1 < starts.length; k++) {
       const [from, to] = [starts[k]!, starts[k + 1]!];
-      box.makeEmpty();
-      for (let i = from; i < to; i++) {
-        const o = i * 16;
-        const wide = 0.75 * Math.max(Math.hypot(matrices[o]!, matrices[o + 2]!), matrices[o + 5]!);
-        const y = matrices[o + 13]!;
-        a.set(matrices[o + 12]! - wide, y - 1, matrices[o + 14]! - wide);
-        b.set(matrices[o + 12]! + wide, y + 1.25 * matrices[o + 5]!, matrices[o + 14]! + wide);
-        box.expandByPoint(a).expandByPoint(b);
-      }
-      this.squares.push({ from, to, ball: box.getBoundingSphere(new THREE.Sphere()), near: null });
+      this.squares.push({ from, to, ball: ballOf(matrices, from, to), near: null });
     }
   }
 
@@ -195,6 +293,7 @@ export class NearTreeSquares {
           this.edge,
           this.name,
           this.shadowM,
+          this.nearest,
         );
         this.root.add(s.near.mesh);
         s.near.mesh.updateWorldMatrix(true, false); // (a tile's group is frozen once it stands: tile-view.ts)
@@ -207,6 +306,7 @@ export class NearTreeSquares {
 
   /** The buffers of the squares; geometry and material belong to others. */
   dispose(): void {
+    this.sample.dispose();
     for (const s of this.squares) s.near?.mesh.dispose();
     this.root.clear();
   }

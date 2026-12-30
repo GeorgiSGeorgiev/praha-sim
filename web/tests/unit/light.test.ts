@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { installToneMapping } from '../../src/render/air';
 import { vivid } from '../../src/render/light';
-import { bySquare, NearTrees, NearTreeSquares } from '../../src/render/tiles/near-trees';
+import { bySquare, FarTreeSquares, NearTrees, NearTreeSquares } from '../../src/render/tiles/near-trees';
 import { TREE_SWAP } from '../../src/render/trees/tree-look';
 import { midTree } from '../../src/render/trees/tree-models';
 
@@ -73,13 +73,14 @@ describe('trees in squares', () => {
     }
     const was = new Map([...Array(n).keys()].map((i) => [i, [m[i * 16 + 12], m[i * 16 + 14]]]));
     const starts = bySquare(m, c, n);
-    expect(starts).toHaveLength(17);
+    expect(starts.near).toHaveLength(65);
+    expect(starts.far).toHaveLength(5);
     for (let i = 0; i < n; i++) expect([m[i * 16 + 12], m[i * 16 + 14]]).toEqual(was.get(c[i * 3]!));
     const all = new NearTreeSquares(
       new THREE.BufferGeometry(),
       m,
       c,
-      starts,
+      starts.near,
       new THREE.Material(),
       100,
       50,
@@ -91,13 +92,64 @@ describe('trees in squares', () => {
     tile.updateMatrixWorld = () => {};
     all.root.visible = all.castShadow = true;
     all.update(125, 2, 125);
-    const made = all.root.children as THREE.InstancedMesh[];
+    const made = all.root.children.slice(1) as THREE.InstancedMesh[]; // (the first is never drawn)
     expect(made.length).toBeGreaterThan(0);
     expect(made[0]!.matrixWorld.elements[12]).toBe(3000);
-    expect(made.length).toBeLessThan(9);
+    expect(made.length).toBeLessThan(17);
     const near = (i: number): boolean => Math.hypot(m[i * 16 + 12]! - 125, 2, m[i * 16 + 14]! - 125) < 100;
     const drawn = made.reduce((s, q) => s + q.count, 0);
     expect(drawn).toBeGreaterThanOrEqual([...Array(n).keys()].filter(near).length);
     expect(made.some((q) => q.castShadow)).toBe(true);
+  });
+
+  /** 400 trees over a tile of 1 km, picked into squares. */
+  const wood = () => {
+    const n = 400;
+    const [m, c] = [new Float32Array(n * 16), new Float32Array(n * 3)];
+    for (let i = 0; i < n; i++) {
+      m[i * 16] = m[i * 16 + 5] = m[i * 16 + 10] = 10;
+      m[i * 16 + 12] = (i * 137) % 1000;
+      m[i * 16 + 14] = (i * 311) % 1000;
+      c[i * 3] = i;
+    }
+    return { n, m, c, starts: bySquare(m, c, n) };
+  };
+  const placesOf = (meshes: THREE.InstancedMesh[]): string[] =>
+    meshes.flatMap((q) => [...Array(q.count).keys()].map((i) => [...q.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15)].join())); // prettier-ignore
+
+  it('far away: every tree once, and all that lie between the models and the draw distance', () => {
+    const { n, m, c, starts } = wood();
+    const far = new FarTreeSquares(new THREE.BufferGeometry(), m, c, starts.far, new THREE.Material(), 230);
+    const meshes = far.root.children as THREE.InstancedMesh[];
+    expect(meshes.reduce((s, q) => s + q.count, 0)).toBe(n);
+    for (const [x, z, radius] of [
+      [-900, 100, 1300],
+      [100, 100, 600],
+      [500, 500, 1500],
+    ] as const) {
+      // prettier-ignore
+      far.update(x, 2, z, radius);
+      const drawn = new Set(placesOf(meshes.filter((q) => q.visible)));
+      for (let i = 0; i < n; i++) {
+        const d = Math.hypot(m[i * 16 + 12]! - x, 2, m[i * 16 + 14]! - z);
+        if (d > 230 && d < radius)
+          expect(drawn.has([...m.slice(i * 16 + 12, i * 16 + 15)].join())).toBe(true);
+      }
+    }
+    far.update(-900, 2, 100, 600);
+    expect(meshes.every((q) => !q.visible)).toBe(true);
+  });
+
+  it('the light model leaves out only trees that the finer ones draw', () => {
+    const { n, m, c, starts } = wood();
+    const low = new NearTreeSquares(new THREE.BufferGeometry(), m, c, starts.near, new THREE.Material(), 290, 0, 'low', 120); // prettier-ignore
+    low.root.visible = true;
+    low.update(300, 2, 300);
+    const drawn = new Set(placesOf(low.root.children.slice(1) as THREE.InstancedMesh[]));
+    expect(drawn.size).toBeLessThan(n / 2);
+    for (let i = 0; i < n; i++) {
+      const d = Math.hypot(m[i * 16 + 12]! - 300, 2, m[i * 16 + 14]! - 300);
+      if (d >= 120 && d < 290) expect(drawn.has([...m.slice(i * 16 + 12, i * 16 + 15)].join())).toBe(true);
+    }
   });
 });

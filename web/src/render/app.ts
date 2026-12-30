@@ -795,6 +795,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     birdStats: () => birdsLayer.stats(),
     playStats: () => parkPlay.stats(),
     zooStats: () => ({ ...zoo.stats(), idle: zoo.idle }),
+    gardensReady: () => gardens.ready,
     zooAnimal: (id) => zoo.layer?.wild.biggest(id) ?? null,
     zooAt: (id) => zoo.layer?.at(id) ?? null,
     state: () => rig.state(),

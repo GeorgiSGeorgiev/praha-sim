@@ -98,6 +98,8 @@ export interface AppHandle {
   playStats(): { people: number; dogs: number };
   /** Prague Zoo (render/zoo); empty until the camera comes near. */
   zooStats(): Record<string, unknown>;
+  /** Every garden near the camera is loaded and laid. */
+  gardensReady(): boolean;
   /** What the card of an animal or an enclosure of the zoo says now: "zoo:<enclosure>[:<animal>]". */
   zooAt(id: string): ZooCardNow | null;
   /** The largest animal that is out in an enclosure of the zoo. */

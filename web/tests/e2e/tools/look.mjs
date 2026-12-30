@@ -44,7 +44,11 @@ for (const [name, x, z, d, h, p] of JSON.parse(json)) {
   await page.waitForTimeout(600);
   await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 }).catch(() => {});
   await page
-    .waitForFunction(() => window.__praha.zooStats?.().idle !== false, null, { timeout: 60_000 })
+    .waitForFunction(
+      () => window.__praha.zooStats?.().idle !== false && window.__praha.gardensReady?.() !== false,
+      null,
+      { timeout: 60_000 },
+    )
     .catch(() => {});
   await page.waitForTimeout(1500);
   const file = `${out}/${name}.png`;

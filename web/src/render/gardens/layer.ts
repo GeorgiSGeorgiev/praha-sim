@@ -108,9 +108,7 @@ export class Gardens {
   }
 
   /** Every square near the camera is there and laid (for tests and pictures). */
-  get ready(): boolean {
-    return this.loading === 0 && !this.squares.some((q) => q.state === 'here' && !q.far && q.born < 0);
-  }
+  ready = false;
 
   update(camera: THREE.Camera, now: number): void {
     uGardenNow.value = now / 1000;
@@ -152,6 +150,7 @@ export class Gardens {
         if (!laid && pd < NEAR_M[1] && p.lod !== lod) laid = this.layPatch(p, lod);
       }
     }
+    this.ready = !laid && !next && this.loading === 0;
     if (next && this.loading < LOADS) this.load(next);
   }
 

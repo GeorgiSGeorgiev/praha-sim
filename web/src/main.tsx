@@ -73,6 +73,7 @@ async function start(): Promise<void> {
     birdStats: () => app.birdStats(),
     playStats: () => app.playStats(),
     zooStats: () => app.zooStats(),
+    gardensReady: () => app.gardensReady(),
     zooAnimal: (id: string) => app.zooAnimal(id),
     zooAt: (id: string) => app.zooAt(id),
     animalAt: (kind: 'squirrel' | 'coypu', x: number, z: number) => app.animals.near(kind, x, z),

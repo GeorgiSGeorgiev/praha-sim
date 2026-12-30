@@ -249,7 +249,7 @@ def _cmd_gardens(args: argparse.Namespace) -> int:
 
 
 def _cmd_use(args: argparse.Namespace) -> int:
-    from .usage import probe
+    from .usage import probe, report
 
     if args.report:
         return report.write(_ctx(args), args.report)
@@ -308,13 +308,13 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     if "transit" in idx["globals"]:
         was, now = thin.publish(WEB_DATA / idx["globals"]["transit"])
         print(f"[pp] timetable: {was / 1e3:.0f} kB, its lines thinned: {now / 1e3:.0f} kB")
-    text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
-    idx_path.write_text(text, encoding="utf-8")
     gardens = _ctx(args).paths.build("17_gardens") / "out"
     if gardens.exists():
         from .gardens import cells
 
         idx["gardens"] = cells.publish(gardens, WEB_DATA)
+    text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    idx_path.write_text(text, encoding="utf-8")
     size = sorted(idx["squares"]["bytes"].values())
     print(f"[pp] {len(size)} squares: {sum(size) / 1e6:.2f} MB, the largest {size[-1] / 1e3:.0f} kB")
     files = [p for p in WEB_DATA.rglob("*") if p.is_file()]

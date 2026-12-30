@@ -146,6 +146,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       this.base = await w.source.network();
       if (!this.base) return;
       this.setNetwork(editNetwork(this.base, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
+      this.window!.tripsOf(w); // (as in rebuild: a city opened with the clock standing grows before its first tick)
       w.laneAgainst = this.laneAgainst; // (the bus lines are settled in the first tick)
     } catch (err) {
       console.warn('network data not loaded', err);

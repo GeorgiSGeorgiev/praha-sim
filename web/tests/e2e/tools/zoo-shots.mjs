@@ -63,10 +63,16 @@ for (const id of ids) {
     const a = await page.evaluate((q) => window.__praha.zooAnimal(q), id);
     if (!a) console.error('nobody out in', id);
     else {
+      console.log(
+        id,
+        JSON.stringify(a),
+        'ground',
+        await page.evaluate((q) => window.__praha.ground(...q), [a.x, a.z]),
+      );
       // from the front and a little to its side, at the height of its back
       // (SIDE: rad off its nose, several with commas; its picture is named after it)
       for (const off of (process.env.SIDE ?? '0.9').split(',').map(Number)) {
-        const [d, side] = [2.1 * a.size + 1.2, a.heading + off];
+        const [d, side] = [Math.max(3.2, 2.1 * a.size + 1.2), a.heading + off]; // (nearer than 2 m nothing is drawn)
         await page.evaluate(
           (q) => window.__praha.eye(...q),
           [a.x + d * Math.cos(side), a.z + d * Math.sin(side), 0.5 * a.size + 0.35, deg(side) + 180, -8, a.y],

@@ -178,11 +178,12 @@ export class Wildlife {
         continue;
       }
       any = true;
-      if (h.lods < 0 || (i + this.round) % 37 === 0) {
-        // the ground got finer: everything is put on it again
-        const l = this.lodsOf(h);
-        if (l < 0) continue;
-        if (l !== h.lods) {
+      // The ground got finer: everything is put on it at once. Paused, the app draws no more pictures once all is loaded,
+      // and whoever waits for a later one stands in the ground until then.
+      const l = this.lodsOf(h);
+      if (h.lods < 0 && l < 0) continue;
+      if ((l >= 0 && l !== h.lods) || (i + this.round) % 37 === 0) {
+        if (l >= 0 && l !== h.lods) {
           h.lods = l;
           for (const [k, p] of h.herd.pools.entries()) {
             const level = poolLevel(h.e.pools[k]!, (x, z) => this.tiles.heightAt(x, z));

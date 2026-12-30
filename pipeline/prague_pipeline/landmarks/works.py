@@ -33,12 +33,15 @@ ROWS: dict[str, tuple[set[str], set[str]]] = {
     "lamps": ({"at"}, {"h"}),
     "cranes": ({"at", "elbow", "tip", "colour"}, set()),
     "fences": ({"line"}, {"h"}),
+    "trusses": ({"from", "to", "w", "h"}, {"end", "colour"}),
 }
 COLOURS = {"wall", "cap", "roof", "rail", "colour", "water", "floor"}
 POST_M = 9.0  # a support under a pipe this often
 BEND_M = 1.4  # pipes turn in a bend, not a corner
 LIFT_M = 0.12  # water and floors of the basins lie this far over the ground they cover
 FENCE_M = 2.5  # one panel of a fence
+# No tree stands in a basin or grows out of a tank. The surface model's edge of a tank reads as a crown there.
+TREE_OFF_M = {"tanks": 2.6, "boxes": 1.8, "basins": 1.5, "lanes": 2.0}
 
 
 def _numbers(v: object) -> bool:
@@ -210,6 +213,11 @@ def place(p: dict, ground_at: Ground, ground: float) -> None:
         for k in ("from", "to"):
             x, z, h = q[k]
             q[k] = [x, z, round(at(x, z) + h, 2)]
+    for q in w.get("trusses", []):
+        # (both ends stand on the banks; between them there is only water)
+        for k in ("from", "to"):
+            x, z, h = q[k]
+            q[k] = [x, z, round(at(x, z) + h, 2)]
     for q in w.get("cranes", []):
         for k in ("elbow", "tip"):
             q[k] = [q[k][0], q[k][1], round(q["y"] + q[k][2], 2)]
@@ -229,6 +237,23 @@ def place(p: dict, ground_at: Ground, ground: float) -> None:
         pts.append(tuple(q["line"][-1]))
         q["line"] = [[round(x, 2), round(z, 2), round(at(x, z), 2)] for x, z in pts]
     p["y0"] = round(at(p["x"], p["z"]), 2)
+
+
+def clear_trees(trees: np.ndarray, landmarks: list[dict]) -> tuple[np.ndarray, int]:
+    """The tree rows (x, z, …) without those in or against the tanks, basins and link buildings; how many."""
+    areas = []
+    for lm in landmarks:
+        for p in lm.get("parts", []):
+            w = p.get("works") or {}
+            for key, off in TREE_OFF_M.items():
+                for q in w.get(key, []):
+                    areas.append(
+                        shapely.Point(q["at"]).buffer(q["r"] + off) if "r" in q else _box(q).buffer(off)
+                    )
+    if not areas or not len(trees):
+        return trees, 0
+    hit = np.unique(shapely.STRtree(areas).query(shapely.points(trees[:, :2]), predicate="within")[0])
+    return np.delete(trees, hit, axis=0), len(hit)
 
 
 CONVERTERS |= {"works": works}

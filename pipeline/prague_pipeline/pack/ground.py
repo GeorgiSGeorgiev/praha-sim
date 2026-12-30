@@ -165,7 +165,8 @@ def tile_raster(
         for i in plots.in_box(box):
             fill(canvas, shapely.intersection(plots.geoms[i], box), int(plots.classes[i]), x0, z0, res, on)
         for i in yards.in_box(box) if yards is not None and at_work.any() else ():
-            fill(canvas, shapely.intersection(yards.geoms[i], box), int(yards.classes[i]), x0, z0, res, at_work)
+            hard = shapely.intersection(yards.geoms[i], box)
+            fill(canvas, hard, int(yards.classes[i]), x0, z0, res, at_work)
     if slopes is not None:
         for i in slopes.in_box(box):
             fill(canvas, shapely.intersection(slopes.geoms[i], box), int(slopes.classes[i]), x0, z0, res)

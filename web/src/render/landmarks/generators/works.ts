@@ -4,7 +4,7 @@
 // the near band and dissolves with distance. The bridges of the basins turn, so they are not built here but in
 // ../scrapers.ts.
 import { frame, rgb, shade, shifted, type Geom, type Rgb } from '../geom';
-import type { Landmark, LandmarkPart, WorksTank } from '../types';
+import type { Landmark, LandmarkPart, Works, WorksTank } from '../types';
 import type { LandmarkGeoms } from './index';
 import { goods } from './yard';
 import { bar, type P3, rail, tube } from './works-kit';
@@ -162,6 +162,38 @@ function walk(G: LandmarkGeoms, a: P3, b: P3, w: number): void {
   }
 }
 
+/** The two arched trusses beside a bridge's deck: chords, posts, crossed braces, a railing. */
+function truss(G: LandmarkGeoms, q: NonNullable<Works['trusses']>[number]): void {
+  const g = G.main;
+  const c = rgb(q.colour, '#7F878A');
+  const [a, b] = [q.from, q.to];
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const [nx, nz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  const n = 2 * Math.round(l / 8);
+  const end = q.end ?? q.h * 0.4;
+  const high = (t: number) => end + (q.h - end) * (1 - (2 * t - 1) ** 2);
+  for (const s of [-1, 1]) {
+    const at = (i: number, up: number): P3 => {
+      const t = i / n;
+      return {
+        x: a[0] + (b[0] - a[0]) * t + (s * nx * q.w) / 2,
+        y: a[2] + (b[2] - a[2]) * t + up,
+        z: a[1] + (b[1] - a[1]) * t + (s * nz * q.w) / 2,
+      };
+    };
+    for (let i = 0; i <= n; i++) {
+      g.beam(at(i, -0.45), at(i, high(i / n)), 0.2, c);
+      if (i === n) break;
+      g.beam(at(i, high(i / n)), at(i + 1, high((i + 1) / n)), 0.32, c);
+      g.beam(at(i, -0.3), at(i + 1, -0.3), 0.42, c);
+      // the braces fall towards the middle
+      const [p, r] = i < n / 2 ? [i, i + 1] : [i + 1, i];
+      g.beam(at(p, high(p / n)), at(r, -0.1), 0.14, c);
+      for (const h of [0.6, 1.1]) G.near.beam(at(i, h), at(i + 1, h), 0.06, c);
+    }
+  }
+}
+
 export function works(G: LandmarkGeoms, _lm: Landmark, p: LandmarkPart): void {
   const w = p.works;
   if (!w) return;
@@ -248,5 +280,6 @@ export function works(G: LandmarkGeoms, _lm: Landmark, p: LandmarkPart): void {
           g.box(at, du * 0.8, dv * 0.32, q.y, q.y + 0.34, shade(CONCRETE, k));
         }
   }
+  for (const q of w.trusses ?? []) truss(G, q);
   goods(G, w);
 }

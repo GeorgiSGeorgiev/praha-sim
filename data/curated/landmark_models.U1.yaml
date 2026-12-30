@@ -18,13 +18,13 @@
         - { at: [-1402.5, -2797.3], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#56719F", cap: "#A9B4B9", ladder: 215, rail: "#B9A06A" }
         - { at: [-1377.2, -2792.8], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#83A08C", cap: "#A9B4B9", ladder: 306, rail: "#B9A06A" }
         - { at: [-1350.2, -2788.1], r: 10.9, eave: 11.5, top: 16.6, roof: hub, wall: "#83A08C", cap: "#A9B4B9", ladder: 215, rail: "#B9A06A" }
-        - { at: [-1325.3, -2783.9], r: 11.4, eave: 11.5, top: 16.5, roof: hub, wall: "#C9CACD", cap: "#B3A996", ribs: 24, ladder: 304, rail: "#B9A06A" }
+        - { at: [-1325.3, -2783.9], r: 11.4, eave: 11.5, top: 16.5, roof: hub, wall: "#C9CACD", cap: "#BDBAB2", ribs: 24, ladder: 304, rail: "#B9A06A" }
         - { at: [-1458.9, -2781.4], r: 11.3, eave: 12.3, top: 17.1, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 344, rail: "#BFA468" }
         - { at: [-1433.9, -2777.0], r: 11.3, eave: 12.3, top: 17.4, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 256, rail: "#BFA468" }
         - { at: [-1406.8, -2772.3], r: 11.4, eave: 12.3, top: 17.4, roof: bell, wall: "#56719F", cap: "#BEBFBA", ladder: 345, rail: "#BFA468" }
         - { at: [-1382.0, -2767.9], r: 11.4, eave: 12.3, top: 17.3, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 255, rail: "#BFA468" }
         - { at: [-1355.0, -2763.2], r: 11.3, eave: 12.3, top: 17.0, roof: bell, wall: "#83A08C", cap: "#BEBFBA", ladder: 346, rail: "#BFA468" }
-        - { at: [-1329.7, -2758.8], r: 11.2, eave: 12.3, top: 17.0, roof: bell, wall: "#C9CACD", cap: "#AE8872", ribs: 24, ladder: 255, rail: "#BFA468" }
+        - { at: [-1329.7, -2758.8], r: 11.2, eave: 12.3, top: 17.0, roof: bell, wall: "#C9CACD", cap: "#AD9183", ribs: 24, ladder: 255, rail: "#BFA468" }
         - { at: [-1444.2, -2792.0], r: 7.2, eave: 12.1, top: 7.2, roof: shaft, wall: "#9A9C97", cap: "#B5B6B0" }
         - { at: [-1392.2, -2782.5], r: 7.2, eave: 12.1, top: 7.2, roof: shaft, wall: "#9A9C97", cap: "#B5B6B0" }
         - { at: [-1340.0, -2773.3], r: 7.2, eave: 12.1, top: 7.2, roof: shaft, wall: "#9A9C97", cap: "#B5B6B0" }
@@ -163,17 +163,17 @@
       measured: "OSM outlines; drained floors as in the IPR orthophoto; the ČÚZK surface model shows the rims level with the ground"
       note: "The drawn ground has no pits, so water and floors lie a hand over it and the rim stands 0.5 m proud."
       basins:
-        - { at: [-1551, -2910], r: 21, floor: "#93705F", bridge: 250 }
-        - { at: [-1588, -2868], r: 21, floor: "#B3AB97", bridge: 85 }
-        - { at: [-1587, -2944], r: 21, floor: "#B8B29F", bridge: 180 }
-        - { at: [-1627, -2908], r: 21, floor: "#957462", bridge: 170 }
-        - { at: [-1620, -2982], r: 21, floor: "#C0AC8B", bridge: 75 }
-        - { at: [-1663, -2949], r: 21, floor: "#AE8A6A", bridge: 0 }
-        - { at: [-1694, -2993], r: 21, floor: "#BDB5A1", bridge: 200 }
-        - { at: [-1648, -3023], r: 21, floor: "#B08E6B", bridge: 165 }
-        - { at: [-1735, -2920], r: 21, water: "#57683F", bridge: 265 }
+        - { at: [-1551, -2910], r: 21, floor: "#8C7B72", bridge: 250 }
+        - { at: [-1588, -2868], r: 21, floor: "#ABA79D", bridge: 85 }
+        - { at: [-1587, -2944], r: 21, floor: "#B0ACA2", bridge: 180 }
+        - { at: [-1627, -2908], r: 21, floor: "#8E7E75", bridge: 170 }
+        - { at: [-1620, -2982], r: 21, floor: "#B3A998", bridge: 75 }
+        - { at: [-1663, -2949], r: 21, floor: "#A19080", bridge: 0 }
+        - { at: [-1694, -2993], r: 21, floor: "#B3AEA3", bridge: 200 }
+        - { at: [-1648, -3023], r: 21, floor: "#A39382", bridge: 165 }
+        - { at: [-1735, -2920], r: 21, water: "#515B45", bridge: 265 }
         - { at: [-1766, -2961], r: 21, water: "#31473C", bridge: 205 }
-        - { at: [-1795, -3004], r: 21, water: "#7F9B6D", bridge: 300 }
+        - { at: [-1795, -3004], r: 21, water: "#6F8065", bridge: 300 }
         - { at: [-1818, -3051], r: 21, water: "#31473C", bridge: 320 }
         - { at: [-1844, -3267], r: 21, water: "#2C3B35", bridge: 45 }
         - { at: [-1868, -3313], r: 21, water: "#5B7148", bridge: 25 }
@@ -195,4 +195,21 @@
     - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK: DMP OK and DMR 5G (CC BY 4.0)", accessed: 2026-12-29 }
     - { url: "https://geoportalpraha.cz/", title: "IPR Praha: orthophoto (CC BY 4.0)", accessed: 2026-12-29 }
   verified: 2026-12-29
+  confidence: medium
+
+- id: ucov-field-railway-bridge
+  name: { cs: "Most bývalé polní dráhy", en: "Bridge of the former field railway" }
+  kind: works
+  location: { lat: 50.111512, lon: 14.402628, osm: "way/38104801" }
+  parts:
+    - type: works
+      name: "two arched side trusses"
+      measured: "ends and kind (truss) from OSM; height of the arch, width and colour estimated from a photo"
+      trusses:
+        - { from: [-1334.6, -2642.2, 0.3], to: [-1324.6, -2701.4, 0.3], w: 5.6, h: 4.2, end: 1.4, colour: "#8A9193" }
+  colours: { wall: "#8A9193", roof: "#8A9193", estimate: true }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/38104801", title: "OpenStreetMap: truss bridge with the rails of the field railway (ODbL)", accessed: 2026-12-30 }
+    - { url: "https://www.wikidata.org/wiki/Q108175423", title: "Wikidata: Most bývalé Polní dráhy (CC0)", accessed: 2026-12-30 }
+  verified: 2026-12-30
   confidence: medium

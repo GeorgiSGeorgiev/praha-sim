@@ -34,13 +34,29 @@ PLOTS = (
 ).split()
 PLOT_IDS = tuple(CLASS_ID[c] for c in PLOTS)
 MIN_M2 = 6.0
+# Plots of works, depots and technical sites: their carriageways and yards are asphalt with the width they
+# really have, not the garden's pale paving beside a thin line (user 2026-12-29, the wastewater plant). Where
+# the map names setts or gravel, the pale one stays.
+WORK_IDS = tuple(CLASS_ID[c] for c in ("industrial", "utility", "transport"))
+WORK_ROADS = {20: CLASS_ID["road"], 26: CLASS_ID["road"]}
+WORK_YARDS = dict.fromkeys((23, 28, 30, 31), CLASS_ID["parking"])
+SOFT = (3, 5, 6)  # setts and gravel, as gardens/surfaces.py `material` reads the map
 
 
-def shapes(ctx: Context) -> tuple[np.ndarray, np.ndarray] | None:
-    """(polygons in scene metres, class ids), None without the technical map."""
+def shapes(ctx: Context) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
+    """(polygons in scene metres, class ids) on every plot, and the same of the hard ground on works' plots;
+    None without the technical map."""
     path = ctx.paths.build("16_plots") / "plots.gpkg"
     if not path.exists():
         return None
     a = read_layer(path, "areas")
-    a = a[a["kind"].isin(list(TO_CLASS)) & (a.geometry.area >= MIN_M2)]
-    return a.geometry.to_numpy(), a["kind"].map(TO_CLASS).to_numpy(dtype=np.uint8)
+    a = a[a.geometry.area >= MIN_M2]
+    hard = WORK_ROADS | WORK_YARDS
+    w = a[a["kind"].isin(list(hard)) & ~a["sub"].isin(SOFT)]
+    a = a[a["kind"].isin(list(TO_CLASS))]
+    return (
+        a.geometry.to_numpy(),
+        a["kind"].map(TO_CLASS).to_numpy(dtype=np.uint8),
+        w.geometry.to_numpy(),
+        w["kind"].map(hard).to_numpy(dtype=np.uint8),
+    )

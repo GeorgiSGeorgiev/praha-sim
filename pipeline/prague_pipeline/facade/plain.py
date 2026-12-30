@@ -18,7 +18,8 @@ WINDOW = {"blank": "none", "hall": "gates", "shed": "door"}
 
 
 def fits(look: str, era: str, estimated: bool, override: dict | None) -> bool:
-    """Does the look replace the era's walls? Never on a building with facts of its own."""
+    """Does the look replace the era's walls? Never on a building with facts of its own. `estimated`: also
+    what a hand set (data/curated/building_use.yaml), which wins over the era."""
     return look in WINDOW and not override and (look != "hall" or estimated or era not in OLD_ERAS)
 
 

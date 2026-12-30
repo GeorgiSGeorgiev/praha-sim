@@ -8,4 +8,13 @@
 #   why: seen in the street
 #   sources: [{ url: "https://www.openstreetmap.org/way/1", title: OpenStreetMap }]
 #   verified: 2026-12-29
-[]
+- id: use-ucov-long-hall
+  name: { cs: "Dlouhá hala ÚČOV", en: "Long hall of the wastewater plant" }
+  class: technical
+  kind: hall
+  location: { lat: 50.112829, lon: 14.402643, osm: "way/29997004" }
+  why: a works hall 57 m long with a flat grey roof in the aerial photo, inside the plant, tagged industrial
+  sources:
+    - { url: "https://www.openstreetmap.org/way/29997004", title: "OpenStreetMap (ODbL)", accessed: 2026-12-30 }
+    - { url: "https://geoportalpraha.cz/", title: "IPR Praha: orthophoto (CC BY 4.0)", accessed: 2026-12-30 }
+  verified: 2026-12-30

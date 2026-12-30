@@ -171,7 +171,7 @@ def run(ctx: Context) -> StageReport:
         if p["roof_material"] == "tile":
             roof = calm_tile(roof)
         u = use.iloc[i]
-        no_house = plain.fits(u["look"], code, bool(u["estimated"]), ov)
+        no_house = plain.fits(u["look"], code, bool(u["estimated"]) or u["reasons"] == "by_hand", ov)
         if no_house:
             p, painted = plain.walls(
                 p, u["look"], u["kind"], row["building_id"], row["footprint_m2"], row["eave_h"]

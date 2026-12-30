@@ -117,4 +117,14 @@ describe('technical works', () => {
     expect(G.main.triangles).toBeGreaterThan(300);
     expect(G.main.triangles).toBeLessThan(2500);
   });
+
+  it('the side trusses of a bridge arch over the deck and stand on both sides of it', () => {
+    const q = { from: [0, 0, 181], to: [0, 60, 181], w: 5.6, h: 4.2, end: 1.4 };
+    const p = points(build({ trusses: [q] }).main);
+    const top = (z: number) => Math.max(...p.filter((v) => Math.abs(v[2] - z) < 1.5).map((v) => v[1]));
+    expect(top(30)).toBeGreaterThan(185);
+    expect(top(0)).toBeLessThan(183);
+    // nothing in the way of who crosses
+    expect(p.filter((v) => Math.abs(v[0]) < 2.4)).toHaveLength(0);
+  });
 });

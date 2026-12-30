@@ -72,6 +72,8 @@ export interface Works {
   }[];
   boxes?: { at: [number, number]; w: number; d: number; az: number; h: number; y: number; wall: string; roof?: string }[]; // prettier-ignore
   basins?: WorksBasin[];
+  /** Side trusses of a bridge: ends at deck height, width between them, height in the middle and at the ends. */
+  trusses?: { from: [number, number, number]; to: [number, number, number]; w: number; h: number; end?: number; colour?: string }[]; // prettier-ignore
   lanes?: { at: [number, number]; w: number; d: number; az: number; nu: number; nv: number; y: number; water?: string; slabs?: number }[]; // prettier-ignore
   containers?: { at: [number, number]; az: number; colour: string; y: number; open?: number; l?: number }[];
   trucks?: { at: [number, number]; az: number; colour: string; y: number }[];

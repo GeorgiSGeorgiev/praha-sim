@@ -6,7 +6,7 @@ test.describe('the zoo', () => {
   const s = sharedPage('?pause=1&tier=low&weather=clear&season=summer&t=11:00');
   type Zoo = {
     look(x: number, z: number, d: number, h: number, p: number): void;
-    idle(): boolean;
+    app: { tiles: { lodAt(x: number, z: number): number } };
     zooAnimal(id: string): { x: number; z: number; size: number } | null;
     zooStats(): { ready?: boolean; idle?: boolean };
   };
@@ -26,9 +26,16 @@ test.describe('the zoo', () => {
       z.look(a.x, a.z, 14, 0, 40);
     });
     await page.waitForTimeout(1500);
-    await page.waitForFunction(() => (window as unknown as { __praha: Zoo }).__praha.idle(), null, {
-      timeout: 90_000,
-    });
+    // the ground there in full detail (not the whole city to the horizon: over 90 s on CI, 2026-12-30)
+    await page.waitForFunction(
+      () => {
+        const z = (window as unknown as { __praha: Zoo }).__praha;
+        const a = z.zooAnimal('sloni-zapad')!;
+        return z.app.tiles.lodAt(a.x, a.z) === 0;
+      },
+      null,
+      { timeout: 90_000 },
+    );
     // the animal stands in the middle of the picture
     const { width, height } = page.viewportSize()!;
     const name = page.getByTestId('zoo-name');

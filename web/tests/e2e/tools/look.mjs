@@ -55,7 +55,8 @@ for (const [name, x, z, d, h, p] of JSON.parse(json)) {
   }
   shots.push(file);
 }
-if (process.env.CAMS) writeFileSync(`${out}/cams-${shots.length}-${Date.now()}.json`, JSON.stringify(cams, null, 1));
+if (process.env.CAMS)
+  writeFileSync(`${out}/cams-${shots.length}-${Date.now()}.json`, JSON.stringify(cams, null, 1));
 await contactSheet(browser, shots, `${out}/_sheet.png`);
 console.log(`${shots.length} shots and _sheet.png in ${out}`);
 await browser.close();

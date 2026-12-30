@@ -124,7 +124,7 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
   height. Photos would help most here.
 - **The 25 new models of the south, west and north:** nearly all heights of eaves, widths of bays and colours are estimates, as marked. Not drawn: the angel on Zlatý Anděl, the star of Hotel International, the garden staircase of Troja
   Château, the waves in the front of Břevnov. The second ČSOB building stands on other ground and follows the city's own rules.
-- **Zoo:** the animals, enclosures, visitors, keepers and the chairlift are in since 2026-12-29 (`docs/schemas.md` "zoo.json"); still open: sounds (no free recordings yet, `docs/sights-by-district.md`), and nearly all barrier kinds and animal numbers are estimates.
+- **Zoo:** the animals, enclosures, visitors, keepers and the chairlift are in since 2026-12-29 (`docs/schemas.md` "zoo.json"); what is open stands under "Prague Zoo (2026-12-30)" below.
 - **Bodies in walls** on 76 km²: houses 1,576, garden walls 11, retaining walls 65, parapets 119, walls under a road 224 (part A on 40 km²: 1,138, 5, 47, 122, 146). Largest new places: (-2860, 39), (658, 2714), (-1081, 2797).
 - **People in the air** beside bridges: 313 of 78,717 places on 88 walkways, longest (-2010, -420), (4368, 227), (-873, 4224).
 - **Twelve traffic lights in houses** (8 before), among them (-790, 3790), (-181, 2876), (-784, 3779), (-502, 4512).
@@ -174,3 +174,16 @@ Whole map; "before" is the build of ring 1.
 - **A slope over a tunnel mouth** at (-1657, 1818) stands 2.3 m over the mouth's street level: a park with a path, no street; allowed in the test.
 - **The new tram and bus bridge** round (-849, 4177) to (-878, 4216): its tracks are there twice at two levels, and the ground stands up to 3.6 m off the deck's end. Why they are doubled is not found.
 - **One bus shelter of 532** stands askew: (3898, -482), 68 degrees. Two stop posts are 24 and 31 degrees off: (2166, -2534), (1391, 2551).
+
+## Prague Zoo (2026-12-30)
+
+116 enclosures, 797 animals, 149 species; `pp zoo --build` finds no problem, `web/tests/unit/zoo*` hold the rules.
+- **Nearly all barriers are estimates:** kinds and heights are read from photos or chosen to suit the animal; the panel says so. Numbers of animals are estimates too, except where the zoo names them.
+- **Two crowds:** the city's pedestrians come to the zoo as to any sight; its own visitors appear and dissolve softly at the four entrances. Nobody walks from the bus stop or the car park through to an enclosure.
+- **Trees keep their mapped place:** at a few enclosures (moose, parrots, polar bears north) a trunk stands right before a place where one looks in.
+- **Below a retaining wall:** some places to look in lie on a lower path, with the wall and the glass above it (gorillas of Centrum Méfou). Not counted.
+- **Reeds** grow along the concrete pools of the polar bears, as along any pond (`render/worker/shore.ts` knows no zoo).
+- **Houses of the zoo** that are not drawn by it have the city's facades, some of them in blue or grey panels; not compared with photos one by one.
+- **Insides** of the pavilions are not modelled; the card of a pavilion lists what lives there.
+- **Sounds:** no free recordings of the animals yet.
+- **Arktida** is a building site until its opening (expected July 2028, not certain); the shoebill's place is closed until May 2027. Both need a look at the zoo's website then.

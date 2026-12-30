@@ -8,6 +8,7 @@
 //   --size WxH    viewport size (default 1920x1080); a fill-rate A/B
 //   --scen fire|flood  a fire at each viewpoint, or a 100-year flood, runs at 1x while measuring
 //   --gpu fast    the PC's faster graphics card (default: the one the browser takes, here the integrated one)
+//   --novsync     frames do not wait for the screen: small savings show (else means stick to steps of 13 – 17 ms)
 //   --base <url>  use a preview that is already running (serves the current dist) instead of starting one
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
@@ -72,6 +73,7 @@ const browser = await chromium.launch({
   args: [
     '--ignore-gpu-blocklist',
     ...(arg('gpu', '') === 'fast' ? ['--force_high_performance_gpu'] : []),
+    ...(process.argv.includes('--novsync') ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
     '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling',
     '--disable-features=CalculateNativeWinOcclusion',

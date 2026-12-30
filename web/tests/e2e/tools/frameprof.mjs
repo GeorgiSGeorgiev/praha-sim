@@ -3,6 +3,7 @@
 //   parts may also be the name of an object (stops, road-crossings), a level of detail ("lod 2"),
 //   "all", or several at once ("lod 1+lod 2+props")
 //   "gardens" is everything of the gardens; --views <file.json>: other viewpoints (as npm run perf takes)
+//   --novsync: frames do not wait for the screen, so that small savings show
 //   --census: no times, but what is drawn (draw calls and triangles by part and LOD)
 // Needs a preview of the current build. Headed Edge (like `npm run perf` on Windows: headless rAF pacing
 // is irregular). At each perf viewpoint it measures the mean frame time and the main thread's time in the
@@ -39,6 +40,7 @@ const browser = await chromium.launch({
   args: [
     '--enable-gpu',
     '--ignore-gpu-blocklist',
+    ...(process.argv.includes('--novsync') ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
     '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling',
     '--disable-features=CalculateNativeWinOcclusion',

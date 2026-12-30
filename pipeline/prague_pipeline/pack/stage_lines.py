@@ -161,7 +161,7 @@ def ground(
     wcount |= {"in_water_m": in_water, "vehicles_room": room.counts, "clear_of_vehicles": wclear}
     rep.counts["wall_cuts"] = wcount
     if len(wl):
-        wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]
+        wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0, wood=0)[list(lines.columns)]
         lines = pd.concat([lines, wl], ignore_index=True)
     lines, rep.counts["submerged_dropped"] = water.drop_submerged(lines, pieces, dem)
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())

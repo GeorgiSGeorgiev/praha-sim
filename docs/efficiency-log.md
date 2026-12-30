@@ -972,3 +972,13 @@ Track whether that actually happens.
 - Helped: exchanging program and data separately; `frameprof.mjs --census`; the wall check, which found the buses.
 - Hurt / missing: the pack has no way to redo a single part of stage 14; nothing refuses to publish while a pack still runs.
 - Setup change proposed, not applied: `pp build --stage 14_pack --only transit`, and `pp publish` that refuses while a build is running.
+
+### 2026-12-30 — M9 — technical structures no longer look like houses; the wastewater plant
+- Outcome: done; frame rate alone, CI and live site still open when this was written. Left over in `docs/m9-todo.md`.
+- Main session tokens / cost: n/a (several context windows).
+- Subagents: n/a.
+- Files read (approx.): n/a; large reads avoided via: `pp use`, `pp stats`, `pp landmarks --out`, pictures.
+- Rework: bushes in basins and between containers were seen only in close pictures of the finished build, which cost one more run of stages 14 and 17; a full web test run during the shared build gave five time-outs and had to be repeated.
+- Helped: rules tested on known homes before any model changed; one shared build for four sessions.
+- Hurt / missing: no test looks for plants inside a works' basins on the built data.
+- Setup change proposed: none.

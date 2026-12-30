@@ -8,6 +8,7 @@ The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 distr
 - Areas `RING_1A/B/C` in `areas.py`; facts in `data/curated/*.R1A|R1B|R1C.yaml`; sights with categories `docs/sights-by-district.md`.
 - CI builds the data in four jobs; raw data 2.8 of 3 GB: **ring 2 must fetch district by district first**.
 - Misses: frame time in the old area +1.4 to 1.7 ms (limit 1); bodies in walls; the north end of Trojský most; 7 crucial sights without a model.
+- What each building is (home, technical, garage or shed, other, uncertain), done 2026-12-30: stage `13_use` (`usage/`), by hand `data/curated/building_use.yaml`, `pp use --at=x,z | --report DIR`; wastewater plant `landmark_models.U1.yaml` (part type `works`); 7,293 stay "use uncertain".
 - Prague Zoo, done 2026-12-30: 116 yards, 797 animals of 138 species; facts `data/curated/zoo_*.yaml`, data `pipeline/.../zoo/` (`pp zoo --table | --check`), looks `render/zoo/`, pictures `zoo-shots.mjs`; most barriers and numbers are estimates.
 
 ## Walls, fixture, 13 points of the user: done 2026-12-28

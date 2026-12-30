@@ -9,6 +9,7 @@ The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 distr
 - CI builds the data in four jobs; raw data 2.8 of 3 GB: **ring 2 must fetch district by district first**.
 - Misses: frame time in the old area +1.4 to 1.7 ms (limit 1); bodies in walls; the north end of Trojský most; 7 crucial sights without a model.
 - What each building is (home, technical, garage or shed, other, uncertain), done 2026-12-30: stage `13_use` (`usage/`), by hand `data/curated/building_use.yaml`, `pp use --at=x,z | --report DIR`; wastewater plant `landmark_models.U1.yaml` (part type `works`); 7,293 stay "use uncertain".
+- Parks, trees and waters, done 2026-12-30: 405,869 trees from the national surface model (`canopy.py`, `tree_*.py`), 23 kinds with light models from 120 m (`render/trees/`, `tiles/near-trees.ts`), banks and life (`render/nature/`, `render/parks/`); tree cover 34.3 % (real 38.3 %, before 6.4 %). Divoká Šárka lies outside the built area.
 - Prague Zoo, done 2026-12-30: 116 yards, 797 animals of 138 species; facts `data/curated/zoo_*.yaml`, data `pipeline/.../zoo/` (`pp zoo --table | --check`), looks `render/zoo/`, pictures `zoo-shots.mjs`; most barriers and numbers are estimates.
 
 ## Walls, fixture, 13 points of the user: done 2026-12-28
@@ -56,5 +57,5 @@ Finish test met: weather and season change what people and traffic do (`weather-
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-29, whole ring 1, UHD 630, Medium, 1080p, 25 views): mean 36.8 and 37.1 ms (35.4 the build before, same day); Old Town Square 48.0, near 53.0, castle panorama 49.6. Sim step 2.7–5.7 ms, widest view 3.0 (limit 8). First visit 9.84 MB. Another build: `npm run perf -- --base <url>`.
+- Perf (2026-12-30, with parks, gardens, zoo and works, UHD 630, Medium, 1080p, 25 views): mean 43.2 ms (38.3 before them, same day), worst p95 mean 59.4; close views with trees 12 to 17 ms slower; draw calls 382, one view 548 (limit 500). Sim step 3.8 ms. First visit 9.90 MB (limit 10). Another build: `npm run perf -- --base <url>`.
 - Visual benchmark: **2.83** (2026-12-25; 2.86 the day before, 3.13 on 2026-12-01).

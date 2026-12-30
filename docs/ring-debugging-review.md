@@ -104,3 +104,5 @@ The savings are estimates from the table above, not measurements.
 | Slow only in winter | The perf run takes today's date, the profile was set to summer | The profiler takes the views and the date of the perf run |
 | First visit 12.5 MB, limit 10 | Gardens loaded before the city was ready; the visit check ran last | `visit.mjs` after each new kind of data |
 | Test copy served old data for 10 minutes | The build copies the data once | Check the date of `index.json` before judging a picture |
+| Cars vanish in view (1 or 2 in 25 s of a fast drive) | The way finder's tables were made with the first tick; a city opened paused grew before that, and cars were sent onto streets that do not join theirs. My first guess (the view of a moment ago) and "that code has not changed" were both wrong | The growth test also from a paused start (now there); log what happens before guessing |
+| A clean run that proved nothing | The port was taken by another session's older build; my server had failed to start | Tools print the build they talk to |

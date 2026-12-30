@@ -982,3 +982,13 @@ Track whether that actually happens.
 - Helped: rules tested on known homes before any model changed; one shared build for four sessions.
 - Hurt / missing: no test looks for plants inside a works' basins on the built data.
 - Setup change proposed: none.
+
+### 2026-12-30 — M9 round 2 — parks, trees and waters; one shared build and push for four sessions
+- Outcome: done; Divoká Šárka lies outside the built area; frame time +5 ms on average.
+- Main session tokens / cost: n/a
+- Subagents: n/a
+- Files read (approx.): n/a; large reads avoided via: `pp stats`, pictures, counts printed by the tools.
+- Rework: trees made cheaper after the last full perf run (38 to 67 ms, then 43); pictures taken three times; the e2e run repeated for the cars after a paused start.
+- Helped: pictures from fixed cameras before and after; one session doing the shared build.
+- Hurt / missing: no frame rate after each change of a model; tests of the growing region only with a running clock (fixed).
+- Setup change proposed: see the ranked ideas in `docs/ring-debugging-review.md`.

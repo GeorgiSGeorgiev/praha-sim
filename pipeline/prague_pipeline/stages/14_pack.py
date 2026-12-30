@@ -46,6 +46,7 @@ from ..pack import (
     vehicle_room,
     water,
     water_level,
+    wet_trees,
 )
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
@@ -138,6 +139,13 @@ def run(ctx: Context) -> StageReport:
         osm_scene[osm["class_id"].to_numpy() == water.WATER_CLASS],
     )
     wb = water.without_fountains(wb, greens.fountain_shapes(ctx))
+    tr = meta.scene_frame(read_layer(lgpkg, "trees"))
+    dry = ipr_scene[(ipr["class_id"].to_numpy() != water.WATER_CLASS) & ipr["ground"].to_numpy(dtype=bool)]
+    isles = wet_trees.islets(
+        wb, dry, shapely.get_coordinates(tr.geometry), tr["crown_m"].to_numpy(dtype=float)
+    )
+    rep.counts["islets_with_trees"] = [len(isles), round(float(shapely.area(isles).sum()))]
+    wb = wet_trees.with_islets(wb, isles, water.MIN_M2)
     pieces = water.split_by_tiles(wb, dem)
 
     pk = stage_lines.build(ctx, rep, out, dem, prep, era, wb, pieces)
@@ -288,7 +296,6 @@ def run(ctx: Context) -> StageReport:
         pts = to_scene(shapely.points(edges[f"x{a}"].to_numpy(), edges[f"y{a}"].to_numpy()))
         edges[f"sx{a}"], edges[f"sz{a}"] = shapely.get_x(pts), shapely.get_y(pts)
     inp.edges = facade_pack.EdgeLookup(edges, fac)
-    tr = meta.scene_frame(read_layer(lgpkg, "trees"))
     # no tree stands in a tunnel portal's cutting or on its headwall (pack/portals.py)
     if profiles.portals and len(tr):
         from ..pack.portals import footprint
@@ -324,6 +331,7 @@ def run(ctx: Context) -> StageReport:
         keep_off = np.concatenate([street_trees.others(ctx, prints), steps_built.room])
         arr, rep.counts["street_trees"] = street_trees.settle(arr, room, prints, keep_off)
         arr, rep.counts["trees_at_lamps"] = street_trees.clear_lamps(arr, furniture_load.mapped_lamps(ctx))
+        arr, rep.counts["trees_in_water"] = wet_trees.clear(arr, wb)
         np.save(out.parent / "trees.npy", arr)  # as they stand, for the fairs and film sets
         tx_, tz_ = (np.floor(arr[:, k] / TILE_SIZE).astype(int) for k in (0, 1))
         inp.trees = {}

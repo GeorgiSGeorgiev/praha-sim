@@ -41,3 +41,10 @@ def test_the_parks_have_their_things():
     kinds = [r[4] for r in d["play"]]
     assert min(kinds.count(k) for k in range(8)) > 0
     assert kinds.count(0) > 40  # drinking fountains
+
+
+def test_no_tree_stands_in_the_water():
+    c = _counts("14_pack")
+    if "trees_in_water" not in c:
+        pytest.skip("packed before the rule")
+    assert c["trees_in_water"]["left_out"] < 400

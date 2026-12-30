@@ -1002,3 +1002,13 @@ Track whether that actually happens.
 - Helped: half an hour of every herd's life as a unit test; the census and `--parts` of `frameprof.mjs`; one lock for the PC shared by all sessions (from noon).
 - Hurt / missing: the picture tool stood nearer to small animals than the camera draws (looked like holes in their bodies); animals took up to 37 frames to follow a finer ground, which a slow machine shows for many seconds.
 - Setup change proposed: none.
+
+### 2026-12-30 — M9 round 2 — gardens and plots for the whole built area, Petschek Villa
+- Outcome: partial — gardens, fences, paths and the villa done; the wish "frame rate about the same" missed (Juliska street 24 to 46 ms, villa 26 to 40, low flight 22 to 32, wide view 24 to 33 a frame).
+- Main session tokens / cost: n/a
+- Subagents: n/a
+- Files read (approx.): n/a; large reads avoided via: `pp gardens --report`, `--at`, `--draw`
+- Rework: the frame rate was looked at last, when gardens and trees were in; four speed-ups then won back 1 to 3 ms only. `frameprof.mjs` first showed about 0 ms for trees and gardens, as they set `visible` anew each frame (now hidden by layer mask). One measurement void beside another session's run.
+- Helped: the technical map with real fences; the lock for the PC; `--novsync`, as normal runs stick to steps of the screen.
+- Hurt / missing: no budget in ms for a new layer before it is built.
+- Setup change proposed: give each new visible layer a budget in ms and measure it with `--novsync --parts` after the first test area, not at the end. Not applied: for the user to decide.

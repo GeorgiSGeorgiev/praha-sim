@@ -10,6 +10,7 @@ The city is 76.3 km² with 461,070 residents (22.7 and 185,842 before); 13 distr
 - Misses: frame time in the old area +1.4 to 1.7 ms (limit 1); bodies in walls; the north end of Trojský most; 7 crucial sights without a model.
 - What each building is (home, technical, garage or shed, other, uncertain), done 2026-12-30: stage `13_use` (`usage/`), by hand `data/curated/building_use.yaml`, `pp use --at=x,z | --report DIR`; wastewater plant `landmark_models.U1.yaml` (part type `works`); 7,293 stay "use uncertain".
 - Parks, trees and waters, done 2026-12-30: 405,869 trees from the national surface model (`canopy.py`, `tree_*.py`), 23 kinds with light models from 120 m (`render/trees/`, `tiles/near-trees.ts`), banks and life (`render/nature/`, `render/parks/`); tree cover 34.3 % (real 38.3 %, before 6.4 %). Divoká Šárka lies outside the built area.
+- Gardens and plots, done 2026-12-30: 34,626 properties, 1,338 km of fences (70 % real), paths, gates, 82,000 small things; stages `16_plots`, `17_gardens` (`gardens/`, `pp gardens --report | --at=x,z`), looks `render/gardens/`, facts `data/curated/gardens.yaml`. **Open: streets full of trees run at half the old frame rate** (Juliska 24 to 46 ms a frame, `--novsync`); trees cost most.
 - Prague Zoo, done 2026-12-30: 116 yards, 797 animals of 138 species; facts `data/curated/zoo_*.yaml`, data `pipeline/.../zoo/` (`pp zoo --table | --check`), looks `render/zoo/`, pictures `zoo-shots.mjs`; most barriers and numbers are estimates.
 
 ## Walls, fixture, 13 points of the user: done 2026-12-28
@@ -49,8 +50,6 @@ Finish test met: weather and season change what people and traffic do (`weather-
 - Open from M5: bus lanes, seed-fragile scenario tests. From M3: IPR-only dome colours, landmark models against photos, the Lesser Town gate detail.
 
 ## Blockers / decisions for you
-- None blocking.
-- The smoke draw-call flake is explained: a frame that redraws the shadow map draws the scene twice (567 against 223). The test now takes the median of 15 frames.
 - Carried over:
   - Era accuracy is 67.4 % against the 85 % target (limit of the free data, see the report).
   - IPR gives two dates for the aerial photo (August 2026, June 2024); its licence is in ATTRIBUTION.md.

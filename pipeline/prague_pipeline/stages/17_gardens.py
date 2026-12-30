@@ -31,6 +31,7 @@ from ..gardens import (
 from ..gardens import plots as pl
 from ..gardens import things as th
 from ..io import read_layer, write_csv
+from ..landmarks import works
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.walls import DTM_NEAR_M, read_walls
 from ..terrain import load_dem
@@ -265,7 +266,11 @@ def run(ctx: Context) -> StageReport:
     walls = shapely.buffer(hg, furnish.HOUSE_GAP_M, quad_segs=1, join_style="mitre")
     solid_ground = np.concatenate([walls, road, path, shapely.buffer(pieces, 0.15), strip, trunk])
     lines = np.array(runs.line, dtype=object)
-    green = shrubs.real(ctx, p.ground, hg, np.concatenate([road, path, pieces, strip]), lines)
+    # (nor on a street or yard, nor where a works has its basins and containers: low things, not growth)
+    marks = json.loads((ctx.paths.build("14_pack") / "out" / "landmarks.json").read_text(encoding="utf-8"))
+    plant = works.taken(marks["landmarks"])
+    bare = np.concatenate([road, path, pieces, strip, street, plant])
+    green = shrubs.real(ctx, p.ground, hg, bare, lines)
     seeds = (green[:, :2] * 10).astype(np.int64) @ np.array([1_000_003, 1])
     for (x, z, h, _), seed in zip(green, (fences.rnd(seeds, 8) * 100).astype(int), strict=True):
         out.thing(x, z, th.SHRUB, 0.0, th.shrub_var(h, int(seed)), True)
@@ -273,7 +278,7 @@ def run(ctx: Context) -> StageReport:
     ctx.log.info("gardens: %d shrubs the surface model shows", len(green))
     low = shapely.buffer(shapely.points(green[:, :2]), 0.7, quad_segs=1)
     parked = [th.rect(x, z, a, (1.15, 2.5)) for x, z, a, _ in cars]
-    solid_ground = np.concatenate([solid_ground, low, np.array(parked, dtype=object)])
+    solid_ground = np.concatenate([solid_ground, plant, low, np.array(parked, dtype=object)])
     standing: dict[str, int] = {"shrub_real": len(green), "car": len(cars)}
     for k, high in p.belts.items():
         mine = lines[(np.array(runs.front) == k) & (np.array(runs.style) < fences.GATE)]

@@ -33,3 +33,31 @@ def test_no_tree_in_a_basin_or_against_a_tank():
     trees = np.array([[11, 0], [14, 0], [100, 5], [122, 0], [200, 18], [218, 0]], float)
     left, gone = works.clear_trees(np.column_stack([trees, np.ones((6, 3))]), lms)
     assert gone == 3 and left[:, 0].tolist() == [14, 122, 218]
+
+
+def test_no_tree_between_containers():
+    lms = [
+        {
+            "parts": [
+                {"works": {"containers": [{"at": [0, 0], "az": 0}], "trucks": [{"at": [50, 0], "az": 90}]}}
+            ]
+        }
+    ]
+    trees = np.array([[0, 3.5], [0, 5], [54, 0], [50, 4]], float)
+    left, gone = works.clear_trees(np.column_stack([trees, np.ones((4, 3))]), lms)
+    assert gone == 2 and left[:, 0].tolist() == [0, 50]
+
+
+def test_the_ground_does_not_stand_in_the_water_of_a_long_basin():
+    # a corner 0.5 m higher is covered; a bank of 6 m at the rim lifts nothing far
+    def lane(corner: float) -> float:
+        p = {
+            "x": 0,
+            "z": 0,
+            "works": {"lanes": [{"at": [0, 0], "w": 40, "d": 40, "az": 0, "nu": 2, "nv": 1}]},
+        }
+        works.place(p, lambda x, z: 100 + (corner if x > 14 and z > 14 else 0), 100)
+        return p["works"]["lanes"][0]["y"]
+
+    assert lane(0.5) >= 100.5
+    assert lane(6) <= 100 + works.LANE_RISE_M + works.LIFT_M + 0.01

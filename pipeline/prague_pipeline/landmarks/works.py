@@ -41,7 +41,9 @@ BEND_M = 1.4  # pipes turn in a bend, not a corner
 LIFT_M = 0.12  # water and floors of the basins lie this far over the ground they cover
 FENCE_M = 2.5  # one panel of a fence
 # No tree stands in a basin or grows out of a tank. The surface model's edge of a tank reads as a crown there.
-TREE_OFF_M = {"tanks": 2.6, "boxes": 1.8, "basins": 1.5, "lanes": 2.0}
+TREE_OFF_M = {"tanks": 2.6, "boxes": 1.8, "basins": 1.5, "lanes": 2.0, "containers": 1.0, "trucks": 1.0}
+LONG_M = {"containers": 6.06, "trucks": 9.0}  # what stands about is this long, and 2.5 m wide
+LANE_RISE_M = 0.8  # long basins may lie this much higher, or a corner of the ground stands in the water
 
 
 def _numbers(v: object) -> bool:
@@ -184,7 +186,7 @@ def place(p: dict, ground_at: Ground, ground: float) -> None:
         y = float(ground_at(x, z))
         return y if math.isfinite(y) else ground
 
-    def level(area: shapely.Geometry) -> float:
+    def level(area: shapely.Geometry, rise: float = 0.0) -> float:
         a, b, c, d = area.bounds
         ys = [
             at(x, z)
@@ -193,7 +195,9 @@ def place(p: dict, ground_at: Ground, ground: float) -> None:
             if shapely.intersects_xy(area, x, z)
         ]
         # (not the very highest: a bank that reaches over the rim would lift the whole basin into the air)
-        return float(np.percentile(ys, 85)) if ys else ground
+        if not ys:
+            return ground
+        return float(min(max(ys), np.percentile(ys, 85) + rise))
 
     w = p["works"]
     for q in w.get("tanks", []):
@@ -208,7 +212,7 @@ def place(p: dict, ground_at: Ground, ground: float) -> None:
     for q in w.get("basins", []):
         q["y"] = round(level(shapely.Point(q["at"]).buffer(q["r"])) + LIFT_M, 2)
     for q in w.get("lanes", []):
-        q["y"] = round(level(_box(q)) + LIFT_M, 2)
+        q["y"] = round(level(_box(q), LANE_RISE_M) + LIFT_M, 2)
     for q in w.get("walks", []):
         for k in ("from", "to"):
             x, z, h = q[k]
@@ -239,18 +243,26 @@ def place(p: dict, ground_at: Ground, ground: float) -> None:
     p["y0"] = round(at(p["x"], p["z"]), 2)
 
 
-def clear_trees(trees: np.ndarray, landmarks: list[dict]) -> tuple[np.ndarray, int]:
-    """The tree rows (x, z, …) without those in or against the tanks, basins and link buildings; how many."""
-    areas = []
+def taken(landmarks: list[dict]) -> np.ndarray:
+    """The ground that the tanks, basins, containers and lorries of all works take, with room round it."""
+    areas: list[shapely.Geometry] = []
     for lm in landmarks:
         for p in lm.get("parts", []):
             w = p.get("works") or {}
             for key, off in TREE_OFF_M.items():
                 for q in w.get(key, []):
+                    if key in LONG_M:
+                        q = {"at": q["at"], "az": q["az"], "w": 2.5, "d": q.get("l", LONG_M[key])}
                     areas.append(
                         shapely.Point(q["at"]).buffer(q["r"] + off) if "r" in q else _box(q).buffer(off)
                     )
-    if not areas or not len(trees):
+    return np.array(areas, dtype=object)
+
+
+def clear_trees(trees: np.ndarray, landmarks: list[dict]) -> tuple[np.ndarray, int]:
+    """The tree rows (x, z, …) without those in or against what `taken` lists; how many."""
+    areas = taken(landmarks)
+    if not len(areas) or not len(trees):
         return trees, 0
     hit = np.unique(shapely.STRtree(areas).query(shapely.points(trees[:, :2]), predicate="within")[0])
     return np.delete(trees, hit, axis=0), len(hit)

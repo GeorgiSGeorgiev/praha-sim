@@ -279,9 +279,9 @@ export function works(G: LandmarkGeoms, _lm: Landmark, p: LandmarkPart): void {
     // channels: w is the way along the walls between the `nu` lanes laid out over d
     const f = frame(q.at[0], q.at[1], q.az);
     const c = rgb(q.water, '#39453C');
-    g.box(f, q.w, q.d, q.y - SINK, q.y + 0.02, c);
+    g.box(f, q.w, q.d, q.y - 2 * SINK, q.y + 0.02, c);
     const edge = (u: number, v: number, a: number, b: number, h: number, col: Rgb) =>
-      g.box(shifted(f, u, v), a, b, q.y, q.y + h, col);
+      g.box(shifted(f, u, v), a, b, q.y - 2 * SINK, q.y + h, col);
     for (const s of [-1, 1]) {
       edge(0, (s * q.d) / 2, q.w + 0.6, 0.6, 0.5, CONCRETE);
       edge((s * q.w) / 2, 0, 0.6, q.d + 0.6, 0.5, CONCRETE);

@@ -162,6 +162,21 @@ function walk(G: LandmarkGeoms, a: P3, b: P3, w: number): void {
   }
 }
 
+/** Height of a pipe's line [x, z, y] where it passes nearest to a point. */
+export function heightAt(line: number[][], x: number, z: number): number {
+  let [best, y] = [Infinity, line[0]![2]!];
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1]!, line[i]!];
+    const [dx, dz] = [b[0]! - a[0]!, b[1]! - a[1]!];
+    const l2 = dx * dx + dz * dz;
+    if (l2 < 1e-6) continue; // (a stretch straight down)
+    const t = Math.min(1, Math.max(0, ((x - a[0]!) * dx + (z - a[1]!) * dz) / l2));
+    const d = Math.hypot(a[0]! + dx * t - x, a[1]! + dz * t - z);
+    if (d < best) [best, y] = [d, a[2]! + (b[2]! - a[2]!) * t];
+  }
+  return y;
+}
+
 /** The two arched trusses beside a bridge's deck: chords, posts, crossed braces, a railing. */
 function truss(G: LandmarkGeoms, q: NonNullable<Works['trusses']>[number]): void {
   const g = G.main;
@@ -209,7 +224,9 @@ export function works(G: LandmarkGeoms, _lm: Landmark, p: LandmarkPart): void {
     const gap = q.gap ?? q.d * 1.7;
     for (let i = 0; i < n; i++) tube(g, q.line, q.d, (i - (n - 1) / 2) * gap, c);
     const wide = (n - 1) * gap + q.d + 0.3;
-    for (const [x, z, foot, y, az] of q.posts) {
+    for (const [x, z, foot, , az] of q.posts) {
+      // up to the pipe as it is drawn: straight from bend to bend, whatever the ground below does
+      const y = heightAt(q.line, x, z);
       const f = frame(x, z, az + 90); // across the pipe
       const under = y - q.d / 2;
       const legs = wide > 1.6 ? [-0.5, 0.5] : [0];

@@ -127,4 +127,12 @@ describe('technical works', () => {
     // nothing in the way of who crosses
     expect(p.filter((v) => Math.abs(v[0]) < 2.4)).toHaveLength(0);
   });
+
+  it('a support ends at its pipe also where the ground dips below it', () => {
+    const line = [[0, 0, 185], [0, 60, 185]]; // prettier-ignore
+    const posts = [[0, 30, 178, 182, 180]]; // the ground is 3 m lower here than at both ends
+    const p = points(build({ pipes: [{ line, d: 0.6, posts }] }).main);
+    const support = p.filter((v) => Math.abs(v[2] - 30) < 1).map((v) => v[1]);
+    expect(Math.max(...support)).toBeCloseTo(184.72, 1);
+  });
 });

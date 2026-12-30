@@ -6,6 +6,7 @@ import { Geom } from '../../src/render/landmarks/geom';
 import { buildLandmark } from '../../src/render/landmarks/generators';
 import type { LandmarkFile } from '../../src/render/landmarks/types';
 import { looseParts } from './landmark-floating';
+import { standsAt } from './works-feet';
 import { hasPilot, pilotRoofs } from './pilot';
 
 const file =
@@ -30,9 +31,14 @@ test.skipIf(!existsSync(file))('no part of a landmark hangs in the air', { timeo
     const deck = lm.parts.flatMap((p) => (p.type === 'parapet' ? (p.statues ?? []) : []));
     const onDeck = (x: number, y: number, z: number): boolean =>
       deck.some((s) => Math.abs(y - s[4]) < 0.5 && Math.hypot(x - s[0], z - s[1]) < 1.6);
+    const works = lm.parts.flatMap((p) => (p.works ? [p.works] : []));
     const loose = looseParts(
       [g.main, g.near],
-      (x, y, z) => y < lm.ground + 1.5 || onDeck(x, y, z) || (!whole && hasPilot && onCity(x, y, z)),
+      (x, y, z) =>
+        y < lm.ground + 1.5 ||
+        onDeck(x, y, z) ||
+        standsAt(works, x, y, z) ||
+        (!whole && hasPilot && onCity(x, y, z)),
     );
     if (loose.length)
       bad.push(

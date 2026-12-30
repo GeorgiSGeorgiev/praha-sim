@@ -1,12 +1,14 @@
-"""`pp` command-line entry point: build, stats, inspect, net-audit, publish, fetch, fetch-index,
-validate-curated, check-coords."""
+"""`pp` command-line entry point: build, status, adopt, stats, inspect, net-audit, publish, fetch,
+fetch-index, validate-curated, check-coords."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import logging
+import os
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 from .areas import AREAS, LOCAL_PROJ, ORIGIN_LAT, ORIGIN_LON, wgs84_to_local
@@ -19,10 +21,88 @@ def _ctx(args: argparse.Namespace) -> Context:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
-    from .runner import build
+    from . import fingerprint as fpr
+
+    sources = fpr.Sources()  # before the stages are imported: what runs is what was read
+
+    from .heavy import heavy, wait_for_memory
+    from .locks import Busy, area_lock
+    from .runner import build, outdated, span
+    from .stages import STAGES, topo_order
+    from .trial import TrialFailed, trial
+
+    ctx = _ctx(args)
+    order = topo_order(STAGES)
+    wanted = span(STAGES, order, args.stage, args.first, args.last)
+    if args.plan:
+        for state in outdated(ctx, STAGES, order, wanted, sources):
+            print(f"  {state}")
+        return 0
+    small = args.area == "fixture"
+    turn = nullcontext() if small else heavy(f"build {args.area}")
+
+    def before(name: str) -> None:
+        if name == "14_pack" and not small:
+            wait_for_memory()
+
+    if args.stage:
+        plan = wanted
+    else:
+        stale = outdated(ctx, STAGES, order, wanted, sources)
+        plan = wanted if args.force else [s.name for s in stale]
+    # (CI has a job of its own that builds the small area, and no time to spare in the others)
+    if plan and not (small or args.no_trial or os.environ.get("CI")):
+        try:
+            trial(plan, STAGES, order, sources)
+        except TrialFailed as e:
+            print(f"[pp] not built: the trial on the fixture area failed, {args.area} is untouched: {e}")
+            return 1
+
+    try:
+        with area_lock(ctx.paths.build_root, args.area, "build"), turn:
+            build(ctx, STAGES, order, args.stage, args.first, args.last, args.force, sources, before)
+    except Busy as e:
+        print(f"[pp] not built: {e}")
+        return 1
+    return 0
+
+
+def _cmd_status(args: argparse.Namespace) -> int:
+    from . import fingerprint as fpr
+    from .locks import area_lock
     from .stages import STAGES, topo_order
 
-    build(_ctx(args), STAGES, topo_order(STAGES), args.stage, args.first, args.last)
+    ctx = _ctx(args)
+    lock = area_lock(ctx.paths.build_root, args.area, "status")
+    if lock.owner():
+        print(f"[pp] area={args.area} is taken by {lock.describe()}")
+    found = fpr.states(ctx, STAGES, topo_order(STAGES), fpr.Sources())
+    for state in found.values():
+        print(f"  {state}")
+    bad = sum(s.state != fpr.FRESH for s in found.values())
+    print(f"[pp] area={args.area}: {len(found) - bad} stage(s) fresh, {bad} not")
+    return 0
+
+
+def _cmd_adopt(args: argparse.Namespace) -> int:
+    from .adopt import adopt
+    from .locks import Busy, area_lock
+    from .stages import STAGES, topo_order
+
+    ctx = _ctx(args)
+    try:
+        with area_lock(ctx.paths.build_root, args.area, "adopt"):
+            despite = tuple(args.despite.split(",")) if args.despite else ()
+            names = adopt(ctx, STAGES, topo_order(STAGES), args.confirm, despite)
+    except Busy as e:
+        print(f"[pp] nothing recorded: {e}")
+        return 1
+    if args.confirm:
+        print(f"[pp] {len(names)} stage(s) recorded")
+    else:
+        print(
+            f"[pp] {len(names)} stage(s) could be recorded; --confirm does it, if you know they are current"
+        )
     return 0
 
 
@@ -182,9 +262,15 @@ def _cmd_gatherings(args: argparse.Namespace) -> int:
 
 
 def _cmd_zoo(args: argparse.Namespace) -> int:
+    ctx = Context.for_area(args.area)
+    if args.build or args.publish:
+        return _locked(ctx, "zoo", "15_content", args.publish, lambda: _zoo(args, ctx))
+    return _zoo(args, ctx)
+
+
+def _zoo(args: argparse.Namespace, ctx: Context) -> int:
     from .zoo import osm_zoo
 
-    ctx = Context.for_area(args.area)
     if args.survey:
         osm_zoo.survey(ctx, args.survey)
     if args.sheet:
@@ -203,6 +289,10 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
         from .zoo import build
 
         bad = build.summary(ctx, keep=not args.check)
+        if not args.check:
+            from .runner import touch
+
+            touch(ctx, "15_content")  # (17_gardens reads zoo.json)
         if bad:
             return bad
     if args.publish:
@@ -220,6 +310,12 @@ def _cmd_zoo(args: argparse.Namespace) -> int:
 
 def _cmd_gardens(args: argparse.Namespace) -> int:
     ctx = Context.for_area(args.area)
+    if args.publish:
+        return _locked(ctx, "gardens", "17_gardens", True, lambda: _gardens(args, ctx))
+    return _gardens(args, ctx)
+
+
+def _gardens(args: argparse.Namespace, ctx: Context) -> int:
     if args.probe:
         from .gardens.probe import probe
 
@@ -248,6 +344,30 @@ def _cmd_gardens(args: argparse.Namespace) -> int:
     return 0
 
 
+def _locked(ctx: Context, who: str, stage: str, publishes: bool, run) -> int:
+    """Not beside a build of the area; publishing one part says so if that part is out of date, and
+    ends with the same check of the index as `pp publish`."""
+    from .areas import WEB_DATA
+    from .locks import Busy, area_lock
+    from .publish import check_index, stale_stages
+
+    try:
+        with area_lock(ctx.paths.build_root, ctx.area.name, who):
+            if publishes:
+                for state in stale_stages(ctx, (stage,)):
+                    print(f"[pp] warning: publishing what is out of date: {state}")
+            code = run()
+            if publishes and not code:
+                bad = check_index(WEB_DATA)
+                for line in bad[:20]:
+                    print(f"  {line}")
+                code = 1 if bad else 0
+            return code
+    except Busy as e:
+        print(f"[pp] not done: {e}")
+        return 1
+
+
 def _cmd_use(args: argparse.Namespace) -> int:
     from .usage import probe, report
 
@@ -272,55 +392,22 @@ def _cmd_course(args: argparse.Namespace) -> int:
 
 
 def _cmd_publish(args: argparse.Namespace) -> int:
-    import shutil
-
     from .areas import WEB_DATA
-    from .pack import near, squares, thin
+    from .publish import check_index, publish
 
-    src = _ctx(args).paths.build("14_pack") / "out"
-    if not (src / "index.json").exists():
-        print(f"[pp] 14_pack is not built for area={args.area}")
-        return 1
-    if WEB_DATA.exists():
-        shutil.rmtree(WEB_DATA)
-    shutil.copytree(src, WEB_DATA)
-    content = _ctx(args).paths.build("15_content") / "out" / "content.json.gz"
-    idx_path = WEB_DATA / "index.json"
-    idx = json.loads(idx_path.read_text(encoding="utf-8"))
-    if content.exists():  # M3 content: a global of its own, listed in index.json
-        shutil.copy2(content, WEB_DATA / content.name)
-        idx["globals"]["content"] = content.name
-        for extra in ("greens", "animals", "projects", "overview", "homes"):
-            src_file = content.with_name(f"{extra}.json")
-            if src_file.exists():
-                shutil.copy2(src_file, WEB_DATA / src_file.name)
-                idx["globals"][extra] = src_file.name
-        if content.with_name("zoo.json").exists():
-            from .zoo import build as zoo
+    if args.check:
+        bad = check_index(args.to or WEB_DATA)
+        for line in bad[:30]:
+            print(f"  {line}")
+        print(f"[pp] index and files: {'agree' if not bad else f'{len(bad)} difference(s)'}")
+        return 1 if bad else 0
 
-            zoo.publish(content.with_name("zoo.json"), WEB_DATA, idx)
-    else:
-        print("[pp] 15_content is not built: the web runs without curated places")
-    # what the simulation loads by district (pack/squares.py)
-    idx["squares"] = squares.publish(WEB_DATA)
-    idx["globals"]["crossings"] = "crossings.bin.gz"
-    near.publish(WEB_DATA, idx)
-    if "transit" in idx["globals"]:
-        was, now = thin.publish(WEB_DATA / idx["globals"]["transit"])
-        print(f"[pp] timetable: {was / 1e3:.0f} kB, its lines thinned: {now / 1e3:.0f} kB")
-    gardens = _ctx(args).paths.build("17_gardens") / "out"
-    if gardens.exists():
-        from .gardens import cells
-
-        idx["gardens"] = cells.publish(gardens, WEB_DATA)
-    text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
-    idx_path.write_text(text, encoding="utf-8")
-    size = sorted(idx["squares"]["bytes"].values())
-    print(f"[pp] {len(size)} squares: {sum(size) / 1e6:.2f} MB, the largest {size[-1] / 1e3:.0f} kB")
-    files = [p for p in WEB_DATA.rglob("*") if p.is_file()]
-    size = sum(p.stat().st_size for p in files)
-    print(f"[pp] published area={args.area}: {len(files)} files, {size / 1e6:.1f} MB -> {WEB_DATA}")
-    return 0
+    ctx = _ctx(args)
+    return (
+        publish(ctx, args.to, gardens=not args.no_gardens)
+        if args.to
+        else publish(ctx, gardens=not args.no_gardens)
+    )
 
 
 def _cmd_calibration(args: argparse.Namespace) -> int:
@@ -415,7 +502,20 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--stage", help="run only this stage (dependencies must already exist)")
     b.add_argument("--from", dest="first", help="start with this stage (those before must already exist)")
     b.add_argument("--to", dest="last", help="end with this stage")
+    b.add_argument("--force", action="store_true", help="also what is up to date")
+    b.add_argument("--plan", action="store_true", help="only say what is out of date and why")
+    b.add_argument("--no-trial", action="store_true", help="not first on the fixture area")
     b.set_defaults(func=_cmd_build)
+
+    stt = sub.add_parser("status", help="which stages are up to date, and why the others are not")
+    stt.add_argument("--area", choices=areas, default="pilot")
+    stt.set_defaults(func=_cmd_status)
+
+    ad = sub.add_parser("adopt", help="outputs from before fingerprints: record them as current")
+    ad.add_argument("--area", choices=areas, default="pilot")
+    ad.add_argument("--despite", help="these stages too, comma-separated, though something is newer")
+    ad.add_argument("--confirm", action="store_true", help="write it; without this only a list")
+    ad.set_defaults(func=_cmd_adopt)
 
     f = sub.add_parser("fetch", help="download the sources the stages need for an area")
     f.add_argument("--area", choices=areas, default="fixture")
@@ -583,6 +683,11 @@ def main(argv: list[str] | None = None) -> int:
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")
+    pb.add_argument("--to", type=Path, help="publish into this directory instead")
+    pb.add_argument("--check", action="store_true", help="only compare index.json with the files there")
+    pb.add_argument(
+        "--no-gardens", action="store_true", help="without 17_gardens (CI, which adds them later)"
+    )
     pb.set_defaults(func=_cmd_publish)
 
     v = sub.add_parser("validate-curated", help="check data/curated/*.yaml against the curate-facts rules")

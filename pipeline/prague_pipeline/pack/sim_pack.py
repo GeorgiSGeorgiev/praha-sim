@@ -21,8 +21,7 @@ import shapely
 from .. import osm
 from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
-from ..io import read_layer
-from ..runner import load_report
+from ..io import REPORT, read_json, read_layer
 from ..terrain import Grid
 from . import (
     boats,
@@ -225,7 +224,7 @@ def write(
     rep.counts["sim_flood"] = flcount
     rep.counts["sim_events"] = ecount
     # (the budgets are the pilot's; the files grow with the ground and are read by district, pack/squares.py)
-    grown = max(1.0, load_report(ctx, "01_boundaries")["counts"]["area_km2"] / PILOT_KM2)
+    grown = max(1.0, read_json(ctx.paths.build("01_boundaries") / REPORT)["counts"]["area_km2"] / PILOT_KM2)
     if len(flood) > grown * sim_flood.BUDGET_BYTES:
         ctx.warn(f"flood.bin.gz is {len(flood) / 1e6:.2f} MB, over its budget")
     if len(fire) > grown * sim_fire.BUDGET_BYTES:

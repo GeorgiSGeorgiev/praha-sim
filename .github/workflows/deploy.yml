@@ -240,7 +240,7 @@ jobs:
         run: uv run pp.py build --area pilot --from 14_pack --to 15_content
       - run: uv run pp.py stats --area pilot
         if: steps.packed.outputs.cache-hit != 'true'
-      - run: uv run pp.py publish --area pilot
+      - run: uv run pp.py publish --area pilot --no-gardens
         if: steps.packed.outputs.cache-hit != 'true'
       - uses: actions/upload-artifact@v4
         if: steps.packed.outputs.cache-hit != 'true'

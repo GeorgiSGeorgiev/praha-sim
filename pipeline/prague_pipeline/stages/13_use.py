@@ -16,7 +16,7 @@ from ..usage import audit, corrections, evidence, sites
 from ..usage import rules as R
 
 STAGE = "13_use"
-DEPENDS = ["03_buildings", "07_landuse", "08_pois"]
+DEPENDS = ["03_buildings", "04_era_classify", "07_landuse", "08_pois"]
 
 
 def load(ctx: Context):

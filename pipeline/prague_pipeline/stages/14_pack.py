@@ -33,6 +33,7 @@ from ..pack import (
     facade_pack,
     furniture_load,
     meta,
+    path_edges,
     path_level,
     path_slabs,
     sim_pack,
@@ -215,8 +216,10 @@ def run(ctx: Context) -> StageReport:
     left = osm["tag"].isin(MEADOW_TAGS).to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.meadows = Layer(osm_scene[left], np.full(int(left.sum()), MEADOW)) if left.any() else None
     rep.counts["meadows"] = int(left.sum())
+    inp.paths = tuple(Layer(g, np.ones(len(g), np.uint8)) for g in path_edges.ribbons(lines))
     known = dtm_ground.shapes(ctx)
-    inp.plots = Layer(*known) if known else None
+    inp.plots = Layer(*known[:2]) if known else None
+    inp.yards = Layer(*known[2:]) if known and len(known[2]) else None
     rep.counts["plot_surfaces"] = len(known[0]) if known else 0
     # steep unbuilt ground inside building plots is an overgrown garden slope, no paving (pack/slopes.py)
     green = slopes.patches(ipr_scene, ipr["class_id"].to_numpy(), dem, prints)
@@ -315,6 +318,7 @@ def run(ctx: Context) -> StageReport:
         more = slopes.bushes(green, prints, drawn, shapely.points(arr[:, 0], arr[:, 1]))
         rep.counts["bushes_on_slopes"] = len(more)
         arr = np.concatenate([arr, more])
+        arr, rep.counts["trees_cleared_at_works"] = landmarks.works.clear_trees(arr, lm_json["landmarks"])
         # no trunk stands where a body passes, no crown hangs into a lorry (pack/street_trees.py)
         room, rep.counts["vehicle_room"] = vehicle_room.load(ctx, arr[:, :2])
         keep_off = np.concatenate([street_trees.others(ctx, prints), steps_built.room])

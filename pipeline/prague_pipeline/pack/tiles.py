@@ -43,6 +43,8 @@ class Inputs:
     slopes: Layer | None = None  # overgrown slopes painted as gardens (slopes.py)
     meadows: Layer | None = None  # OSM's meadows (ground.py)
     plots: Layer | None = None  # what lies on the plots (dtm_ground.py)
+    yards: Layer | None = None  # asphalt of works' plots (dtm_ground.py)
+    paths: tuple[Layer, Layer] | None = None  # ground beside and under the drawn paths (path_edges.py)
     over: Layer | None = None  # IPR's bridges and passages (ground.split_forms)
     terrace: object | None = None  # steps.Terrace: terrain terraced beside retaining walls
     ground0: dict | None = None  # (tx, tz) -> LOD 0 tile_terrain result, computed once (drawn_ground.py)
@@ -155,6 +157,8 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
         inp.slopes,
         inp.meadows,
         inp.plots,
+        inp.paths,
+        inp.yards,
     )
     for lod in LODS:
         h, n = terrain[lod]

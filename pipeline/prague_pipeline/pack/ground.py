@@ -14,7 +14,8 @@ import numpy as np
 import shapely
 
 from ..areas import TILE_SIZE
-from .dtm_ground import PLOT_IDS
+from . import path_edges
+from .dtm_ground import PLOT_IDS, WORK_IDS
 from .raster import fill
 
 SURFACE_FORMS = ("Tunel", "Podchod")  # IPR forms whose polygon is the ground above the structure
@@ -141,6 +142,8 @@ def tile_raster(
     slopes: Layer | None = None,
     meadows: Layer | None = None,
     plots: Layer | None = None,
+    paths: tuple[Layer, Layer] | None = None,
+    yards: Layer | None = None,
 ) -> np.ndarray:
     size = LOD_RASTER[lod]
     res = TILE_SIZE / size
@@ -158,12 +161,22 @@ def tile_raster(
         for i in over.in_box(box):
             fill(canvas, shapely.intersection(over.geoms[i], box), int(over.classes[i]), x0, z0, res, open_px)
     if plots is not None:  # what really lies on a plot (pack/dtm_ground.py)
-        on = np.isin(canvas, PLOT_IDS)
+        on, at_work = np.isin(canvas, PLOT_IDS), np.isin(canvas, WORK_IDS)
         for i in plots.in_box(box):
             fill(canvas, shapely.intersection(plots.geoms[i], box), int(plots.classes[i]), x0, z0, res, on)
+        for i in yards.in_box(box) if yards is not None and at_work.any() else ():
+            fill(canvas, shapely.intersection(yards.geoms[i], box), int(yards.classes[i]), x0, z0, res, at_work)
     if slopes is not None:
         for i in slopes.in_box(box):
             fill(canvas, shapely.intersection(slopes.geoms[i], box), int(slopes.classes[i]), x0, z0, res)
+    if paths is not None and lod == 0:  # no strip of IPR's path beside the drawn one (path_edges.py)
+        masks = []
+        for ribbon in paths:
+            m = np.zeros((size, size), dtype=np.uint8)
+            for i in ribbon.in_box(box):
+                fill(m, shapely.intersection(ribbon.geoms[i], box), 1, x0, z0, res)
+            masks.append(m.astype(bool))
+        path_edges.clean(canvas, *masks)
     if meadows is not None:
         on = np.isin(canvas, MEADOW_ON)
         for i in meadows.in_box(box):

@@ -263,6 +263,7 @@ export class Gardens {
     q.far?.removeFromParent();
     if (q.far) release(q.far.geometry);
     q.far = b.mesh(farBox, this.fences.far, null, q.born);
+    if (q.far) q.far.name = 'garden far';
     if (q.far) this.root.add(q.far);
     q.farLod = lod;
     return true;
@@ -288,17 +289,18 @@ export class Gardens {
     p.born = born;
     const g = new THREE.Group();
     const { solid, open, depth } = this.fences;
-    const put = (m: THREE.Mesh | null, order = 0, casts = false): void => {
+    const put = (name: string, m: THREE.Mesh | null, order = 0, casts = false): void => {
       if (!m) return;
+      m.name = name; // (for the frame time tool, tests/e2e/tools/frameprof.mjs)
       m.renderOrder = order;
       if (casts) m.castShadow = true;
       g.add(m);
     };
-    put(lying.mesh(this.ground, born), 1);
-    put(standing.mesh(this.sheds, born), 0, true);
-    put(parts.solid.mesh(bodyBox, solid, depth, born));
-    put(parts.posts.mesh(bodyBox, solid, depth, born));
-    put(parts.open.mesh(bodyBox, open, null, born), 2);
+    put('garden ground', lying.mesh(this.ground, born), 1);
+    put('garden sheds', standing.mesh(this.sheds, born), 0, true);
+    put('garden fences', parts.solid.mesh(bodyBox, solid, depth, born));
+    put('garden fences', parts.posts.mesh(bodyBox, solid, depth, born));
+    put('garden wire', parts.open.mesh(bodyBox, open, null, born), 2);
     this.putThings(p.things, heights, born, g);
     p.group = g;
     p.lod = lod;
@@ -346,6 +348,7 @@ export class Gardens {
       });
       g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(own, 2));
       m.computeBoundingSphere();
+      m.name = near ? 'garden shrubs' : leafy(kind) ? 'garden clumps' : 'garden things';
       m.receiveShadow = true;
       m.castShadow = kind !== THING.weed;
       if (leafy(kind)) m.customDepthMaterial = near ? this.shrubs.depth : this.clump;

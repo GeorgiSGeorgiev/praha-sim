@@ -152,7 +152,7 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Two low annexes of the 200** ((-6057, -1), (1402, -3760)) looked like part of a home by eye and are drawn as garages.
 - **Halls** have gates and a high strip of windows, but no roof lights or vents of their own yet.
 - **Outside the built area, so not checked:** Malešice incinerator and heating plant, Kačerov metro depot, Michle gasworks. The rules apply there as soon as a ring reaches them.
-- **Wastewater plant:** what the four grey tanks, the white silo with the red band, the middle buildings and the long hall are for stands in no source found; the panel says so. The old line is shut for rebuilding since October 2026, yet drawn as in the aerial photo (turning bridges, water in 11 of 19 basins). The bridges turn faster than real ones, the drained basins have shallow floors.
+- **Wastewater plant:** what the four grey tanks, the white silo with the red band, the middle buildings and the long hall are for stands in no source found; the panel says so. The old line is shut for rebuilding since October 2026, yet drawn as in the aerial photo (turning bridges, water in 11 of 19 basins). The bridges turn faster than real ones, the drained basins have shallow floors. Its models cost 0.5 ms of frame time on average over six views of the plant (35.7 against 35.2 without them), at most 1.2 (medium, UHD 630, 1080p, two runs each).
 
 ## Gardens and plots (2026-12-29)
 

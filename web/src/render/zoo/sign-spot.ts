@@ -1,13 +1,12 @@
 // Where the board of an enclosure stands: at one of the places where one looks in, with room for it before the wall or
 // fence. No three.js here: tests/unit/zoo-signs.test.ts runs it bare.
-import type { BarrierType, ZooFile } from './data';
+import type { BarrierType, Enclosure, ZooFile } from './data';
 
 /** Half the board's width (m), and the room its middle and its ends want to the nearest barrier or house. */
 export const HALF_M = 0.46;
 export const ROOM_M = 0.26;
 /** How far before the place one stands at, towards the yard; the nearest first. */
 const BEFORE_M = [0.42, 0.25, 0.1, -0.1, -0.3, -0.6, -0.9];
-/** Half the thickness of a barrier as barriers.ts draws it (m). */
 /** Half the thickness of a barrier as it is drawn (m); columns of basalt stand closer than boulders. */
 export const thickOf = (type: BarrierType, basalt = false): number =>
   type === 'rocks' && basalt ? 0.45 : (THICK_M[type] ?? THIN_M);
@@ -24,6 +23,15 @@ export function room(near: readonly number[], x: number, z: number): number {
     best = Math.min(best, Math.hypot(ax + t * dx - x, az + t * dz - z) - near[i + 4]!);
   }
   return best;
+}
+
+/** The barriers of one enclosure as stretches. */
+export function barriersOf(e: Pick<Enclosure, 'lines' | 'has'>): number[] {
+  const out: number[] = [];
+  for (const [type, , , l] of e.lines)
+    for (let i = 0; i + 3 < l.length; i += 2)
+      out.push(l[i]!, l[i + 1]!, l[i + 2]!, l[i + 3]!, thickOf(type, !!e.has.basalt));
+  return out;
 }
 
 /** Every barrier of the zoo and the outlines of its pavilions as stretches. */

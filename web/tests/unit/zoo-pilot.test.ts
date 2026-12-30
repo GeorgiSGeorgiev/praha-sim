@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { inRing, PLACE, type ZooFile } from '../../src/render/zoo/data';
 import { grow, lookOf } from '../../src/render/zoo/grow';
 import { apart, Herd, NOSE, type Animal, type Shape } from '../../src/render/zoo/herd';
-import { thickOf } from '../../src/render/zoo/sign-spot';
+import { barriersOf, room, thickOf } from '../../src/render/zoo/sign-spot';
 import { fallSpot } from '../../src/render/zoo/structures';
 import { FLIES } from '../../src/render/zoo/ways-of';
 
@@ -46,6 +46,7 @@ const spine = (a: Animal): [number, number, number, number] => {
 function live(i: number, cold: boolean, hour: number): { faults: string[]; out: number; steps: Set<string> } {
   const e = zoo.enclosures[i]!;
   const h = herdOf(i);
+  const walls = barriersOf(e);
   const t = { hour, cold, fed: false };
   h.settle(t);
   const faults = new Set<string>();
@@ -77,12 +78,9 @@ function live(i: number, cold: boolean, hour: number): { faults: string[]; out: 
       const nose = [0.9 * NOSE * a.row.L * a.scale * Math.cos(a.heading), 0.9 * NOSE * a.row.L * a.scale * Math.sin(a.heading)] as const; // prettier-ignore
       if (
         !door &&
-        a.to < 0 &&
-        !a.route.length &&
         a.doing !== 'sits high' &&
-        !inRing(e.ring, a.x + nose[0], a.z + nose[1])
+        (!inRing(e.ring, a.x + nose[0], a.z + nose[1]) || room(walls, a.x + nose[0], a.z + nose[1]) < 0)
       )
-        // prettier-ignore
         faults.add(`${a.species} has its head through the barrier, ${a.doing} at place ${a.at}`);
       const step = Math.hypot(a.x - was.x, a.z - was.z);
       const fly = a.doing === 'flies' ? 3 : 1;

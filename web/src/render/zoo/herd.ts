@@ -3,6 +3,7 @@
 // walks there. So none leaves, none walks through a thing or another. No three.js here: tests/unit/zoo runs it bare.
 import { Rng } from '../../core/rng';
 import { inRing, PLACE, type AnimalGroup, type Enclosure, type SpeciesRow } from './data';
+import { barriersOf, room } from './sign-spot';
 import {
   DRAFT,
   FLIES,
@@ -206,9 +207,11 @@ export class Herd {
    */
   private roomOf(g: AnimalGroup, row: SpeciesRow | undefined): boolean[] {
     const kinds = Array.from({ length: g.p.length / 4 }, (_, i) => g.p[4 * i + 2]!);
+    const walls = barriersOf(this.e);
     const to = kinds.map((kind, i) => {
       const [x, z] = [g.p[4 * i]!, g.p[4 * i + 1]!];
-      let d = edge(this.e.ring, x, z);
+      // to the barriers as thick as they are drawn: boulders reach a metre into the yard
+      let d = Math.min(edge(this.e.ring, x, z), room(walls, x, z));
       // (those that wade stand in the shallows, but not over the fence)
       if (kind === PLACE.water && row && !WADES.has(row.form))
         for (const q of [...this.pools.map((p) => p.rings), ...(this.e.ponds ?? [])])

@@ -208,8 +208,8 @@ export class Herd {
       let d = edge(this.e.ring, x, z);
       // (those that wade stand in the shallows, but not over the fence)
       if (kind === PLACE.water && row && !WADES.has(row.form))
-        for (const q of this.pools)
-          if (inRing(q.rings[0]!, x, z)) for (const ring of q.rings) d = Math.min(d, edge(ring, x, z));
+        for (const q of [...this.pools.map((p) => p.rings), ...(this.e.ponds ?? [])])
+          if (inRing(q[0]!, x, z)) for (const ring of q) d = Math.min(d, edge(ring, x, z));
       return d;
     });
     const best = (kind: number): number => Math.max(0, ...to.filter((_, i) => kinds[i] === kind));

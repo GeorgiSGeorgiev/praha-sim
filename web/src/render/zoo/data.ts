@@ -48,6 +48,8 @@ export interface Enclosure {
   /** Depth (m), 1 = water, rings (outer, then holes). */
   holes: [number, number, number[][]][];
   pools: number[][][];
+  /** The map's own water inside the yard (drawn with the city's water): rings as in `pools`. */
+  ponds?: number[][][];
   props: Prop[];
   doors: Spot[];
   gates: Spot[];
@@ -56,7 +58,7 @@ export interface Enclosure {
   /** x, z, heading, way, metres along it: where visitors stand and look in. */
   look: [number, number, number, number, number][];
   animals: AnimalGroup[];
-  has: Partial<Record<'roofed' | 'basalt' | 'stand' | 'terraces' | 'tiers' | 'site' | 'closed' | 'hotwire' | 'walk', boolean>>; // prettier-ignore
+  has: Partial<Record<'roofed' | 'basalt' | 'stand' | 'terraces' | 'tiers' | 'site' | 'closed' | 'hotwire' | 'walk', boolean>> & { /** Height (m) of a fall into its water. */ cascade?: number }; // prettier-ignore
   fact?: { cs: string; en: string };
   est: string[];
   conf: 'high' | 'medium' | 'low';

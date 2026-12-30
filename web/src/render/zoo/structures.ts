@@ -2,7 +2,7 @@
 // Arktida.
 import type { GroundAt } from './barriers';
 import { hash, MAT, SHEET, type Sheets, type Solid, type V3 } from './build';
-import { inRing, middle, type ZooFile } from './data';
+import { areaOf, inRing, middle, type ZooFile } from './data';
 import { poolLevel, roof } from './furniture';
 import { liftWorks } from './lift';
 import { facing } from './still';
@@ -44,15 +44,12 @@ export function arch(S: Solid, zoo: ZooFile, e: ZooFile['entrances'][number], g:
 
 type Task = [x: number, z: number, (S: Solid, T: Sheets) => void];
 
-/** Pools into which water falls over rocks, as photos on Wikimedia Commons show: how high (m). */
-const CASCADES: Readonly<Record<string, number>> = { 'sloni-zapad': 3.4, 'sloni-vychod': 2.6, lachtani: 2.4 };
-
 export function extras(zoo: ZooFile, g: GroundAt): Task[] {
   const [ax, az, bx, bz] = zoo.lift.ends as [number, number, number, number];
   const out: Task[] = [[(ax + bx) / 2, (az + bz) / 2, (S) => liftWorks(S, zoo, g)]];
   for (const e of zoo.enclosures) {
     const [mx, mz] = middle(e.ring);
-    const high = CASCADES[e.id];
+    const high = e.has.cascade;
     if (high) out.push([mx, mz, (S, T) => cascade(S, T, e, high, g)]);
     if (e.has.site) out.push([mx, mz, (S) => site(S, e.ring, g)]);
     if (e.has.stand && e.look.length) out.push([mx, mz, (S) => stand(S, e.look, g)]);
@@ -123,11 +120,13 @@ function stand(S: Solid, look: readonly (readonly number[])[], g: GroundAt): voi
   }
 }
 
-/** Blocks of sandstone piled up at the back of a pool, with water that runs over them. */
-function cascade(S: Solid, T: Sheets, e: ZooFile['enclosures'][number], high: number, g: GroundAt): void {
-  const pools = [...e.pools, ...e.holes.filter((h) => h[1]).map((h) => h[2])];
-  const pool = pools.sort((a, b) => b[0]!.length - a[0]!.length)[0];
-  if (!pool) return;
+/** Where water falls into the largest water of a yard: a place on its edge and the way out over it. */
+export function fallSpot(
+  e: ZooFile['enclosures'][number],
+): { x: number; z: number; ux: number; uz: number; pool: number[][] } | null {
+  const pools = [...e.pools, ...(e.ponds ?? []), ...e.holes.filter((h) => h[1]).map((h) => h[2])];
+  const pool = pools.sort((a, b) => areaOf(b[0]!) - areaOf(a[0]!))[0];
+  if (!pool) return null;
   const r = pool[0]!;
   // where the edge of the water is nearest to a barrier and furthest from the visitors: nobody walks there
   let best = -1;
@@ -142,7 +141,14 @@ function cascade(S: Solid, T: Sheets, e: ZooFile['enclosures'][number], high: nu
   const [mx, mz] = middle(r);
   const [x, z] = [r[best]!, r[best + 1]!];
   const d = Math.hypot(mx - x, mz - z) || 1;
-  const [ux, uz] = [(mx - x) / d, (mz - z) / d];
+  return { x, z, ux: (mx - x) / d, uz: (mz - z) / d, pool };
+}
+
+/** Blocks of sandstone piled up at the back of a pool, with water that runs over them. */
+function cascade(S: Solid, T: Sheets, e: ZooFile['enclosures'][number], high: number, g: GroundAt): void {
+  const spot = fallSpot(e);
+  if (!spot) return; // (the build and zoo-pilot.test.ts see to it that there is one)
+  const { x, z, ux, uz, pool } = spot;
   const level = poolLevel(pool, g);
   const y = g(x, z);
   if (Number.isNaN(y) || Number.isNaN(level)) return;

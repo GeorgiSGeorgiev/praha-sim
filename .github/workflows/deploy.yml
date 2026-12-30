@@ -69,7 +69,7 @@ jobs:
         with:
           path: data/raw
           # hashFiles() is only allowed inside steps, not in job-level env
-          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}-full
           restore-keys: raw-v1-
       - name: Build the layers (all stages before the traffic)
         if: steps.packed.outputs.cache-hit != 'true'
@@ -82,7 +82,9 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data/raw
-          key: ${{ steps.raw.outputs.cache-primary-key }}
+          # (cut off half way: kept under a name of its own, so that the next attempt goes on from there; under
+          # the full name it would count as complete and never be saved again)
+          key: ${{ steps.raw.outputs.cache-primary-key }}${{ job.status != 'success' && format('-part-{0}-{1}', github.run_id, github.run_attempt) || '' }}
       - uses: actions/upload-artifact@v4
         if: steps.packed.outputs.cache-hit != 'true'
         with:
@@ -128,7 +130,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}-full
           restore-keys: raw-v1-
       - name: Technical map and plots (stage 16)
         if: steps.packed.outputs.cache-hit != 'true'
@@ -218,7 +220,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}-full
           restore-keys: raw-v1-
       - uses: actions/download-artifact@v4
         if: steps.packed.outputs.cache-hit != 'true'
@@ -286,7 +288,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}-full
           restore-keys: raw-v1-
       - uses: actions/download-artifact@v4
         if: steps.packed.outputs.cache-hit != 'true'
@@ -357,7 +359,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/surface.py', 'pipeline/prague_pipeline/fetch/*.json', 'pipeline/prague_pipeline/areas.py') }}-full
           restore-keys: raw-v1-
       - uses: actions/download-artifact@v4
         if: steps.packed.outputs.cache-hit != 'true'

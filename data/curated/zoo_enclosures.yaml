@@ -91,9 +91,9 @@
   ground: sand
   front: [{ type: ropefence, height_m: 1.1 }, { type: ditch, height_m: 1.8 }]
   back: [{ type: rocks, height_m: 2.0 }]
-  has: { gates: 1, rocks: 14, feed: 2, trunks: 5, joins: sloni-vychod }
+  has: { gates: 1, rocks: 14, feed: 2, trunks: 5, joins: sloni-vychod, cascade: 3.4 }
   fact: { cs: "Návštěvnická trasa Údolím slonů měří půl kilometru.", en: "The visitor route through Elephant Valley is half a kilometre long." }
-  estimate: ["barrier heights", "outline traced"]
+  estimate: ["waterfall height and place", "barrier heights", "outline traced"]
   sources:
     - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/2257-udoli-slonu", title: "Zoo Praha", accessed: 2026-12-29 }
     - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }
@@ -146,9 +146,9 @@
   ground: rock
   front: [{ type: rail, height_m: 1.0 }, { type: glass, height_m: 1.9 }]
   back: [{ type: rocks, height_m: 3.4 }]
-  has: { gates: 1, pool: true, basalt: true, stand: true }
+  has: { gates: 1, pool: true, basalt: true, stand: true, cascade: 2.4 }
   fact: { cs: "Z tribuny pro 250 lidí je vidět bazén, skalní skluzavku i kamennou lávku.", en: "From a stand for 250 people you see the pool, the rock slide and the stone footbridge." }
-  estimate: ["count", "barrier heights", "outline traced"]
+  estimate: ["waterfall height and place", "count", "barrier heights", "outline traced"]
   sources:
     - { url: "https://www.zoopraha.cz/zvirata-a-expozice/kam-v-zoo/1479-lachtani", title: "Zoo Praha", accessed: 2026-12-29 }
     - { url: "https://www.openstreetmap.org/relation/2412567", title: "OpenStreetMap: Zoo Praha", accessed: 2026-12-29 }

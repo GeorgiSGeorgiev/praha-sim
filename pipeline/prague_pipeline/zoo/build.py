@@ -24,6 +24,7 @@ from .zone import closed, zone
 VERSION = 1
 HIDE_SHARE = 0.4  # a drawn house this far inside an aviary's outline is that aviary
 LIFT_CLEAR_M = 5.0  # on both sides of the chairlift: crowns keep off the chairs
+POND_M2 = 4.0  # less of the map's water in a yard is the grain of the drawing
 GAP_M = 0.6  # an outline may be open for so much in all: the grain of the drawing
 
 
@@ -172,6 +173,11 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
                 total["barrier_m"] += length
                 kinds[t] = kinds.get(t, 0.0) + length
                 lines.append([t, _r(h), side[0], _flat(q)])
+        ponds = [
+            r for g in shapely.get_parts(wet.intersection(e.ring)) if g.area > POND_M2 for r in _rings(g)
+        ]
+        if has.get("cascade") and not (ponds or f.pools or any(w for _, _, w in z.holes)):
+            problems.append(f"{e.id}: its waterfall has no water to fall into")
         src = e.rec["sources"][0]["url"]
         rows.append(
             {
@@ -184,6 +190,7 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
                 "lines": lines,
                 "holes": [[_r(d), w, r] for g, d, w in z.holes for r in _rings(g)],
                 "pools": [r for g in f.pools for r in _rings(g)],
+                "ponds": ponds,
                 "props": [[k, _r(x), _r(y), _r(a), _r(s)] for k, x, y, a, s in f.props],
                 "doors": [[_r(v) for v in d] for d in f.doors],
                 "gates": [[_r(v) for v in d] for d in f.gates],
@@ -195,7 +202,18 @@ def build(ctx, ground, bld) -> tuple[dict, dict]:
                     k: v
                     for k, v in has.items()
                     if k
-                    in ("roofed", "basalt", "stand", "terraces", "tiers", "site", "closed", "hotwire", "walk")
+                    in (
+                        "roofed",
+                        "basalt",
+                        "stand",
+                        "terraces",
+                        "tiers",
+                        "site",
+                        "closed",
+                        "hotwire",
+                        "walk",
+                        "cascade",
+                    )  # fmt: skip
                 },
                 **({"fact": e.rec["fact"]} if e.rec.get("fact") else {}),
                 "est": e.rec["estimate"],

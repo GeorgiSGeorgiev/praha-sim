@@ -244,7 +244,7 @@ gardens (`pack/walls.py`); fortifications, walls of historic gardens and curated
 Prague Zoo: every enclosure with its barriers, animals and places to look in from, the visitors' net of paths, the chairlift. Built and checked by
 `pp zoo --build` (problems end it with 1), `--publish` copies it and writes into `index.json`: `gone` (ids of mapped houses the zoo draws itself)
 , `goneAt` (their outlines: no door of theirs is drawn) and `bare` (its waters and the strip of the chairlift, where no tree is drawn). `--table` prints the enclosure table. Facts: `zoo_enclosures.yaml`,
-`zoo_species.yaml`, `zoo_pavilions.yaml`, `zoo_visit.yaml`. Coordinates are scene x, z in metres, angles `atan2(dz, dx)`.
+`zoo_species.yaml`, `zoo_pavilions.yaml`, `zoo_visit.yaml`. An enclosure's `ponds` are the map's own water inside it (the city draws it), `pools` the zoo's; `has.cascade` is the height (m) of a waterfall into its largest water. Coordinates are scene x, z in metres, angles `atan2(dz, dx)`.
 
 `{ version: 1, outline, species, enclosures, pavilions, gone, ways, steps, ends, nodes, paths, rock, cliff, lift, entrances, places, hours, talks }`
 - `species[id]`: names `cs`, `en`, `la`; `form` (which body), `L`, `H` (length, height, m), `winter` (1 = indoors in the cold), `src`.

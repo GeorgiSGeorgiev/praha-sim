@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { inRing, PLACE, type ZooFile } from '../../src/render/zoo/data';
 import { grow, lookOf } from '../../src/render/zoo/grow';
 import { apart, Herd, NOSE, type Animal, type Shape } from '../../src/render/zoo/herd';
+import { fallSpot } from '../../src/render/zoo/structures';
 import { FLIES } from '../../src/render/zoo/ways-of';
 
 const FILE = 'public/data/zoo.json';
@@ -123,6 +124,12 @@ describe.skipIf(!has)('the animals of the zoo', () => {
   it('all have a look of their own', () => {
     const drawn = new Set(zoo.enclosures.flatMap((e) => e.animals.map((g) => g.s)));
     expect([...drawn].filter((s) => !lookOf(s))).toEqual([]);
+  });
+
+  it('every waterfall of the facts has water to fall into', () => {
+    const falls = zoo.enclosures.filter((e) => e.has.cascade);
+    expect(falls.length).toBeGreaterThan(0);
+    expect(falls.filter((e) => !fallSpot(e)).map((e) => e.id)).toEqual([]);
   });
 
   it('stay where they belong on a summer day', { timeout: 120_000 }, () => {

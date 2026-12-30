@@ -146,6 +146,9 @@ const slim = (a: Animal): number => Math.min(0.2 * a.row.L, 0.3 * a.row.H + 0.1)
 /** From its middle to its nose, as a share of the body's length (a hippo's head is a quarter of it). */
 export const NOSE = 0.55;
 
+/** So much of it may lie on the bank of a pool, where nothing stands in the way. */
+const BANK = NOSE - 0.42;
+
 /** Room a keeper takes. */
 const GUEST_R = 0.6;
 
@@ -209,7 +212,7 @@ export class Herd {
       // (those that wade stand in the shallows, but not over the fence)
       if (kind === PLACE.water && row && !WADES.has(row.form))
         for (const q of [...this.pools.map((p) => p.rings), ...(this.e.ponds ?? [])])
-          if (inRing(q[0]!, x, z)) for (const ring of q) d = Math.min(d, edge(ring, x, z));
+          if (inRing(q[0]!, x, z)) for (const ring of q) d = Math.min(d, edge(ring, x, z) + BANK * row.L);
       return d;
     });
     const best = (kind: number): number => Math.max(0, ...to.filter((_, i) => kinds[i] === kind));

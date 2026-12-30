@@ -13,6 +13,7 @@ import {
   GREEN,
   GREEN_FAR,
   jetGeometry,
+  pondJetGeometry,
   stoneMaterial,
   wallFountainGeometry,
 } from './greens-look';
@@ -82,6 +83,7 @@ export class Greens {
   private readonly fountain = fountainGeometry();
   private readonly wallFountain = wallFountainGeometry();
   private readonly jet = jetGeometry();
+  private readonly pondJet = pondJetGeometry();
   private readonly jetMat = stoneMaterial();
   private readonly jets: THREE.InstancedMesh[] = [];
   private disposed = false;
@@ -227,6 +229,7 @@ export class Greens {
       [c.figures.map((f) => [f[0], f[1], 1]), this.figure, this.stone],
       [round, this.fountain, this.stone],
       [round, this.jet, this.jetMat],
+      [round, this.pondJet, this.jetMat],
       [c.fountains.filter((f) => f.length > 3), this.wallFountain, this.stone],
     ] as const;
     for (const [list, geo, mat] of spots) {
@@ -252,23 +255,27 @@ export class Greens {
         if (Number.isNaN(y)) return false;
         q.setFromAxisAngle(e, (x * 7.3 + z * 3.1) % 6.28);
         // a jet out of a pond has no basin
-        const pond = this.tiles.pondAt(x, z);
+        const pond = this.tiles.pondAt(x, z, 250);
         const sunk = !Number.isNaN(pond);
-        if (sunk && geo === this.fountain) {
-          m.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0).setPosition(x, pond, z));
+        if (sunk ? geo === this.fountain || geo === this.jet : geo === this.pondJet) {
+          m.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0).setPosition(x, y, z));
           continue;
         }
-        if (sunk) y = pond - 0.4;
-        const up = geo === this.figure ? 1 : Math.min(1.6, 0.6 + r * 0.2);
+        if (sunk) y = pond;
+        const up = sunk || geo === this.figure ? 1 : Math.min(1.6, 0.6 + r * 0.2);
         m.setMatrixAt(
           i,
-          new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(r, up, r)),
+          new THREE.Matrix4().compose(
+            new THREE.Vector3(x, y, z),
+            q,
+            new THREE.Vector3(sunk ? 1 : r, up, sunk ? 1 : r),
+          ),
         );
       }
-      m.castShadow = geo !== this.jet;
+      m.castShadow = geo !== this.jet && geo !== this.pondJet;
       m.receiveShadow = true;
       m.computeBoundingSphere();
-      if (geo === this.jet) this.jets.push(m);
+      if (geo === this.jet || geo === this.pondJet) this.jets.push(m);
       g.add(m);
     }
     c.group = g;

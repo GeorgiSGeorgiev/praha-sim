@@ -5,6 +5,7 @@
 // it passes under the crowns there it shows leaves instead of sky. (Houses are not in that picture.)
 import * as THREE from 'three';
 import { RIVER_GLINT } from '../air';
+import { SOFT_NOISE, softNoise } from '../noise';
 import { uShoreAt, uShoreTrees } from './shore-trees';
 import { XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 
@@ -31,13 +32,7 @@ varying vec3 vWaterCol;
 varying vec3 vWaterWp;
 uniform sampler2D uShoreTrees;
 uniform vec3 uShoreAt; // corner x, z of the picture, one over its size
-float aHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float aNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(aHash(i), aHash(i + vec2(1.0, 0.0)), f.x), mix(aHash(i + vec2(0.0, 1.0)), aHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+${softNoise('aNoise')}
 /** How much of the mirrored ray from p ends in the trees of the shore. */
 float shoreTrees(vec2 p, vec3 r, float far, float t) {
   if (far > ${MIRROR_M.toFixed(1)}) return 0.0;
@@ -109,6 +104,7 @@ export function waterMaterial(): THREE.MeshPhongMaterial {
   m.defines = { HAZE_PIXEL: '' };
   m.onBeforeCompile = (s) => {
     s.uniforms.uXray = XRAY;
+    Object.assign(s.uniforms, SOFT_NOISE);
     s.uniforms.uPond = uPond;
     s.uniforms.uShoreTrees = uShoreTrees;
     s.uniforms.uShoreAt = uShoreAt;
@@ -127,6 +123,6 @@ export function waterMaterial(): THREE.MeshPhongMaterial {
       .replace('#include <map_fragment>', COLOUR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MIRROR}`);
   };
-  m.customProgramCacheKey = () => 'praha-water-v7';
+  m.customProgramCacheKey = () => 'praha-water-v8';
   return m;
 }

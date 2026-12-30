@@ -8,7 +8,9 @@ import { fadeEase, fadeOut } from '../fade';
 import { WALL_BAND } from '../materials';
 import { desiredLod, distanceToBox, farDistanceToBox, type Box } from './lod';
 import type { MeshPool } from './mesh-pool';
+import { isWater } from '../style';
 import { ROAD_LIFT } from '../surface';
+import { poolLevel } from './pools';
 import { TileView, type GroundPalette } from './tile-view';
 
 /** Until the city can be used, tiles come in LOD 1 only this near (m); the rest is refined after. */
@@ -47,9 +49,6 @@ export interface TileStats {
 
 /** Tiles remembered by heightAt. */
 const H_CACHE = 4;
-
-/** The ground's class of water (pipeline landuse.py). */
-const WATER_CLASS = 14;
 
 export class TileManager {
   readonly root = new THREE.Group();
@@ -279,15 +278,9 @@ export class TileManager {
   }
 
   /** Level of the pond at a point; NaN: none there. */
-  pondAt(x: number, z: number): number {
+  pondAt(x: number, z: number, reach = 90): number {
     const v = this.viewAt(x, z);
-    if (!v?.pools || (v.classAt(x, z) & 127) !== WATER_CLASS) return NaN;
-    let [best, y] = [90 * 90, NaN];
-    for (let i = 0; i < v.pools.length; i += 3) {
-      const d = (v.pools[i]! - x) ** 2 + (v.pools[i + 2]! - z) ** 2;
-      if (d < best) [best, y] = [d, v.pools[i + 1]!];
-    }
-    return y;
+    return v?.pools && isWater(v.classAt(x, z)) ? poolLevel(v.pools, x, z, reach) : NaN;
   }
 
   /** Stones and plants along the shores of the near tiles. */

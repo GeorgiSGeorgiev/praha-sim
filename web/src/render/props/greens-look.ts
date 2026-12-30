@@ -317,3 +317,11 @@ export function jetGeometry(): THREE.BufferGeometry {
     ),
   ])!;
 }
+
+/** A jet out of a pond: a column of water that opens and falls back, and the foam where it lands (sizes: estimates). */
+export function pondJetGeometry(): THREE.BufferGeometry {
+  const up = lathe([[0.05, 0], [0.09, 1.6], [0.2, 2.7], [0.12, 3.1], [0, 3.2]], 8); // prettier-ignore
+  const fall = lathe([[0.16, 2.9], [0.42, 2.5], [0.62, 1.4], [0.72, 0]], 12); // prettier-ignore
+  const foam = new THREE.CircleGeometry(0.95, 18).rotateX(-Math.PI / 2).translate(0, 0.03, 0);
+  return mergeGeometries([painted(up, [0.92, 0.96, 1]), painted(fall, [0.78, 0.86, 0.92]), painted(foam, [0.5, 0.6, 0.64])])!; // prettier-ignore
+}

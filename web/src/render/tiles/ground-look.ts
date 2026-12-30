@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
 import { FIELD, FIELD_DECL } from '../field-lens';
+import { SOFT_NOISE, softNoise } from '../noise';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './open-cuts';
 import { uLeafDay } from '../weather-look';
@@ -21,12 +22,7 @@ uniform float uLeafDay;
 uniform vec2 uTreeWind;
 uniform sampler2D uCls;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float gNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+${softNoise('gNoise')}
 `;
 
 /**
@@ -58,7 +54,6 @@ const SURFACES = /* glsl */ `
     } else if (gClass == MEADOW || gClass == 25) {
       float tall = gNoise(q * vec2(1.1, 0.8)) * 0.5 + gNoise(q * 3.1) * 0.5;
       diffuseColor.rgb *= 1.0 + (tall - 0.5) * 0.5 * mid;
-      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * vec3(0.93, 0.9, 0.95);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.2, 0.1), 0.3 * smoothstep(0.55, 0.85, big) * mid);
       // flowers from May to August, each patch its own
       float bloom = smoothstep(118.0, 140.0, uLeafDay) * (1.0 - smoothstep(205.0, 240.0, uLeafDay));
@@ -75,10 +70,6 @@ const SURFACES = /* glsl */ `
       vec2 bend = q + 2.2 * vec2(some, big); // (no patch lies along the grid)
       float clover = smoothstep(0.5, 0.8, gNoise(mat2(0.8, 0.6, -0.6, 0.8) * bend * 0.45 + 21.0) * 0.65 + gNoise(bend * 1.9) * 0.35) * mid;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.9, 0.84), 0.75 * clover);
-      // mown grass is duller than paint, and dry on the rises
-      float dull = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
-      diffuseColor.rgb = mix(vec3(dull), diffuseColor.rgb, 0.8) * vec3(0.97, 0.9, 0.95);
-      diffuseColor.rgb = mix(diffuseColor.rgb, dull * vec3(1.25, 1.08, 0.62), 0.3 * smoothstep(0.55, 0.85, gNoise(q * 0.05 + 9.0)));
       if (shaded) {
         float bare_ = smoothstep(0.5, 0.75, big * 0.45 + some * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.165, 0.125, 0.08), 0.55 * bare_ * mid);
@@ -197,6 +188,13 @@ float gRim = 0.0; // 1 at the border between two kinds of ground, 0 from half a 
     // drier and greener patches: a slight hue shift with the large noise
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.1, 1.02, 0.8), clamp(patches - 0.45, 0.0, 1.0) * 0.7 * gk);
   }
+  if (uLens < 0.5) {
+    // grass is duller than paint, and dry on the rises; the same however far (it was a ring round the camera)
+    float dull = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+    vec3 real = mix(vec3(dull), diffuseColor.rgb, 0.8) * vec3(0.96, 0.9, 0.95);
+    real = mix(real, dull * vec3(1.25, 1.08, 0.62), 0.3 * smoothstep(0.55, 0.85, gNoise(vGroundWp.xz * 0.05 + 9.0)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, real, living * (1.0 - crowns));
+  }
   if (uLens < 0.5 && gDist < 280.0) {
     ${SURFACES}
   }
@@ -249,7 +247,7 @@ export function groundMaterial(
   m.onBeforeCompile = (s) => {
     lampLit(s, `diffuseColor.rgb * ${ZOO_GROUND_LAMP}`);
     s.uniforms.uLens = shared.uLens;
-    Object.assign(s.uniforms, FIELD);
+    Object.assign(s.uniforms, FIELD, SOFT_NOISE);
     s.uniforms.uTreeRadius = uTreeRadius;
     s.uniforms.uCls = { value: classes };
     s.uniforms.uLeafDay = uLeafDay;
@@ -280,6 +278,6 @@ export function groundMaterial(
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${DAPPLES}\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v15-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v17-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

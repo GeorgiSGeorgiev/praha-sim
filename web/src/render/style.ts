@@ -83,6 +83,8 @@ export const GROUND_NATURAL: Record<number, string> = {
 
 /** Ground class under a drawn water piece (pack/ground.py): the terrain is cut away there. */
 export const WATER_MESH_CLASS = 31;
+/** Water in the ground's raster: what a drawn piece covers, and the rest (pipeline landuse.py); any flag. */
+export const isWater = (cls: number): boolean => (cls & 127) === WATER_MESH_CLASS || (cls & 127) === 14;
 
 /** Flag on a ground class that lies under tree crowns (pack/ground.py). */
 export const CANOPY_FLAG = 128;

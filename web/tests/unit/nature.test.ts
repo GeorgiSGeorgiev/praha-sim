@@ -1,4 +1,6 @@
 // Stones and plants along the shores, and what grows in meadows and woods.
+import { isWater } from '../../src/render/style';
+import { poolLevel } from '../../src/render/tiles/pools';
 import { describe, expect, it } from 'vitest';
 import { REACH_M, ROW, sow, THING } from '../../src/render/nature/sow';
 import { natureShapes } from '../../src/render/nature/shapes';
@@ -40,6 +42,17 @@ describe('shores', () => {
     }
     expect(shoreThings([pond(RIVER)], () => 10.2)).toHaveLength(0);
     expect(shoreThings([pond(POND)], () => 13)).toHaveLength(0);
+  });
+});
+
+describe('the level of a pond', () => {
+  it('is known on the water a drawn piece covers, also under trees, and only near its shore', () => {
+    for (const c of [31, 14, 31 | 128]) expect(isWater(c)).toBe(true);
+    for (const c of [15, 34, 255]) expect(isWater(c)).toBe(false);
+    const pools = [0, 178, 0, 100, 179, 0];
+    expect(poolLevel(pools, 10, 0, 90)).toBe(178);
+    expect(poolLevel(pools, 60, 0, 90)).toBe(179);
+    expect(poolLevel(pools, 300, 0, 90)).toBeNaN();
   });
 });
 

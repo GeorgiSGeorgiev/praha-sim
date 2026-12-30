@@ -1,5 +1,5 @@
 // The ground of the zoo's enclosures in the terrain's own shader (tiles/ground-look.ts): one picture of the zoo says
-// where it is sand, bare earth or rock instead of lawn, and where a ditch or a pool is cut out of it. Empty until
+// where it is sand, bare earth, rock or concrete instead of lawn, and where a ditch or a pool is cut out of it. Empty until
 // the zoo is loaded (layer.ts), so the rest of the city pays one texture read.
 import * as THREE from 'three';
 import type { Enclosure, ZooFile } from './data';
@@ -52,9 +52,20 @@ if (zooGround.r + zooGround.g + zooGround.b > 0.01 && uLens < 0.5) {
   diffuseColor.rgb = mix(diffuseColor.rgb, earth, k.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, sand, k.r);
   diffuseColor.rgb = mix(diffuseColor.rgb, stone, k.b * mix(0.28 + 0.5 * step(0.6, zn), 1.0, steep));
-  living *= 1.0 - max(k.r, max(k.g, 0.8 * k.b));
+  // all three at once: poured concrete in slabs, stained by water and trodden dark
+  float slab = min(zooGround.r, min(zooGround.g, zooGround.b));
+  slab = smoothstep(0.4, 0.6, slab + (zn - 0.5) * 0.08) * uZooOn;
+  vec2 joint = abs(fract(zp * 0.32 + 0.5) - 0.5) / 0.32;
+  float line = (1.0 - smoothstep(0.02, 0.05, min(joint.x, joint.y))) * near;
+  vec3 poured = vec3(0.36, 0.345, 0.315) * (0.74 + 0.42 * zn + 0.1 * grain) * (1.0 - 0.3 * line);
+  diffuseColor.rgb = mix(diffuseColor.rgb, poured, slab);
+  living *= 1.0 - max(slab, max(k.r, max(k.g, 0.8 * k.b)));
 }
 `;
+
+/** What reaches a yard of the street light, which else takes all ground that is not green for paving. */
+export const ZOO_GROUND_LAMP =
+  '(1.0 - 0.9 * uZooOn * smoothstep(0.02, 0.25, max(zooGround.r, max(zooGround.g, zooGround.b))))';
 
 type Weights = readonly [sand: number, earth: number, rock: number];
 const LOOK: Record<Enclosure['g'], Weights> = {
@@ -64,7 +75,7 @@ const LOOK: Record<Enclosure['g'], Weights> = {
   gravel: [0.8, 0, 0.3],
   dirt: [0, 1, 0],
   rock: [0.25, 0, 1],
-  concrete: [0.5, 0, 0.6],
+  concrete: [1, 1, 1],
 };
 
 /** Paints the picture. `box`: x0, z0, x1, z1. */

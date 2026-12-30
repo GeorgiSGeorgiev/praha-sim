@@ -70,7 +70,8 @@ export function solidMaterial(): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
   m.defines = { MAX_OUTAGES };
   m.onBeforeCompile = (s) => {
-    lampLit(s, 'diffuseColor.rgb');
+    // (the lamps stand along the paths: little of their light reaches the yards)
+    lampLit(s, 'diffuseColor.rgb * 0.22');
     s.uniforms.uSnowZ = shared.uSnow;
     s.uniforms.uZooIn = uZooIn;
     s.uniforms.uXray = XRAY;
@@ -94,7 +95,7 @@ export function solidMaterial(): THREE.MeshLambertMaterial {
       )
       .replace('#include <map_fragment>', GRAIN);
   };
-  m.customProgramCacheKey = () => 'zoo-solid-v1';
+  m.customProgramCacheKey = () => 'zoo-solid-v2';
   return m;
 }
 

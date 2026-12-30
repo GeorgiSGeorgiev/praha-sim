@@ -252,7 +252,7 @@ export function animalMaterial(poses: Poses): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
   m.defines = { MAX_OUTAGES };
   m.onBeforeCompile = (s) => {
-    lampLit(s, 'diffuseColor.rgb');
+    lampLit(s, 'diffuseColor.rgb * 0.22'); // (as look.ts)
     s.uniforms.uPose = { value: poses.texture };
     s.uniforms.uNight = shared.uNight;
     s.uniforms.uXray = XRAY;
@@ -271,6 +271,6 @@ export function animalMaterial(poses: Poses): THREE.MeshLambertMaterial {
       )
       .replace('#include <map_fragment>', COAT_GLSL);
   };
-  m.customProgramCacheKey = () => 'zoo-animal-v1';
+  m.customProgramCacheKey = () => 'zoo-animal-v2';
   return m;
 }

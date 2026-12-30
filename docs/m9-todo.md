@@ -187,3 +187,13 @@ Whole map; "before" is the build of ring 1.
 - **Insides** of the pavilions are not modelled; the card of a pavilion lists what lives there.
 - **Sounds:** no free recordings of the animals yet.
 - **Arktida** is a building site until its opening (expected July 2028, not certain); the shoebill's place is closed until May 2027. Both need a look at the zoo's website then.
+
+## Parks, trees and waters (2026-12-30)
+
+- **Tree cover** (`pp trees`): the surface model has trees over 38.3 % of the ground without houses, the simulation draws 34.3 % (6.4 % before) and stands where the real ones stand for 81 %. 49 of 7,585 squares of 1 ha still differ by more than 20 points (5,174 before). Forest .94 real, .85 drawn; parks .49 and .45; residential .43 and .30. Crowns are drawn a little smaller than measured, and trees in houses, doors and lanes are left out.
+- **The largest "missing" squares** ((1141, 491), (1127, 392), (1055, 603)) lie along the main station, where roofs stand over the tracks that the building data lacks: by its position a fault of the comparison, not checked on the photo.
+- **Kinds of trees:** from the city's survey, OSM, the memorial list and the park's sign; every other tree gets one by the sources' mix for its park, its height and its shape. Weeping willows by the ponds have no open position.
+- **Estimates:** which bridge of Stromovka has the bent handrails (all three wooden ones over water have them), depths of the ponds, months of the water plants, the height of the Šlechta restaurant.
+- **Divoká Šárka** lies outside the built area; its trees and sights are researched (`data/curated/parks/divoka-sarka.yaml`) for the ring that reaches it.
+- **Not made:** people who read or feed the birds, roots above the ground, the small bumps of a meadow finer than the 5 m height data.
+- **People at play** are drawn near the camera only and do not walk home; where a group stands is an estimate.

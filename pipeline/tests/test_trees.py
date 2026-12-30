@@ -181,3 +181,25 @@ def test_no_slim_tree_is_guessed_a_weeping_willow():
     kind = tree_kinds.guess(x, y, h, w, np.full(3000, "water", object), np.full(3000, None, object))
     willow = kind == tree_kinds.ID["willow"]
     assert willow.sum() > 100 and (w / h)[willow].min() >= 0.55
+
+
+def test_two_surveys_of_one_tree_are_one_tree():
+    import pandas as pd
+
+    from prague_pipeline import trees
+
+    def rows(xs, source, **more):
+        return pd.DataFrame(
+            {"x": xs, "y": [0.0] * len(xs), "leaf": None, "known": None, "tagged_m": float("nan")}
+            | {"source": source, "osm_id": None}
+            | more
+        )
+
+    ipr = rows([0.0, 20.0, 24.0], "ipr", leaf="broadleaved")
+    # 4 m off its only neighbour: the same tree, a conifer; 4.4 m off a tree with a nearer one: another
+    osm = rows([4.0, 28.4, 24.5, 40.0], "osm_node", leaf=["needleleaved", None, None, None])
+    got = trees.merge_ipr(ipr, osm)
+    assert sorted(got["x"]) == [0.0, 20.0, 24.0, 28.4, 40.0]
+    assert got.loc[got["x"] == 0.0, "leaf"].item() == "needleleaved"
+    # points sampled along a row are no survey: only the short distance counts
+    assert len(trees.merge_ipr(ipr, rows([4.0], "osm_row"))) == 4

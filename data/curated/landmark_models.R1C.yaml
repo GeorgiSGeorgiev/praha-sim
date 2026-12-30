@@ -358,8 +358,8 @@
       battlements_m: { value: 0.9, estimate: true }
       spirelets: { count: 4, base_m: { value: 17, estimate: true }, top_m: { value: 20, measured: osm }, dia_m: { value: 0.9, estimate: true } }
       openings_style: church
-  colours: { wall: "#E6D3A8", roof: "#6B6E70", trim: "#F1E7CC", estimate: true }
-  materials: { wall: plaster, roof: metal }
+  colours: { wall: "#EFE4CB", roof: "#8C5F4C", trim: "#F7F1E2", estimate: true }  # user's picture from the ponds, 2026-12-29: cream walls, red-brown roof
+  materials: { wall: plaster, roof: roof_tiles }
   window: lancet
   sources:
     - { url: "https://cs.wikipedia.org/wiki/M%C3%ADstodr%C5%BEitelsk%C3%BD_letohr%C3%A1dek", title: "cs.wikipedia: round pilasters, eight bays south, traceried parapet, stair tower at the west corner (fact cross-check)", accessed: 2026-12-29 }

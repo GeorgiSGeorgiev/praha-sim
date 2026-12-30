@@ -1,0 +1,12 @@
+# Single striking trees that no sign names. Their species is an estimate from how they look: the colour of the crown
+# on the city's orthophoto, or the tree's shape in a picture of the place. Same form as the park signs
+# (pipeline tree_special.py), and given only to the crown at that very place.
+verified: 2026-12-30
+estimate: true
+within_m: 5
+sources:
+  - { title: "Orthophoto of Prague, IPR Praha (dark red crown on the terrace side of the Petschek Villa)", url: "https://geoportalpraha.cz/", accessed: 2026-12-30 }
+  - { title: "OSM: conifer beside the pond Slunečnice (the tall feathery conifer of the user's picture of the ponds, 2026-12-29)", url: "https://www.openstreetmap.org/#map=19/50.106528/14.417197", accessed: 2026-12-30 }
+trees:
+  - { n: 1, taxon: "Fagus sylvatica 'Purpurea'", lat: 50.100207, lon: 14.405530, note: "beside the terrace of the Petschek Villa, Bubeneč" }
+  - { n: 2, taxon: "Taxodium distichum", lat: 50.106528, lon: 14.417197, note: "tall conifer on the tongue of land by the ponds in Stromovka" }

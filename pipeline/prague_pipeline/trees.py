@@ -4,8 +4,8 @@ Where a tree stands comes from, in this order:
 1. IPR Praha "Sdílená data o zeleni – vegetační prvky – body", elements coded as a single tree (kod_vp = 71):
    real positions in parks and streets, kept by the districts, TSK and the city (data base © IPR Praha, CC
    BY 4.0), with conifer, broadleaf or fruit tree but no species.
-2. OSM `natural=tree` nodes not within MERGE_M of an IPR tree, with their species where tagged, and
-   `natural=tree_row` lines sampled every ROW_SPACING m (ODbL).
+2. OSM `natural=tree` nodes that are not an IPR tree already (MERGE_M, PAIR_M), with their species where tagged,
+   and `natural=tree_row` lines sampled every ROW_SPACING m (ODbL).
 3. The surface model of ČÚZK (canopy.py): every other crown of the city, in woods, parks and private
 gardens.
 
@@ -30,6 +30,9 @@ from .pack.raster import fill
 ROW_SPACING = 8.0
 KIND = {"broadleaved": 0, "needleleaved": 1}
 MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
+# ... and so is one up to here where each is the other's nearest: two surveys of one tree (a tall conifer
+# by the Slunečnice pond stood twice, 4 m apart, 2026-12-30)
+PAIR_M = 5.0
 IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
 IPR_FRUIT = 3  # kod_drevin 3: fruit trees
 YOUNG_M = 4.0  # height of a surveyed tree the surface model shows nothing of (estimate)
@@ -152,23 +155,31 @@ def from_ipr(points: gpd.GeoDataFrame) -> pd.DataFrame:
 
 
 def merge_ipr(ipr: pd.DataFrame, osm_trees: pd.DataFrame) -> pd.DataFrame:
-    """IPR trees plus the OSM trees (nodes, row samples) that are not within MERGE_M of one. A species that
-    OSM knows goes to the IPR tree at its place."""
+    """IPR trees plus the OSM trees (nodes, row samples) that are not one of them. The species and the kind of
+    leaf that OSM knows go to the IPR tree at its place."""
     if not len(ipr):
         return osm_trees
     if not len(osm_trees):
         return ipr
     tree = shapely.STRtree(shapely.points(ipr["x"].to_numpy(), ipr["y"].to_numpy()))
     q = shapely.points(osm_trees["x"].to_numpy(), osm_trees["y"].to_numpy())
-    near = tree.query_nearest(q, max_distance=MERGE_M, all_matches=False)
+    near, dist = tree.query_nearest(q, max_distance=PAIR_M, all_matches=False, return_distance=True)
+    first = np.full(len(ipr), np.inf)
+    np.minimum.at(first, near[1], dist)
+    node = osm_trees["source"].to_numpy(dtype=object)[near[0]] == "osm_node"
+    near = near[:, (dist <= MERGE_M) | (node & (dist <= first[near[1]]))]
     keep = np.ones(len(osm_trees), dtype=bool)
     keep[near[0]] = False
     known = ipr["known"].to_numpy(dtype=object).copy()
+    leaf = ipr["leaf"].to_numpy(dtype=object).copy()
     theirs = osm_trees["known"].to_numpy(dtype=object)
+    leaves = osm_trees["leaf"].to_numpy(dtype=object)
     for i, j in zip(near[0], near[1], strict=True):
+        if leaves[i] in KIND:
+            leaf[j] = leaves[i]
         if theirs[i] is not None and theirs[i] == theirs[i]:
             known[j] = theirs[i]
-    return pd.concat([ipr.assign(known=known), osm_trees[keep]], ignore_index=True)
+    return pd.concat([ipr.assign(known=known, leaf=leaf), osm_trees[keep]], ignore_index=True)
 
 
 def _mask(

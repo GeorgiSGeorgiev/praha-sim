@@ -151,6 +151,8 @@ def guess(x, y, height, width, place: np.ndarray, leaf: np.ndarray, own_mix=()) 
     out[narrow] = np.where(own[narrow] < 0.55, ID["spruce"], ID["poplar"])
     wide = slim > 0.62
     out[wide & np.isin(out, [ID["spruce"], ID["thuja"], ID["poplar"]])] = ID["maple"]
+    # a willow's curtains need room: a slim one is something else
+    out[(slim < 0.55) & (out == ID["willow"])] = ID["alder"]
     tall_fruit = (height > 9.5) & np.isin(
         out, [ID["fruit"], ID["cherry"], ID["magnolia"], ID["thuja"], ID["yew"]]
     )

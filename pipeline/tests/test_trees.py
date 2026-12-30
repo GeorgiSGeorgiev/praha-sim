@@ -172,3 +172,12 @@ def test_a_park_has_the_trees_its_sources_name():
     )  # fmt: skip
     fruit = np.isin(kind, [tree_kinds.ID["fruit"], tree_kinds.ID["cherry"]])
     assert fruit.mean() > 0.8
+
+
+def test_no_slim_tree_is_guessed_a_weeping_willow():
+    rng = np.random.default_rng(5)
+    x, y = rng.uniform(0, 4000, 3000), rng.uniform(0, 4000, 3000)
+    h, w = rng.uniform(7, 25, 3000), rng.uniform(3, 14, 3000)
+    kind = tree_kinds.guess(x, y, h, w, np.full(3000, "water", object), np.full(3000, None, object))
+    willow = kind == tree_kinds.ID["willow"]
+    assert willow.sum() > 100 and (w / h)[willow].min() >= 0.55

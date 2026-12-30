@@ -65,7 +65,9 @@ def test_buildings_have_valid_geometry_heights_and_unique_ids(area):
 @area_param
 def test_population_rebuild_is_identical(area, tmp_path):
     src = DATA_BUILD / area
-    for dep in ("01_boundaries", "03_buildings"):
+    if not (src / "13_use").exists():
+        pytest.skip("needs 13_use")
+    for dep in ("01_boundaries", "03_buildings", "13_use"):
         shutil.copytree(src / dep, tmp_path / area / dep)
     ctx = Context.for_area(area, raw_root=DATA_RAW, build_root=tmp_path)
     run_stage(ctx, "09_population", p09)

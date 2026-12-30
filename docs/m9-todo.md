@@ -177,7 +177,7 @@ Whole map; "before" is the build of ring 1.
 
 ## Prague Zoo (2026-12-30)
 
-116 enclosures, 797 animals, 149 species; `pp zoo --build` finds no problem, `web/tests/unit/zoo*` hold the rules.
+116 enclosures with 797 animals of 138 species (149 with those that live only in pavilions); `pp zoo --build` finds no problem, `web/tests/unit/zoo*` hold the rules.
 - **Nearly all barriers are estimates:** kinds and heights are read from photos or chosen to suit the animal; the panel says so. Numbers of animals are estimates too, except where the zoo names them.
 - **Two crowds:** the city's pedestrians come to the zoo as to any sight; its own visitors appear and dissolve softly at the four entrances. Nobody walks from the bus stop or the car park through to an enclosure.
 - **Trees keep their mapped place:** at a few enclosures (moose, parrots, polar bears north) a trunk stands right before a place where one looks in.

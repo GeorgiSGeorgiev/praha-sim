@@ -62,6 +62,8 @@ async function start(): Promise<void> {
   (window as unknown as { __praha: unknown }).__praha = {
     ready: () => app.isReady(),
     idle: () => app.tiles.idle,
+    // level of detail of the tile at a place (0: the full one, -1: none yet)
+    lodAt: (x: number, z: number) => app.tiles.lodAt(x, z),
     stats: () => app.stats(),
     fairStats: () => app.fairStats(),
     boatStats: () => app.boatStats(),

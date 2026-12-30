@@ -6,7 +6,7 @@ test.describe('the zoo', () => {
   const s = sharedPage('?pause=1&tier=low&weather=clear&season=summer&t=11:00');
   type Zoo = {
     look(x: number, z: number, d: number, h: number, p: number): void;
-    app: { tiles: { lodAt(x: number, z: number): number } };
+    lodAt(x: number, z: number): number;
     zooAnimal(id: string): { x: number; z: number; size: number } | null;
     zooStats(): { ready?: boolean; idle?: boolean };
   };
@@ -31,7 +31,7 @@ test.describe('the zoo', () => {
       () => {
         const z = (window as unknown as { __praha: Zoo }).__praha;
         const a = z.zooAnimal('sloni-zapad')!;
-        return z.app.tiles.lodAt(a.x, a.z) === 0;
+        return z.lodAt(a.x, a.z) === 0;
       },
       null,
       { timeout: 90_000 },

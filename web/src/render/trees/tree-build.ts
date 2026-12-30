@@ -114,13 +114,16 @@ function clumpsOf(k: TreeKind, seed: number): Clump[] {
   const H = 1 - k.bole;
   for (let i = 0; i < k.clumps; i++) {
     const h = (n: number): number => hash(i + seed * 31, n);
-    const t = (i + 0.5) / k.clumps;
+    // a cone needs most of its groups below, where it is widest: spread by area, not by height
+    const u = (i + 0.5) / k.clumps;
+    const cone = k.profile[0] > 0.9 && k.habit === 'clumps';
+    const t = cone ? 1 - Math.sqrt(1 - u) : u;
     const wide = crownRadius(k, t);
     const r = R * k.clump * (0.8 + 0.4 * h(1)) * (0.62 + 0.38 * wide);
     const a = i * GOLDEN + h(2) * 0.9;
     // every fourth fills the middle; the crown's edge is where a group's own edge reaches it
     const reach = Math.max(0, R * wide - r * 0.82) * (i % 4 === 3 ? 0.35 : 0.88 + 0.2 * h(3));
-    const y = k.bole + H * (0.07 + 0.88 * t) - (t > 0.8 ? r * k.flat * 0.55 : 0);
+    const y = k.bole + H * (cone ? 0.01 + 0.94 * t : 0.07 + 0.88 * t) - (t > 0.8 ? r * k.flat * 0.55 : 0);
     out.push({ at: [Math.cos(a) * reach, y, Math.sin(a) * reach], r });
   }
   return out;

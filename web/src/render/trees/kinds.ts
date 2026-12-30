@@ -88,7 +88,7 @@ export const KINDS: readonly TreeKind[] = [
   // prettier-ignore
   { id: 'pine', habit: 'clumps', sprite: 'tuft', aspect: 0.5, bole: 0.46, profile: [0.6, 1, 0.98, 0.74, 0.3], clumps: 13, clump: 0.4, flat: 0.5, card: 0.09, trunk: 0.017, rise: 0.15, bark: [0.33, 0.18, 0.1], leaf: [0.075, 0.15, 0.075], fresh: [0.11, 0.2, 0.08], autumn: [DULL, DULL], evergreen: true, late: 0 },
   // prettier-ignore
-  { id: 'redwood', habit: 'clumps', sprite: 'plume', aspect: 0.42, bole: 0.05, profile: [0.98, 0.92, 0.72, 0.44, 0.1], clumps: 27, clump: 0.27, flat: 0.5, card: 0.08, trunk: 0.021, rise: 0.05, bark: [0.29, 0.16, 0.1], leaf: [0.14, 0.235, 0.06], fresh: [0.29, 0.42, 0.11], autumn: [[0.5, 0.25, 0.06], [0.44, 0.33, 0.07]], late: 9 },
+  { id: 'redwood', habit: 'clumps', sprite: 'plume', aspect: 0.42, bole: 0.03, profile: [0.98, 0.92, 0.72, 0.44, 0.1], clumps: 27, clump: 0.27, flat: 0.5, card: 0.08, trunk: 0.021, rise: 0.05, bark: [0.29, 0.16, 0.1], leaf: [0.14, 0.235, 0.06], fresh: [0.29, 0.42, 0.11], autumn: [[0.5, 0.25, 0.06], [0.44, 0.33, 0.07]], late: 9 },
   // prettier-ignore
   { id: 'yew', habit: 'bush', sprite: 'spray', aspect: 0.85, bole: 0.02, profile: [0.86, 1, 0.9, 0.66, 0.2], clumps: 17, clump: 0.38, flat: 1, card: 0.12, trunk: 0.03, rise: 0.5, bark: [0.22, 0.12, 0.08], leaf: [0.035, 0.085, 0.032], fresh: [0.09, 0.16, 0.04], autumn: [DULL, DULL], evergreen: true, late: 0 },
   // prettier-ignore

@@ -58,6 +58,15 @@ def near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
     return out
 
 
+def near_trees(inp: Inputs, tx: int, tz: int) -> np.ndarray | None:
+    """The tile's trees and those of the tiles round it: crowns reach over the border."""
+    if inp.trees is None:
+        return None
+    got = [inp.trees.get((tx + dx, tz + dz)) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
+    got = [t for t in got if t is not None and len(t)]
+    return np.concatenate(got) if got else None
+
+
 def _lines_section(lines: list[TileLine], tx: int, tz: int, base: int) -> list[Arr]:
     if not lines:
         return [Arr(np.empty(0, np.uint8))] * 4 + [Arr(np.empty(0, np.uint16))] * 3
@@ -150,7 +159,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
         0,
         inp.ipr,
         inp.osm,
-        (inp.trees or {}).get((tx, tz)),
+        near_trees(inp, tx, tz),
         water_here,
         inp.vineyards,
         inp.over,

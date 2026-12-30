@@ -2,7 +2,7 @@
 
 The trees are found on what IPR calls land, the drawn water is IPR's and OSM's together (water.bodies). Where
 only OSM has water, trees stood in it. Trees that grow close together there are an islet or a bank OSM draws
-too wide: that ground stays land. Single ones go: a trunk by the shore steps onto it, one farther out is left out.
+too wide: that ground stays land. Single ones go: a trunk by the shore steps onto it, one farther out goes.
 """
 
 from __future__ import annotations

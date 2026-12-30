@@ -55,3 +55,17 @@ def test_no_strip_of_path_ground_beside_a_drawn_path_but_squares_stay():
     at = lambda x, z: px[int(z * s), int(x * s)]  # noqa: E731
     assert at(50, 102.6) == GRASS and at(300, 103.4) == GRASS
     assert at(165, 115) == path and at(50, 301.5) == path
+
+
+def test_the_wood_floor_goes_on_over_the_border_of_a_tile():
+    from prague_pipeline.pack import ground
+
+    g = np.arange(0, 200, 8.0)
+    x, z = np.meshgrid(g + 900, g + 300)
+    n = x.size
+    wood = np.column_stack([x.ravel(), z.ravel(), np.full(n, 18.0), np.zeros(n), np.full(n, 10.0)])
+    park = ground.Layer(np.array([shapely.box(0, 0, 2000, 1000)], dtype=object), np.array([15]))
+    none = ground.Layer(np.empty(0, dtype=object), np.empty(0))
+    left, right = (ground.tile_raster(t, 0, 0, park, none, wood) & 127 for t in (0, 1))
+    same = (left[:, -1] == ground.WOOD_FLOOR) == (right[:, 0] == ground.WOOD_FLOOR)
+    assert (left[:, -1] == ground.WOOD_FLOOR).sum() > 150 and same.mean() > 0.99

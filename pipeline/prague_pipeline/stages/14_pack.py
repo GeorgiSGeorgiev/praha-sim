@@ -225,6 +225,7 @@ def run(ctx: Context) -> StageReport:
     inp.meadows = Layer(osm_scene[left], np.full(int(left.sum()), MEADOW)) if left.any() else None
     rep.counts["meadows"] = int(left.sum())
     inp.paths = tuple(Layer(g, np.ones(len(g), np.uint8)) for g in path_edges.ribbons(lines))
+    ctx.log.info("pack: ground of the plots")
     known = dtm_ground.shapes(ctx)
     inp.plots = Layer(*known[:2]) if known else None
     inp.yards = Layer(*known[2:]) if known and len(known[2]) else None
@@ -327,6 +328,7 @@ def run(ctx: Context) -> StageReport:
         arr = np.concatenate([arr, more])
         arr, rep.counts["trees_cleared_at_works"] = landmarks.works.clear_trees(arr, lm_json["landmarks"])
         # no trunk stands where a body passes, no crown hangs into a lorry (pack/street_trees.py)
+        ctx.log.info("pack: trees and the vehicles' room")
         room, rep.counts["vehicle_room"] = vehicle_room.load(ctx, arr[:, :2])
         keep_off = np.concatenate([street_trees.others(ctx, prints), steps_built.room])
         arr, rep.counts["street_trees"] = street_trees.settle(arr, room, prints, keep_off)

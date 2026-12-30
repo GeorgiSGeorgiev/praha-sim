@@ -38,6 +38,7 @@ WOOD_FLOOR = 34
 MEADOW_ON = (15, 17, 18, 24)  # park, trees, grass, orchard
 WOOD_ON = (15, 16, 17, 18, 21, 25, MEADOW)  # and forest, cemetery, wetland; gardens keep their own ground
 WOOD_REACH = 2  # canopy pixels round a pixel that count: closed crowns within 10 m
+WOOD_RIM = WOOD_REACH + 1  # pixels of the next tiles needed for that
 WOOD_SHARE = 0.72
 # Tree canopy painted into the ground of far tiles (landuse.CLASSES 30): LOD 0 tiles draw every
 # tree, LOD 1 tiles draw them out to the tier's tree distance and LOD 2 tiles none, so from afar the
@@ -76,13 +77,13 @@ def split_forms(ipr):
     return ipr[flat], ipr[~flat]
 
 
-def canopy_mask(trees: np.ndarray, tx: int, tz: int) -> np.ndarray:
+def canopy_mask(trees: np.ndarray, tx: int, tz: int, rim: int = 0) -> np.ndarray:
     """(CANOPY_RES, CANOPY_RES) bool, rows = z: pixel centres under a tree crown. `trees` rows:
-    x, z (scene metres), height (m), flags, crown width (m)."""
-    n = CANOPY_RES
-    res = TILE_SIZE / n
+    x, z (scene metres), height (m), flags, crown width (m). `rim`: so many pixels more on every side."""
+    res = TILE_SIZE / CANOPY_RES
+    n = CANOPY_RES + 2 * rim
     mask = np.zeros((n, n), dtype=bool)
-    x0, z0 = tx * TILE_SIZE, tz * TILE_SIZE
+    x0, z0 = tx * TILE_SIZE - rim * res, tz * TILE_SIZE - rim * res
     for x, z, _, _, crown in trees:
         r = max(CANOPY_MIN_R, 0.5 * float(crown))
         c0 = max(0, int((x - r - x0) / res))
@@ -110,12 +111,12 @@ def paint_canopy(canvas: np.ndarray, mask: np.ndarray) -> int:
 
 
 def closed_canopy(mask: np.ndarray, size: int) -> np.ndarray:
-    """(size, size) bool: ground under crowns that close, with a smooth border. `mask`: canopy_mask."""
+    """(size, size) bool: ground under crowns that close, with a smooth border. `mask`: canopy_mask with a rim
+    of WOOD_RIM, so that the trees of the next tile count (a straight line along the border, 2026-12-30)."""
     k = 2 * WOOD_REACH + 1
-    p = np.pad(mask.astype(np.float32), WOOD_REACH + 1, mode="edge")
-    c = np.pad(p, ((1, 0), (1, 0))).cumsum(axis=0).cumsum(axis=1)
+    c = np.pad(mask.astype(np.float32), ((1, 0), (1, 0))).cumsum(axis=0).cumsum(axis=1)
     share = (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / k**2  # with one pixel of rim
-    n = mask.shape[0]
+    n = mask.shape[0] - 2 * WOOD_RIM
     at = np.clip((np.arange(size) + 0.5) * n / size - 0.5 + 1, 0, n + 1 - 1e-6)
     i = at.astype(int)
     f = (at - i).astype(np.float32)
@@ -183,9 +184,9 @@ def tile_raster(
         for i in meadows.in_box(box):
             fill(canvas, shapely.intersection(meadows.geoms[i], box), MEADOW, x0, z0, res, on)
     if lod in CANOPY_LODS and trees is not None and len(trees):
-        mask = canopy_mask(trees, tx, tz)
+        mask = canopy_mask(trees, tx, tz, WOOD_RIM)
         canvas[closed_canopy(mask, size) & np.isin(canvas, WOOD_ON)] = WOOD_FLOOR
-        paint_canopy(canvas, mask)
+        paint_canopy(canvas, mask[WOOD_RIM:-WOOD_RIM, WOOD_RIM:-WOOD_RIM])
     if vineyards is not None:
         for i in vineyards.in_box(box):
             fill(canvas, shapely.intersection(vineyards.geoms[i], box), VINEYARD, x0, z0, res)

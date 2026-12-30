@@ -220,29 +220,47 @@ function weeping(m: Model, k: TreeKind, fine: boolean, seed: number): void {
     m.limb(fine ? arc : [arc[0]!, arc[1]!, arc[3]!], fine ? [0.014, 0.01, 0.006, 0.003] : [0.014, 0.009, 0.003], fine ? 3 : 2, 0.6); // prettier-ignore
     ends.push(arc);
   }
+  // the crown is a heap of domes: over each arching branch the twigs first run out and down, and then hang
+  const lumps = ends.map((arc, i) => ({ x: arc[2]![0], z: arc[2]![2], up: 0.17 * hash(i, seed + 6) - 0.11 }));
+  const skin = (x: number, z: number): number => {
+    const e = Math.min(1, Math.hypot(x, z) / R);
+    let near = 9;
+    let up = 0;
+    for (const l of lumps) {
+      const d = Math.hypot(l.x - x, l.z - z) / R;
+      if (d < near) [near, up] = [d, l.up];
+    }
+    return 0.5 + 0.44 * Math.sqrt(Math.max(0, 1 - 0.94 * e * e)) + up - 0.75 * Math.min(0.45, near) ** 2;
+  };
   const total = m.left;
+  const cap = Math.round(total * 0.26);
   for (let i = 0; i < total; i++) {
     const h = (q: number): number => hash(i + seed * 17, q);
-    const arc = ends[i % arcs]!;
-    const t = 0.55 + 0.45 * h(1);
-    const p0 = t < 0.78 ? mix(arc[1]!, arc[2]!, (t - 0.55) / 0.23) : mix(arc[2]!, arc[3]!, (t - 0.78) / 0.22);
-    const a = Math.atan2(p0[2], p0[0]) + (h(2) - 0.5) * 1.1;
+    const over = i < cap;
+    const e = over ? Math.sqrt((i + 0.5) / cap) : Math.sqrt(0.16 + 0.84 * h(1));
+    // the twigs hang in bunches under their branches, with gaps between
+    const a = over ? i * GOLDEN : (i % arcs) * GOLDEN + 0.62 * (h(2) + h(3) - 1);
     const d: V = [Math.cos(a), 0, Math.sin(a)];
-    const p = add(add(p0, d, 0.05 * h(3)), [-d[2], 0, d[0]], 0.16 * (h(4) - 0.5));
-    // curtains reach low at the edge, short within; the longest nearly touch the water
-    const edge = Math.hypot(p[0], p[2]) / R;
-    // half of the strands carry a curtain on further down
-    if (h(10) > 0.45) p[1] *= 1 - 0.5 * edge * h(11);
-    // each branch keeps its curtain at a height of its own
-    const foot = 0.05 + 0.34 * hash(i % arcs, seed + 8) ** 1.6 + 0.05 * h(12);
-    const long = Math.min(
-      Math.max(p[1] - foot, 0.12),
-      k.card * (1.1 + 2.1 * edge * (0.5 + h(5))) * (fine ? 1 : 1.12),
-    );
-    const w = k.card * (0.62 + 0.3 * h(6)) * (fine ? 1 : 1.6);
+    const p: V = [d[0] * e * R * 0.94, 0, d[2] * e * R * 0.94];
+    p[1] = skin(p[0], p[2]);
+    const light = 0.5 + 0.4 * e * (0.7 + 0.3 * h(9));
+    if (over) {
+      const q: V = add(p, d, 0.07);
+      q[1] = Math.min(skin(q[0], q[2]), p[1]) - 0.05 * e;
+      const way = add(q, p, -1);
+      const nose = unit([d[0] * (0.25 + e), 1.1 - 0.6 * e, d[2] * (0.25 + e)]);
+      const l = k.card * (0.75 + 0.5 * h(5)) * (fine ? 1 : 1.35);
+      m.card(add(p, unit(way), -0.4 * l), way, add(nose, [h(7) - 0.5, 0, h(8) - 0.5], 0.5), k.card * (0.7 + 0.4 * h(6)) * (fine ? 1 : 1.5), l, nose, light + 0.08, i % 64); // prettier-ignore
+      continue;
+    }
+    // curtains reach low at the edge, short within; each part of the crown keeps them at a height of its own
+    p[1] -= 0.02 + 0.42 * h(10) * e;
+    const part = hash(i % arcs, seed + 8);
+    const foot = 0.04 + 0.3 * part ** 1.7 + 0.09 * h(12) ** 2;
+    const long = Math.min(Math.max(p[1] - foot, 0.12), k.card * (1.1 + 2 * e * (0.5 + h(5))) * (fine ? 1 : 1.12)); // prettier-ignore
+    const w = k.card * (0.55 + 0.3 * h(6)) * (fine ? 1 : 1.6);
     const face = unit(add(d, [h(7) - 0.5, 0.15, h(8) - 0.5], 0.9));
-    const soft = unit([d[0], 0.45, d[2]]);
-    m.card(p, [d[0] * 0.12, -1, d[2] * 0.12], face, w, long, soft, 0.45 + 0.45 * edge * (0.7 + 0.3 * h(9)), i % 64); // prettier-ignore
+    m.card(p, [d[0] * 0.12, -1, d[2] * 0.12], face, w, long, unit([d[0], 0.45, d[2]]), light, i % 64);
   }
 }
 

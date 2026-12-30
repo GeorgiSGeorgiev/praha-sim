@@ -9,6 +9,7 @@ import { LEAF_GLSL, uLeafDay } from '../weather-look';
 import { TREE_KIND, TREE_PRUNED } from './kinds';
 import {
   LEAF_ALPHA_GLSL,
+  TREE_BARE_GLSL,
   TREE_CARD_GLSL,
   TREE_PICS,
   TREE_READ_GLSL,
@@ -112,8 +113,9 @@ vGo = vec4(smoothstep(tFine, tFine + ${SWAP_M.toFixed(1)}, treeDist), smoothstep
 `;
 
 /** Corner of the model, pruned and moved by the wind. \`c0\`, \`c1\`: its texels. */
-const PLACE = /* glsl */ `
+const place = (leaves: string): string => /* glsl */ `
 vec3 transformed = c0.xyz;
+bareCard(TREE_KIND_OF, position.x, ${leaves}, transformed, vCard);
 if (TREE_IS_PRUNED) {
   float low = treeLow(tK.y, instanceMatrix[1][1]);
   transformed.y = transformed.y < tK.y ? transformed.y * low / tK.y : low + (transformed.y - tK.y) * (1.0 - low) / (1.0 - tK.y);
@@ -121,7 +123,7 @@ if (TREE_IS_PRUNED) {
 `;
 
 const modelVertex = (kind: TreeModel): string => /* glsl */ `
-${PLACE}
+${place('max(vLeaf.w, vFlower.w)')}
 ${distances(kind)}
 if (uTreeWind.x > 0.0) {
   // the west wind: every tree leans a little and rocks in its own time, gusts run through the rows
@@ -335,7 +337,7 @@ ${LEAF_GLSL}
 ${TREE_READ_GLSL}
 ${INSTANCE_GLSL}
 ${VARY}
-${far ? CARD_DECL : MODEL_DECL + TREE_CARD_GLSL}`;
+${far ? CARD_DECL : MODEL_DECL + TREE_CARD_GLSL + TREE_BARE_GLSL}`;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', vert)
       .replace('#include <color_vertex>', far ? COLOURS : CORNERS + COLOURS)
@@ -372,7 +374,7 @@ if (!treeHere(tPic, tLod, tOut)) discard;`
         far ? CARD_NORMAL : 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;',
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-v29-${kind}`;
+  m.customProgramCacheKey = () => `praha-tree-v30-${kind}`;
   return m;
 }
 
@@ -394,7 +396,7 @@ export function treeDepthMaterial(near: boolean): THREE.MeshDepthMaterial {
 ${LEAF_GLSL}
 ${TREE_READ_GLSL}
 ${INSTANCE_GLSL}
-${near ? MODEL_DECL + TREE_CARD_GLSL : CARD_DECL}
+${near ? MODEL_DECL + TREE_CARD_GLSL + TREE_BARE_GLSL : CARD_DECL}
 ${vary}
 uniform vec3 uTreeEye;
 #ifndef USE_INSTANCING_COLOR
@@ -409,7 +411,7 @@ vOut = tK.z > 0.5 ? 1.0 : max(year.x, treeKind(TREE_KIND_OF, 1).w * year.w);
 bool treeClose = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, uTreeEye) < ${SHADOW_M.toFixed(1)} * (0.84 + 0.32 * instanceColor.z);
 ${
   near
-    ? `${CORNERS}\n${PLACE}\nvUp = 0.0;\nvTreeAt = vec3(0.0);`
+    ? `${CORNERS}\n${place('vOut')}\nvUp = 0.0;\nvTreeAt = vec3(0.0);`
     : `vec3 tSun = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
 vec3 transformed = treeCardAt(position.xy, normalize(tSun), TREE_KIND_OF, tK.y, TREE_IS_PRUNED);`
 }
@@ -434,7 +436,7 @@ ${vary}`,
           : 'float tLod;\nvec4 tPic = treePicture(tLod);\nif (!treeHere(tPic, tLod, vOut)) discard;',
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-depth-v23-${near ? 'near' : 'far'}`;
+  m.customProgramCacheKey = () => `praha-tree-depth-v24-${near ? 'near' : 'far'}`;
   depth[near ? 'near' : 'far'] = m;
   return m;
 }

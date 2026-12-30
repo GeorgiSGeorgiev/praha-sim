@@ -124,6 +124,26 @@ export function twigsOf(s: Sprite): Twig[] {
   return out;
 }
 
+/** Room left round the twigs: from afar the small copies of the picture spread them a little. */
+const BOX_ROOM = 0.035;
+
+/** The part of the picture its bare twigs fill: from, to (x), from, to (y). The rest of the card is empty in winter. */
+export function twigBox(s: Sprite): [number, number, number, number] {
+  let [x0, x1, y1] = [1, 0, 0];
+  for (const { p, w } of twigsOf(s))
+    for (let i = 0; i <= 16; i++) {
+      // (the curve of `draw`)
+      const t = i / 16;
+      const x = p[0] + (p[2] - p[0]) * t * t;
+      const y = p[1] + (p[3] - p[1]) * t;
+      x0 = Math.min(x0, x - w);
+      x1 = Math.max(x1, x + w);
+      y1 = Math.max(y1, y + w);
+    }
+  // (they grow from the lower edge)
+  return [Math.max(0, x0 - BOX_ROOM), Math.min(1, x1 + BOX_ROOM), 0, Math.min(1, y1 + BOX_ROOM)];
+}
+
 function draw(s: Sprite, leaves: Ctx, wood: Ctx): void {
   const n = LEAF_PX;
   const { leaf, per } = SPRAY[s];

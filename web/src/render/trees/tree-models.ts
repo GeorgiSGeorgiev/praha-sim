@@ -4,8 +4,8 @@
 // 2026-12-29).
 import * as THREE from 'three';
 import { buildTree, CORNER, FINE_QUADS, LOW_QUADS, MID_QUADS, thinTree } from './tree-build';
-import { KIND_TEXELS, KINDS, treeKindTable } from './kinds';
-import { leafSheet } from './leaf-sheet';
+import { KIND_TEXELS, KINDS, SPRITES, treeKindTable } from './kinds';
+import { leafSheet, twigBox } from './leaf-sheet';
 
 const TEXELS = 2048;
 /** Rows of a kind in the model texture: three of the fine model, one of the middle one, one of the light one. */
@@ -89,6 +89,24 @@ vec3 treeCard(vec4 c0) { // x, y in the picture; z: its layer, -1 wood
 // also cost a third of a winter frame (nothing behind a twig is hidden): the rest comes out with the leaves.
 bool sprayHere(float no, float leaves) {
   return fract(no * 0.7548777) <= ${BARE_SPRAYS.toFixed(2)} + ${(1 - BARE_SPRAYS).toFixed(2)} * smoothstep(0.0, 0.35, leaves);
+}
+`;
+
+const box = (s: (typeof SPRITES)[number]): string => `vec4(${twigBox(s).map((v) => v.toFixed(4)).join(', ')})`; // prettier-ignore
+
+/**
+ * A card of a bare tree is cut to its twigs, which fill hardly 6 tenths of the picture: the graphics chip pays for the
+ * empty part of every card as for the full one (half the time of the trees in a winter street, 2026-12-30).
+ */
+export const TREE_BARE_GLSL = /* glsl */ `
+const vec4 TWIG_BOX[${SPRITES.length}] = vec4[${SPRITES.length}](${SPRITES.map(box).join(', ')});
+void bareCard(int kind, float id, float leaves, inout vec3 at, inout vec3 card) {
+  if (card.z < -0.5 || leaves >= 0.01) return;
+  float first = id - mod(id + 0.5, 4.0) + 0.5;
+  vec3 a = treeCorner(kind, first, 0).xyz;
+  vec4 b = TWIG_BOX[int(card.z + 0.5)];
+  card.xy = mix(b.xz, b.yw, card.xy);
+  at = a + (treeCorner(kind, first + 1.0, 0).xyz - a) * card.x + (treeCorner(kind, first + 3.0, 0).xyz - a) * card.y;
 }
 `;
 

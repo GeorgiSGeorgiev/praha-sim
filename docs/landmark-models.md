@@ -141,7 +141,9 @@ Square) and heights above the ground, read off the ČÚZK surface model and the 
 gas bell with braces, `disc`, `shaft` tower with a walk round an inner dome, `cone`, `flat`; `wall`, `cap`, `ribs`,
 `legs`, `band`, `ladder`, `rail`), `walks`, `pipes` (corners become bends, a support every 9 m), `boxes`, `basins`
 (`water` or a drained `floor`, `bridge` bearing), `lanes` (channels: `nu` x `nv`), `containers`, `trucks`, `cranes`,
-`lamps`, `fences`. Each row stands on the drawn ground at its own place. Mapped buildings with 60 % of their footprint
+`lamps`, `fences`, `trusses` (`from`, `to`, `w`, `h`, `end`: steel girders on both sides of a bridge deck). Each row stands on the drawn ground at its own place. Mapped buildings with 60 % of their footprint
 under the tanks and boxes are hidden. Railings, ribs and rungs are in the near band and dissolve. Bridges of basins with
 water turn once in 15 minutes (`scrapers.ts`, one instanced mesh). The ground has no pits, so water and floors lie a hand
-over it. There is no key for guards, cameras or alarms, on purpose.
+over it. Trees that stand in a tank, box or basin are taken out
+(`trees_cleared_at_works` in `pp stats`). Yards and lanes on mapped industrial, utility and transport land are asphalt as wide as mapped,
+for every works in the city (`pack/dtm_ground.py`, `yards`). There is no key for guards, cameras or alarms, on purpose.

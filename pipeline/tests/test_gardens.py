@@ -1,5 +1,7 @@
 """Gardens round the houses: which ground belongs to which house, fences, gates and paths."""
 
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,7 +10,7 @@ import shapely.affinity
 from shapely.geometry import LineString, Point, box
 
 from prague_pipeline.gardens import access as ac
-from prague_pipeline.gardens import colony
+from prague_pipeline.gardens import cells, colony, zoo_ground
 from prague_pipeline.gardens import drives as dr
 from prague_pipeline.gardens import fences as fe
 from prague_pipeline.gardens import lanes as la
@@ -335,3 +337,24 @@ def test_ivy_climbs_a_wall_of_the_house_and_no_path_runs_under_it():
             # it looks away from the wall
             assert Point(x + np.cos(a), z + np.sin(a)).distance(house) > 1.0
     assert seen % 3 == 0 and seen >= 18
+
+
+def test_the_gardens_hold_back_from_the_enclosures_of_the_zoo(tmp_path):
+    f = tmp_path / "zoo.json"
+    assert not len(zoo_ground.rings(f))
+    f.write_text(json.dumps({"enclosures": [{"ring": [0, 0, 20, 0, 20, 20, 0, 20]}, {"ring": []}]}))
+    rings = zoo_ground.rings(f)
+    assert len(rings) == 1
+    runs = fe.Runs()
+    runs.add(LineString([(-1, -1), (21, -1)]), fe.MESH, 1.5, 0, True, -1)  # beside the yard: its own fence
+    runs.add(LineString([(10, 10), (60, 10)]), fe.MESH, 1.5, 3, True, 7)  # leaves it
+    runs.add(LineString([(22, 5), (25, 5)]), fe.MESH + fe.GATE, 1.5, 0, True, -1)
+    runs.add(LineString([(0, 40), (20, 40)]), fe.WALL, 2.0, 0, True, -1)
+    assert zoo_ground.hold_back(runs, rings) == pytest.approx(22 + 13.5 + 3)
+    assert [round(g.length, 1) for g in runs.line] == [36.5, 20]
+    assert (runs.tone[0], runs.front[0]) == (3, 7)
+    c = cells.Cells(rings)
+    c.thing(10, 10, th.SHRUB, 0, 0, True)
+    c.thing(30, 10, th.SHRUB, 0, 0, True)
+    c.area(box(5, 5, 9, 9), 0, 0, True)
+    assert c.barred == 2 and [len(v["things"]) + len(v["areas"]) for v in c.at.values()] == [1]

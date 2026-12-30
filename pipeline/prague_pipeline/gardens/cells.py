@@ -29,10 +29,18 @@ def steps(xy: np.ndarray, x0: float, z0: float) -> list[int]:
 
 
 class Cells:
-    def __init__(self) -> None:
+    def __init__(self, keep_out: np.ndarray = ()) -> None:
+        """`keep_out`: ground on which nothing of the gardens lies or stands (the zoo's enclosures)."""
+        self.no = shapely.union_all(keep_out) if len(keep_out) else None
+        if self.no is not None:
+            shapely.prepare(self.no)
+        self.barred = 0
         self.at: dict[tuple[int, int], dict[str, list]] = {}
 
     def _put(self, what: str, mid, row) -> None:
+        if what != "runs" and self.no is not None and shapely.contains_xy(self.no, *mid):
+            self.barred += 1
+            return
         k = key_of(*mid)
         c = self.at.setdefault(k, {"runs": [], "areas": [], "things": []})
         c[what].append(row(k[0] * CELL_M, k[1] * CELL_M))

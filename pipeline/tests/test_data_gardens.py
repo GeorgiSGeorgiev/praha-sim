@@ -10,7 +10,7 @@ import shapely
 from helpers import area_params
 
 from prague_pipeline.context import Context
-from prague_pipeline.gardens import fences, sources, surfaces
+from prague_pipeline.gardens import fences, sources, surfaces, zoo_ground
 from prague_pipeline.gardens import things as th
 from prague_pipeline.io import read_layer
 from prague_pipeline.pack.frame import to_scene
@@ -108,3 +108,14 @@ def test_one_can_get_into_every_fenced_property(area):
     counts = rep.get("counts", rep)
     print(counts["shut"], "of", sum(counts["properties"].values()), "have a fence and no way in")
     assert counts["shut"] <= 0.005 * sum(counts["properties"].values())
+
+
+@params
+def test_no_garden_fence_and_no_shrub_in_an_enclosure_of_the_zoo(area):
+    rings = zoo_ground.rings(Context.for_area(area).paths.build("15_content") / "out" / "zoo.json")
+    if not len(rings):
+        pytest.skip("no zoo here")
+    runs, _, things, _, _ = _world(area)
+    mid = shapely.line_interpolate_point(np.array([r[4] for r in runs], dtype=object), 0.5, normalized=True)
+    assert _inside(mid, rings).sum() == 0
+    assert _inside(shapely.points([(x, z) for _, x, z, _ in things]), shapely.buffer(rings, -0.02)).sum() == 0

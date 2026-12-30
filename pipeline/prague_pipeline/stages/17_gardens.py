@@ -15,7 +15,19 @@ import shapely
 from ..boundaries import area_bbox
 from ..context import Context, StageReport
 from ..era.build import load_curated
-from ..gardens import access, cells, colony, drives, fences, furnish, lanes, shrubs, sources, surfaces
+from ..gardens import (
+    access,
+    cells,
+    colony,
+    drives,
+    fences,
+    furnish,
+    lanes,
+    shrubs,
+    sources,
+    surfaces,
+    zoo_ground,
+)
 from ..gardens import plots as pl
 from ..gardens import things as th
 from ..io import read_layer, write_csv
@@ -25,7 +37,7 @@ from ..terrain import load_dem
 
 STAGE = "17_gardens"
 DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify", "06_roads", "07_landuse",
-           "08_pois", "14_pack", "16_plots"]  # fmt: skip
+           "08_pois", "14_pack", "15_content", "16_plots"]  # fmt: skip
 FENCE, ENTRY, WALL, RAILING, WALL_EDGE = 1, 2, 3, 4, 5  # fetch/dtm.py
 ROAD, PAVEMENT, CYCLE, PARKING, RAMP = 20, 21, 22, 23, 26
 STREET_KINDS = (ROAD, PAVEMENT, CYCLE, PARKING, RAMP)
@@ -177,7 +189,9 @@ def run(ctx: Context) -> StageReport:
     for _, _, net in courts:
         runs.add(net, fences.MESH, 1.0, 0, False, -1)
 
-    out = cells.Cells()
+    zoo = zoo_ground.rings(ctx.paths.build("15_content") / "out" / "zoo.json")
+    zoo_m = zoo_ground.hold_back(runs, zoo)
+    out = cells.Cells(zoo)
     for k in range(len(runs.line)):
         out.run(runs.line[k], runs.style[k], runs.height[k], runs.tone[k], runs.real[k])
 
@@ -308,6 +322,9 @@ def run(ctx: Context) -> StageReport:
         "surfaces": count,
         "surface_m2": {k: round(v) for k, v in m2.items()},
         "standing": dict(sorted(standing.items())),
+        "zoo_enclosures": len(zoo),
+        "zoo_fence_m_left_out": round(zoo_m),
+        "zoo_left_out": out.barred,
         "squares": len(size),
         "kb_total": round(sum(size) / 1000),
         "kb_largest": round(max(size, default=0) / 1000),

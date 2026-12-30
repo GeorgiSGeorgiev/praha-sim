@@ -6,6 +6,7 @@
 // RUN='…' runs that code in the page before the shots (e.g. to call the helicopter).
 // CAMS=1 also writes each shot's ?cam= value (cams-….json), to link to the same view.
 // GPU=0 uses SwiftShader (like CI, slow); the default is the real GPU.
+import '../../tools/slot-hold.mjs';
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { contactSheet } from './sheet.mjs';

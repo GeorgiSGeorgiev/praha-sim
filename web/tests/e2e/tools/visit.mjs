@@ -1,6 +1,7 @@
 // What a first visit downloads, counted where the files are given out: the requests of the workers (streets,
 // timetable, people) do not show in the page's own list. Limit: 10 MB until the city can be used.
 //   node tests/e2e/tools/visit.mjs [dist] [query] [seconds after it is ready]
+import '../../tools/slot-hold.mjs';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';

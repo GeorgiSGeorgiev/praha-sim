@@ -11,6 +11,7 @@
 // - markers: every curiosity and street-art marker (all marked found first; clears your own progress
 //   only in this test browser profile)
 // GPU=0 uses SwiftShader (slow); the default is the real GPU.
+import '../tools/slot-hold.mjs';
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { contactSheet } from '../e2e/tools/sheet.mjs';

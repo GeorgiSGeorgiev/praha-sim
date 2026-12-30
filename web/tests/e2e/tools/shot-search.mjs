@@ -2,6 +2,7 @@
 // Usage (in web/, with `npm run preview` or `npm run dev` running):
 //   node tests/e2e/tools/shot-search.mjs out.png "<search text>" ["?query"] [lang]
 // BASE defaults to http://localhost:4173 (preview). GPU=1 uses the real GPU; otherwise SwiftShader.
+import '../../tools/slot-hold.mjs';
 import { chromium } from '@playwright/test';
 
 const [out, text, query = '?pause=1&weather=clear&t=11:00&season=summer', lang = 'en'] =

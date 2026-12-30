@@ -5,6 +5,8 @@ const PORT = 4173;
 export default defineConfig({
   testDir: 'tests/e2e',
   reporter: [['list']],
+  // one heavy job at a time on a PC that several sessions share (no queue in CI)
+  globalSetup: './tests/tools/slot-setup.mjs',
   // SwiftShader renders on the CPU: parallel tests on a 2-core CI runner starve each other
   workers: process.env.CI ? 1 : undefined,
   // CI runners vary 3x in SwiftShader speed and sometimes fail to create a browser context: one retry

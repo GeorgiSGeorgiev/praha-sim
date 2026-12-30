@@ -31,3 +31,6 @@ Thumbs.db
 
 # Photos, sounds and bug pictures handed over by the user: references only, never published
 /inbox/
+
+# The queue for heavy work on this PC (pipeline/prague_pipeline/heavy.py)
+/.heavy/

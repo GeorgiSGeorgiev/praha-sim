@@ -11,6 +11,7 @@
 //   --novsync     frames do not wait for the screen: small savings show (else means stick to steps of 13 – 17 ms)
 //   --base <url>  use a preview that is already running (serves the current dist) instead of starting one
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
+import '../tools/slot-hold.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';

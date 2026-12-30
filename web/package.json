@@ -12,6 +12,7 @@
     "e2e": "playwright test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
+    "check:push": "node tests/tools/check-push.mjs",
     "perf": "node tests/perf/run-perf.mjs",
     "bench:visual": "node tests/perf/run-perf.mjs --shots"
   },

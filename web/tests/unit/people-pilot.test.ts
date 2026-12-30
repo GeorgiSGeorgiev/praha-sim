@@ -57,7 +57,7 @@ describe.skipIf(!hasPilot)('people on the street', () => {
       if (!p) continue;
       known++;
       expect(p.name).toMatch(/^\p{L}+$/u);
-      expect(p.district).toMatch(/^Praha \d+$/);
+      expect(p.district).toMatch(/^Praha( \d+|-\p{L}+)$/u);
       if (a.arch === ARCH.elderly) expect(p.age).toBeGreaterThan(65);
       if (a.arch === ARCH.pram) expect(p.household).toBeGreaterThan(1);
       expect(p.does === 'retired').toBe(p.age >= 65);

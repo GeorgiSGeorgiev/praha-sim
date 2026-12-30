@@ -1,0 +1,10 @@
+# Single striking trees outside the parks. No sign names them: the colour of the crown is seen on the city's
+# orthophoto, the species is an estimate from that colour and the crown's width. Same form as the park signs
+# (pipeline tree_special.py), and given only to the crown at that very place.
+verified: 2026-12-30
+estimate: true
+within_m: 5
+sources:
+  - { title: "Orthophoto of Prague, IPR Praha (dark red crown on the terrace side of the Petschek Villa)", url: "https://geoportalpraha.cz/", accessed: 2026-12-30 }
+trees:
+  - { n: 1, taxon: "Fagus sylvatica 'Purpurea'", lat: 50.100207, lon: 14.405530, note: "beside the terrace of the Petschek Villa, Bubeneč" }

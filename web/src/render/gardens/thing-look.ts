@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
 import { LEAF_GLSL, uLeafDay } from '../weather-look';
-import { BORN_S, uGardenNow } from './fence-look';
+import { BORN_S, ROOM_M, uGardenNow } from './fence-look';
 import { SHRUB_NEAR_M } from './shrub-look';
 import { THING } from './thing-kinds';
 
@@ -58,6 +58,8 @@ vBorn = clamp((uGardenNow - aOwn.y) / ${BORN_S.toFixed(2)}, 0.0, 1.0);
     transformed = mix(transformed * vec3(1.0, 0.0, 1.0), transformed, step(abs(uLeafDay - when), 55.0));
   }
 }
+float away = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, cameraPosition);
+if (away > ${(to + ROOM_M).toFixed(1)}${leafy(kind) ? ` || away < ${(SHRUB_NEAR_M[0] - ROOM_M).toFixed(1)}` : ''}) transformed = vec3(0.0);
 vTp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 vUpT = normalize((instanceMatrix * vec4(normal, 0.0)).xyz).y;`,
       );

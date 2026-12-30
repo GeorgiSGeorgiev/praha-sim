@@ -8,7 +8,7 @@ import { buildTree, CORNER, MID_QUADS } from '../trees/tree-build';
 import { uTreeEye } from '../trees/tree-look';
 import { LEAF_ALPHA_GLSL, treeUniforms } from '../trees/tree-models';
 import { LEAF_GLSL, uLeafDay } from '../weather-look';
-import { BORN_S, uGardenNow } from './fence-look';
+import { BORN_S, ROOM_M, uGardenNow } from './fence-look';
 
 export const SHRUB_NEAR_M = [90, 115] as const;
 export const SHRUB_FORMS = ['shrub', 'yew', 'thuja'] as const;
@@ -79,6 +79,10 @@ vOwn = aOwn.x;
 vBorn = clamp((uGardenNow - aOwn.y) / ${BORN_S.toFixed(2)}, 0.0, 1.0);
 vSp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 vUpS = normal.y;
+`;
+/** Beyond the last sight of its leaves a shrub is only its clump. */
+const GONE = /* glsl */ `
+if (distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, cameraPosition) > ${(SHRUB_NEAR_M[1] + ROOM_M).toFixed(1)}) transformed = vec3(0.0);
 `;
 const FRAGMENT = /* glsl */ `
 varying vec4 vCard;
@@ -160,6 +164,7 @@ export function shrubMaterials(): { look: THREE.MeshLambertMaterial; depth: THRE
   };
   look.onBeforeCompile = (s) => {
     base(s);
+    s.vertexShader = s.vertexShader.replace(VERTEX_MAIN, VERTEX_MAIN + GONE);
     s.fragmentShader = s.fragmentShader
       .replace('#include <color_fragment>', COLOR)
       // (a card's back shades like its face)

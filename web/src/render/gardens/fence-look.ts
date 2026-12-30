@@ -11,6 +11,9 @@ export const FAR_M = [1300, 1600] as const;
 /** Seconds since the start, for what has just been laid. */
 export const uGardenNow = { value: 0 };
 export const BORN_S = 0.9;
+/** What has dissolved wholly is not drawn at all: its corners fall together, this far (m) past the last (or
+ * before the first) distance at which a pixel of it shows. No garden thing reaches farther from its middle. */
+export const ROOM_M = 8;
 
 const VERTEX_DECL = /* glsl */ `
 attribute vec4 aSeg;
@@ -57,6 +60,17 @@ const NORMAL = /* glsl */ `
 ${FRAME}
 vec3 objectNormal = vec3(fd.x * normal.x - fd.y * normal.z, normal.y, fd.y * normal.x + fd.x * normal.z);
 vFn = normal;
+`;
+
+/** Drops a piece no part of which lies between the two distances from the eye. */
+const gone = (from: number, to: number): string => /* glsl */ `
+{
+  vec3 ga = vec3(aSeg.x, aLevel.x, aSeg.y) - cameraPosition;
+  vec3 gb = vec3(aSeg.z, aLevel.y, aSeg.w) - cameraPosition;
+  vec3 ab = gb - ga;
+  float near = length(ga + ab * clamp(-dot(ga, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0));
+  if (near > ${(to + ROOM_M).toFixed(1)} || max(length(ga), length(gb)) < ${(from - ROOM_M).toFixed(1)}) transformed = ga + cameraPosition;
+}
 `;
 
 /** The share of a pixel covered by bars of width w every p metres. */
@@ -161,7 +175,7 @@ float cover = 1.0;
 const range = (r: readonly [number, number]): string =>
   `smoothstep(${r[0].toFixed(1)}, ${r[1].toFixed(1)}, distance(vFp, cameraPosition))`;
 
-function patch(m: THREE.Material, key: string, fade: string | null): void {
+function patch(m: THREE.Material, key: string, fade: string | null, cull = ''): void {
   m.onBeforeCompile = (s) => {
     s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uSnowG = shared.uSnow;
@@ -171,7 +185,7 @@ function patch(m: THREE.Material, key: string, fade: string | null): void {
     s.vertexShader = fade
       ? s.vertexShader
           .replace('#include <beginnormal_vertex>', NORMAL)
-          .replace('#include <begin_vertex>', `vec3 transformed;\n${SHAPE}`)
+          .replace('#include <begin_vertex>', `vec3 transformed;\n${SHAPE}${cull}`)
       : s.vertexShader.replace(
           '#include <begin_vertex>',
           `vec3 transformed;\nvFn = normal;\n${FRAME}${SHAPE}`,
@@ -213,12 +227,14 @@ export function fenceMaterials(): FenceMaterials {
     `{ ${near}
   if (cover < 0.5 * (1.0 - smoothstep(25.0, 60.0, distance(vFp, cameraPosition)))) discard;
   if (min(vBorn, 1.0 - fnear) < 0.999 && fn >= min(vBorn, 1.0 - fnear)) discard; }`,
+    gone(0, NEAR_M[1]),
   );
   const open = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
   patch(
     open,
     'open',
     `diffuseColor.a = cover * vBorn * (1.0 - ${range(NEAR_M)});\nif (diffuseColor.a < 0.01) discard;`,
+    gone(0, NEAR_M[1]),
   );
   const far = new THREE.MeshLambertMaterial();
   patch(
@@ -227,6 +243,7 @@ export function fenceMaterials(): FenceMaterials {
     `{ ${near}
   float ffar = vBorn * (1.0 - ${range(FAR_M)});
   if (fn < 1.0 - fnear || (ffar < 0.999 && fn >= ffar)) discard; }`,
+    gone(NEAR_M[0], FAR_M[1]),
   );
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   patch(depth, 'depth', null);

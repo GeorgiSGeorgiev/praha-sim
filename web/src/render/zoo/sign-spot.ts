@@ -8,6 +8,9 @@ export const ROOM_M = 0.26;
 /** How far before the place one stands at, towards the yard; the nearest first. */
 const BEFORE_M = [0.42, 0.25, 0.1, -0.1, -0.3, -0.6, -0.9];
 /** Half the thickness of a barrier as barriers.ts draws it (m). */
+/** Half the thickness of a barrier as it is drawn (m); columns of basalt stand closer than boulders. */
+export const thickOf = (type: BarrierType, basalt = false): number =>
+  type === 'rocks' && basalt ? 0.45 : (THICK_M[type] ?? THIN_M);
 const THICK_M: Partial<Record<BarrierType, number>> = { rocks: 1.15, wall: 0.24, logfence: 0.12 };
 const THIN_M = 0.08;
 

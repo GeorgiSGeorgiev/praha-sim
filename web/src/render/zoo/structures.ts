@@ -4,6 +4,7 @@ import type { GroundAt } from './barriers';
 import { hash, MAT, SHEET, type Sheets, type Solid, type V3 } from './build';
 import { areaOf, inRing, middle, type ZooFile } from './data';
 import { poolLevel, roof } from './furniture';
+import { thickOf } from './sign-spot';
 import { liftWorks } from './lift';
 import { facing } from './still';
 
@@ -120,38 +121,53 @@ function stand(S: Solid, look: readonly (readonly number[])[], g: GroundAt): voi
   }
 }
 
-/** Where water falls into the largest water of a yard: a place on its edge and the way out over it. */
+/** The water comes down so far before its rocks (m). */
+const FALL_OUT_M = 0.42;
+
+/** Where water falls into the largest water of a yard: before the wall at its edge, and the way out over it. */
 export function fallSpot(
   e: ZooFile['enclosures'][number],
-): { x: number; z: number; ux: number; uz: number; pool: number[][] } | null {
+): { x: number; z: number; ux: number; uz: number; edge: [number, number]; pool: number[][] } | null {
   const pools = [...e.pools, ...(e.ponds ?? []), ...e.holes.filter((h) => h[1]).map((h) => h[2])];
   const pool = pools.sort((a, b) => areaOf(b[0]!) - areaOf(a[0]!))[0];
   if (!pool) return null;
   const r = pool[0]!;
-  // where the edge of the water is nearest to a barrier and furthest from the visitors: nobody walks there
-  let best = -1;
-  let score = -Infinity;
+  // along a side of the water: open water before it, close to a barrier, far from the visitors (nobody walks there)
+  let [x, z, ux, uz, score] = [0, 0, 1, 0, -Infinity];
   for (let i = 0; i < r.length; i += 2) {
-    const [x, z] = [r[i]!, r[i + 1]!];
-    const fence = Math.min(...e.lines.map((l) => toLine(l[3], x, z)));
-    const guest = Math.min(40, ...e.look.map((q) => Math.hypot(q[0] - x, q[1] - z)));
-    const s = 0.25 * guest - fence;
-    if (s > score) [score, best] = [s, i];
+    const [ax, az, bx, bz] = [r[i]!, r[i + 1]!, r[(i + 2) % r.length]!, r[(i + 3) % r.length]!];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.05) continue;
+    let [nx, nz] = [-(bz - az) / len, (bx - ax) / len];
+    if (!inRing(r, (ax + bx) / 2 + 0.05 * nx, (az + bz) / 2 + 0.05 * nz)) [nx, nz] = [-nx, -nz];
+    for (let t = 0.5 / Math.ceil(len); t < 1; t += 1 / Math.ceil(len)) {
+      const [px, pz] = [ax + (bx - ax) * t, az + (bz - az) * t];
+      const fence = Math.min(...e.lines.map((l) => toLine(l[3], px, pz)));
+      const guest = Math.min(40, ...e.look.map((q) => Math.hypot(q[0] - px, q[1] - pz)));
+      let dry = 0;
+      for (const o of [1, 3, 5])
+        for (const q of [-2, 0, 2]) if (!inRing(r, px + nx * o - nz * q, pz + nz * o + nx * q)) dry++;
+      const s = 0.25 * guest - fence - 2 * dry;
+      if (s > score) [x, z, ux, uz, score] = [px, pz, nx, nz, s];
+    }
   }
-  const [mx, mz] = middle(r);
-  const [x, z] = [r[best]!, r[best + 1]!];
-  const d = Math.hypot(mx - x, mz - z) || 1;
-  return { x, z, ux: (mx - x) / d, uz: (mz - z) / d, pool };
+  // out of the stones of a rock wall that stands there
+  let out = 0;
+  const hidden = (o: number): boolean =>
+    e.lines.some((l) => toLine(l[3], x + ux * o, z + uz * o) < thickOf(l[0], !!e.has.basalt) + 0.15);
+  while (out < 4 && hidden(out + FALL_OUT_M)) out += 0.2;
+  return { x: x + ux * out, z: z + uz * out, ux, uz, edge: [x, z], pool };
 }
 
-/** Blocks of sandstone piled up at the back of a pool, with water that runs over them. */
+/** Blocks of the yard's own stone piled up at the back of a pool, with water that runs over them. */
 function cascade(S: Solid, T: Sheets, e: ZooFile['enclosures'][number], high: number, g: GroundAt): void {
   const spot = fallSpot(e);
   if (!spot) return; // (the build and zoo-pilot.test.ts see to it that there is one)
-  const { x, z, ux, uz, pool } = spot;
+  const { x, z, ux, uz, edge, pool } = spot;
   const level = poolLevel(pool, g);
-  const y = g(x, z);
+  const y = g(...edge);
   if (Number.isNaN(y) || Number.isNaN(level)) return;
+  const basalt = !!e.has.basalt;
   const p = (out: number, side: number, h: number): V3 => [
     x + ux * out - uz * side,
     h,
@@ -161,11 +177,11 @@ function cascade(S: Solid, T: Sheets, e: ZooFile['enclosures'][number], high: nu
     const side = (k - 4) * 0.95;
     const tall = high * (1 - 0.13 * Math.abs(k - 4)) * (0.85 + 0.25 * hash(k, 3));
     const c = p(-0.5 - 0.4 * hash(k, 1), side, 0);
-    S.paint(0xb08d62, MAT.rock, 0.85 + 0.25 * hash(k, 7));
+    S.paint(basalt ? 0x55534f : 0x9a8b73, basalt ? MAT.basalt : MAT.rock, 0.85 + 0.25 * hash(k, 7));
     S.block(c[0], level, c[2], hash(k, 5) * 3, 1.5 + 0.4 * hash(k, 2), tall + y - level, 1.3, k);
   }
   const top = y + high * 0.86;
-  T.upright(p(0.42, -0.75, 0), p(0.42, 0.75, 0), level - 0.05, top, SHEET.fall);
+  T.upright(p(FALL_OUT_M, -0.75, 0), p(FALL_OUT_M, 0.75, 0), level - 0.05, top, SHEET.fall);
   S.paint(0xe8f1f2, MAT.plain);
   for (let k = 0; k < 5; k++) {
     const q = p(0.6 + 0.35 * hash(k), (k - 2) * 0.36, 0);

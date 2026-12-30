@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { inRing, PLACE, type ZooFile } from '../../src/render/zoo/data';
 import { grow, lookOf } from '../../src/render/zoo/grow';
 import { apart, Herd, NOSE, type Animal, type Shape } from '../../src/render/zoo/herd';
+import { thickOf } from '../../src/render/zoo/sign-spot';
 import { fallSpot } from '../../src/render/zoo/structures';
 import { FLIES } from '../../src/render/zoo/ways-of';
 
@@ -130,6 +131,15 @@ describe.skipIf(!has)('the animals of the zoo', () => {
     const falls = zoo.enclosures.filter((e) => e.has.cascade);
     expect(falls.length).toBeGreaterThan(0);
     expect(falls.filter((e) => !fallSpot(e)).map((e) => e.id)).toEqual([]);
+    // and comes down before the wall, over the water
+    for (const e of falls) {
+      const { x, z, ux, uz, pool } = fallSpot(e)!;
+      const [px, pz] = [x + 0.5 * ux, z + 0.5 * uz];
+      expect(inRing(pool[0]!, px, pz), e.id).toBe(true);
+      for (const [type, , , l] of e.lines)
+        for (let i = 0; i + 3 < l.length; i += 2)
+          expect(apart(px, pz, px, pz, l[i]!, l[i + 1]!, l[i + 2]!, l[i + 3]!), `${e.id} ${type}`).toBeGreaterThan(thickOf(type, !!e.has.basalt)); // prettier-ignore
+    }
   });
 
   it('stay where they belong on a summer day', { timeout: 120_000 }, () => {

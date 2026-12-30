@@ -1,7 +1,11 @@
 // The fences of one square as instances of two boxes: the body between two posts (with its masonry foot as a
 // second one) and the posts. Every piece stands on the ground as it is drawn.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FENCE, FENCES, GATE, points, WICKET, type GardenSquare } from './style';
+
+/** The same shape with every corner stored, and worked out by the graphics chip, only once. */
+export const shareCorners = (g: THREE.BufferGeometry): THREE.BufferGeometry => mergeVertices(g, 1e-5);
 
 /** A box 0…1 along x, 0…1 up, −0.5…0.5 across, open below; `ends` closes its ends. */
 function box(ends: boolean): THREE.BufferGeometry {
@@ -23,7 +27,7 @@ function box(ends: boolean): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return g;
+  return shareCorners(g);
 }
 
 export const bodyBox = box(true);
@@ -39,6 +43,7 @@ const ROW = 12;
 /** Takes over the vertices of a shape that many meshes share. */
 export function borrow(g: THREE.BufferGeometry, shape: THREE.BufferGeometry, names: readonly string[]): void {
   for (const n of names) g.setAttribute(n, shape.getAttribute(n));
+  g.setIndex(shape.index);
   g.userData.borrowed = names;
 }
 
@@ -46,6 +51,7 @@ export function borrow(g: THREE.BufferGeometry, shape: THREE.BufferGeometry, nam
  * other meshes of the shape would draw from nothing (WebGL: "no buffer is bound to enabled attribute"). */
 export function release(g: THREE.BufferGeometry): void {
   for (const n of (g.userData.borrowed as string[] | undefined) ?? []) g.deleteAttribute(n);
+  if (g.userData.borrowed) g.setIndex(null);
   g.dispose();
 }
 

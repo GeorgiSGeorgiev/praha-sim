@@ -8,6 +8,7 @@ import { buildTree, CORNER, MID_QUADS } from '../trees/tree-build';
 import { uTreeEye } from '../trees/tree-look';
 import { LEAF_ALPHA_GLSL, treeUniforms } from '../trees/tree-models';
 import { LEAF_GLSL, uLeafDay } from '../weather-look';
+import { shareCorners } from './fence-mesh';
 import { BORN_S, ROOM_M, uGardenNow } from './fence-look';
 
 export const SHRUB_NEAR_M = [90, 115] as const;
@@ -52,6 +53,7 @@ export function shrubGeometry(form: number): THREE.BufferGeometry {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('aCard', new THREE.Float32BufferAttribute(card, 4));
+  g = shareCorners(g);
   made.set(form, g);
   return g;
 }

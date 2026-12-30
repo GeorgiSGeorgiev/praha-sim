@@ -3,7 +3,18 @@ import * as THREE from 'three';
 import { alongTerrain, AreaMesh, clip, lifter } from '../../src/render/gardens/area-mesh';
 import { growth } from '../../src/render/gardens/growth';
 import { THING } from '../../src/render/gardens/thing-kinds';
-import { borrow, Boxes, layFar, layNear, release, stretches } from '../../src/render/gardens/fence-mesh';
+import {
+  bodyBox,
+  borrow,
+  Boxes,
+  farBox,
+  layFar,
+  layNear,
+  release,
+  stretches,
+} from '../../src/render/gardens/fence-mesh';
+import { shrubGeometry } from '../../src/render/gardens/shrub-look';
+import { thingGeometry } from '../../src/render/gardens/thing-models';
 import { AREA, FENCE, GATE, type GardenSquare } from '../../src/render/gardens/style';
 
 const area = (p: readonly number[]): number => {
@@ -149,5 +160,25 @@ describe('what grows along the fences', () => {
     expect(ivy(FENCE.wall, 2)).toBeGreaterThan(0);
     expect(ivy(FENCE.mesh, 2)).toBe(0);
     expect(ivy(FENCE.wall, 0.5)).toBe(0);
+  });
+});
+
+describe('the shapes of the gardens', () => {
+  const shapes = [bodyBox, farBox, shrubGeometry(0), shrubGeometry(1), shrubGeometry(2)].concat(
+    [THING.table, THING.car].map((k) => thingGeometry(k)!),
+  );
+
+  // (what is all flat facets, like the clump of a shrub, has none to share)
+  it('share the corners of their faces', () => {
+    for (const g of shapes) expect(g.getAttribute('position').count).toBeLessThan(0.8 * g.index!.count);
+  });
+
+  it('are left whole when a mesh that borrowed one goes', () => {
+    const g = new THREE.BufferGeometry();
+    borrow(g, bodyBox, ['position', 'normal']);
+    expect(g.index).toBe(bodyBox.index);
+    release(g);
+    expect(g.index).toBeNull();
+    expect(bodyBox.index!.count).toBe(30);
   });
 });

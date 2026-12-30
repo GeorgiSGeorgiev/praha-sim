@@ -1,6 +1,7 @@
 // The things in the gardens as small meshes of coloured boxes and cones. Each stands on y = 0, its front to +x.
 // Vertex colours are linear; the fourth number says what a part is to the seasons.
 import * as THREE from 'three';
+import { shareCorners } from './fence-mesh';
 import { THING } from './thing-kinds';
 import { KIND, KIND_LOOK } from '../../sim/kinds';
 import { carBody } from '../agents/car-bodies';
@@ -228,11 +229,11 @@ const made = new Map<number, THREE.BufferGeometry>();
 export function thingGeometry(kind: number, form = 0): THREE.BufferGeometry | null {
   const key = kind + 100 * form;
   let g = made.get(key);
-  if (!g && kind === THING.car) made.set(key, (g = parked(CARS[form]!)));
+  if (!g && kind === THING.car) made.set(key, (g = shareCorners(parked(CARS[form]!))));
   if (!g) {
     const m = MAKE[kind];
     if (!m) return null;
-    made.set(key, (g = m().build()));
+    made.set(key, (g = shareCorners(m().build())));
   }
   return g;
 }

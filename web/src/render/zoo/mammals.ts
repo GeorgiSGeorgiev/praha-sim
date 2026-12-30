@@ -99,7 +99,21 @@ export function quadruped(b: Body, q: Quad, c: Coat, L: number, H: number): Fram
   ];
   const topH = bh + 0.5 * dr;
   const back: Cut[] = [
-    [hind, topH, zl * 0.8, Math.min(0.95 * q.lt * H, 0.6 * w), Math.min(1.35 * q.lt * H, 0.42 * dr)],
+    // (its upper end goes into the flank: no rim shows there)
+    [
+      hind + 0.02 * H,
+      topH,
+      zl * 0.55,
+      Math.min(0.55 * q.lt * H, 0.35 * w),
+      Math.min(0.8 * q.lt * H, 0.3 * dr),
+    ],
+    [
+      hind + 0.01 * H,
+      (topH + bh * 0.98) / 2,
+      zl * 0.8,
+      Math.min(0.85 * q.lt * H, 0.55 * w),
+      Math.min(1.2 * q.lt * H, 0.42 * dr),
+    ],
     [hind + 0.03 * H, bh * 0.98, zl, 0.8 * q.lt * H, 1.05 * q.lt * H],
     [hind - 0.05 * H, bh * 0.52, zl, q.lb * H * 1.2, q.lb * H * 1.35],
     [hind - 0.04 * H, bh * 0.25, zl, q.lb * H * 0.95, q.lb * H],

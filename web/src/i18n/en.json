@@ -10,6 +10,7 @@
   "hud.azimuth": "azimuth",
   "hud.language": "Language",
   "hud.tier": "Graphics",
+  "settings.weakGpu": "Does this computer also have a graphics card of its own? Then the city can run several times faster. In Windows: Settings, System, Display, Graphics: add this browser, choose High performance, and start the browser again.",
   "tier.low": "Low",
   "tier.medium": "Medium",
   "tier.high": "High",

@@ -375,6 +375,11 @@ button.link {
   gap: 6px;
 }
 
+.settings .gpu-hint {
+  flex-basis: 100%;
+  max-width: 34ch;
+  margin: 0;
+}
 .settings button {
   margin-left: 4px;
   padding: 0 8px;

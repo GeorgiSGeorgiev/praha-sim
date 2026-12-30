@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strongGpu } from '../../src/core/gpu';
+import { chipName, strongGpu } from '../../src/core/gpu';
 
 describe('graphics that can look into every pixel four times', () => {
   it('cards of their own and Apple chips, as browsers name them', () => {
@@ -26,4 +26,16 @@ describe('graphics that can look into every pixel four times', () => {
     ])
       expect(strongGpu(n), n).toBe(false);
   });
+});
+
+it('the name of the chip for people to read', () => {
+  const of = {
+    'ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11)':
+      'Intel UHD Graphics 630',
+    'ANGLE (NVIDIA, NVIDIA GeForce RTX 2070 with Max-Q Design (0x00001F10) Direct3D11 vs_5_0 ps_5_0, D3D11)':
+      'NVIDIA GeForce RTX 2070 with Max-Q Design',
+    'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)': 'Apple M2',
+    'Mali-G78': 'Mali-G78',
+  };
+  for (const [name, chip] of Object.entries(of)) expect(chipName(name)).toBe(chip);
 });

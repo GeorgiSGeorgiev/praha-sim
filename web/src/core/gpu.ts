@@ -21,3 +21,14 @@ export function strongGpu(name: string): boolean {
     name,
   );
 }
+
+/** The chip alone, for people to read: "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x3E9B) Direct3D11 …)" → its name. */
+export function chipName(name: string): string {
+  const inner = /^ANGLE \([^,]*, (.*)\)$/.exec(name)?.[1] ?? name;
+  return inner
+    .replace(/^ANGLE Metal Renderer:\s*/i, '')
+    .replace(/\s*(\(0x[0-9a-f]+\)|Direct3D|OpenGL|Vulkan|,).*$/i, '')
+    .replace(/\((R|TM)\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

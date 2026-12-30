@@ -10,6 +10,7 @@
   "hud.azimuth": "azimut",
   "hud.language": "Jazyk",
   "hud.tier": "Grafika",
+  "settings.weakGpu": "Má tento počítač i samostatnou grafickou kartu? Pak může město běžet několikrát rychleji. Ve Windows: Nastavení, Systém, Obrazovka, Grafika: přidejte tento prohlížeč, zvolte Vysoký výkon a prohlížeč spusťte znovu.",
   "tier.low": "Nízká",
   "tier.medium": "Střední",
   "tier.high": "Vysoká",

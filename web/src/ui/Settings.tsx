@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { setLang, t, type I18nKey, type Lang } from '../i18n';
+import { chipName, gpuName, strongGpu } from '../core/gpu';
 import type { Tier } from '../core/tier';
 import type { AppHandle } from '../render/app';
 
@@ -19,6 +20,8 @@ export function Settings({ app, tier, lang }: { app: AppHandle | null; tier: Tie
     const s = localStorage.getItem('uiSize');
     return s === 's' || s === 'l' ? s : 'm';
   });
+
+  const [gpu] = useState(gpuName);
 
   useEffect(() => {
     app?.setReducedMotion(reduced);
@@ -67,7 +70,11 @@ export function Settings({ app, tier, lang }: { app: AppHandle | null; tier: Tie
       </div>
       <span class="label small">
         {t('hud.tier')}: {t(`tier.${tier.name}` as I18nKey)}
+        {gpu && `, ${chipName(gpu)}`}
       </span>
+      {gpu && !strongGpu(gpu) && navigator.userAgent.includes('Windows') && (
+        <p class="small gpu-hint">{t('settings.weakGpu')}</p>
+      )}
     </div>
   );
 }

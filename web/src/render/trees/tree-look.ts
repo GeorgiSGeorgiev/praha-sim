@@ -37,8 +37,12 @@ export function blowTrees(wind: number, dt: number, still: boolean): void {
 export const TREE_FINE: readonly [number, number] = [70, 100];
 export const TREE_SWAP: readonly [number, number] = [230, 290];
 const SWAP_M = 12;
-/** Trees within this far of the eye cast the shadow of the middle model, the others that of their card. */
-const SHADOW_M = 200;
+/**
+ * Trees within about this far of the eye cast the shadow of the middle model, the others that of their card, which has
+ * the same outline. Each changes over at its own distance, a sixth nearer or further (SHADOW_FAR at most).
+ */
+const SHADOW_M = 130;
+export const SHADOW_FAR = SHADOW_M * 1.17;
 /** The eye, for the shadow passes (they have the light's own camera). */
 export const uTreeEye = { value: new THREE.Vector3() };
 /** While somebody is followed: leaves and trunks nearer to the camera than this (m) dissolve; 0: none. */
@@ -388,7 +392,7 @@ attribute vec3 instanceColor;
         `vec4 tK = treeKind(TREE_KIND_OF, 0);
 vec4 year = leafYearAt(instanceColor.z, tK.w);
 vOut = tK.z > 0.5 ? 1.0 : max(year.x, treeKind(TREE_KIND_OF, 1).w * year.w);
-bool treeClose = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, uTreeEye) < ${SHADOW_M.toFixed(1)};
+bool treeClose = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, uTreeEye) < ${SHADOW_M.toFixed(1)} * (0.84 + 0.32 * instanceColor.z);
 ${
   near
     ? `${CORNERS}\n${PLACE}\nvUp = 0.0;\nvTreeAt = vec3(0.0);`

@@ -206,12 +206,17 @@ function weeping(m: Model, k: TreeKind, fine: boolean, seed: number): void {
   const ends: V[][] = [];
   for (let i = 0; i < arcs; i++) {
     const a = i * GOLDEN;
-    const out = R * (0.5 + 0.5 * hash(i, seed + 3)) * 0.86;
+    const out = R * (0.28 + 0.62 * Math.sqrt(hash(i, seed + 3)));
     const from = at(0.24 + 0.34 * (i / arcs));
-    const high = 0.74 + 0.22 * (1 - out / R) + 0.05 * hash(i, seed + 4);
+    const high = 0.96 - 0.4 * (out / R) ** 2 - 0.09 * hash(i, seed + 4);
     const c = Math.cos(a) * out;
     const s = Math.sin(a) * out;
-    const arc: V[] = [from, [c * 0.4, high * 0.86, s * 0.4], [c * 0.78, high, s * 0.78], [c, high - 0.09, s]];
+    const arc: V[] = [
+      from,
+      [c * 0.4, high * 0.86, s * 0.4],
+      [c * 0.78, high, s * 0.78],
+      [c, high - 0.05 - 0.09 * (out / R), s],
+    ];
     m.limb(fine ? arc : [arc[0]!, arc[1]!, arc[3]!], fine ? [0.014, 0.01, 0.006, 0.003] : [0.014, 0.009, 0.003], fine ? 3 : 2, 0.6); // prettier-ignore
     ends.push(arc);
   }
@@ -228,7 +233,12 @@ function weeping(m: Model, k: TreeKind, fine: boolean, seed: number): void {
     const edge = Math.hypot(p[0], p[2]) / R;
     // half of the strands carry a curtain on further down
     if (h(10) > 0.45) p[1] *= 1 - 0.5 * edge * h(11);
-    const long = Math.min(p[1] - 0.05, k.card * (1.1 + 2.1 * edge * (0.5 + h(5))) * (fine ? 1 : 1.12));
+    // each branch keeps its curtain at a height of its own
+    const foot = 0.05 + 0.34 * hash(i % arcs, seed + 8) ** 1.6 + 0.05 * h(12);
+    const long = Math.min(
+      Math.max(p[1] - foot, 0.12),
+      k.card * (1.1 + 2.1 * edge * (0.5 + h(5))) * (fine ? 1 : 1.12),
+    );
     const w = k.card * (0.62 + 0.3 * h(6)) * (fine ? 1 : 1.6);
     const face = unit(add(d, [h(7) - 0.5, 0.15, h(8) - 0.5], 0.9));
     const soft = unit([d[0], 0.45, d[2]]);

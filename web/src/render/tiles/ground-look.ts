@@ -58,7 +58,8 @@ const SURFACES = /* glsl */ `
     } else if (gClass == MEADOW || gClass == 25) {
       float tall = gNoise(q * vec2(1.1, 0.8)) * 0.5 + gNoise(q * 3.1) * 0.5;
       diffuseColor.rgb *= 1.0 + (tall - 0.5) * 0.5 * mid;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.27, 0.12), 0.3 * smoothstep(0.55, 0.85, big) * mid);
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * vec3(0.93, 0.9, 0.95);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.2, 0.1), 0.3 * smoothstep(0.55, 0.85, big) * mid);
       // flowers from May to August, each patch its own
       float bloom = smoothstep(118.0, 140.0, uLeafDay) * (1.0 - smoothstep(205.0, 240.0, uLeafDay));
       if (bloom > 0.0) {
@@ -279,6 +280,6 @@ export function groundMaterial(
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${DAPPLES}\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v13-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v14-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

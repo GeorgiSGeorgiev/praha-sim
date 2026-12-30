@@ -4,19 +4,18 @@ import earcut from 'earcut';
 import { QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { Grow } from './grow';
 import type { Mesh, RGB } from './ribbon-mesh';
-import { RISE_M, RIVER, STREAM, shores, type Shore } from './shore';
+import { bankRun, FOOT_M, RISE_M, RIVER, STREAM, shores, wave, type Shore } from './shore';
 import { heightAt, type MeshBuffers, type TerrainGrid } from './terrain-mesh';
 
 const QUAY: RGB = [128, 124, 114]; // embankment stone
-const RIM: RGB = [106, 108, 66]; // trodden grass and earth at the top of a bank
-const EARTH: RGB = [104, 94, 70];
-const MUD: RGB = [80, 75, 60];
+const RIM: RGB = [112, 119, 86]; // trodden grass and earth at the top of a bank
+const EDGE: RGB = [103, 108, 80]; // grass that hangs over it
+const MUD: RGB = [84, 78, 66];
 const QUAY_FOOT_M = 0.6; // walls reach this far below the water surface
 const QUAY_STEP_M = 4; // wall columns along a shore edge (the terrain top follows the grid)
 const BANK_STEP_M = 2;
 const QUAY_MIN_M = 1.4; // the river's banks lower than this are no quays
 const RIM_M = 0.55; // a bank begins this far out on the land: over the ground's cut edge, no gap is left
-const FOOT_M = 0.4; // and ends this far under the water
 /** Width of the shallow strip (m): a stream is shallow all over. */
 const SHALLOW_M = { pond: 2.8, stream: 1.6, river: 2 };
 
@@ -74,9 +73,6 @@ function quad(m: Mesh, a: number, b: number, c: number, d: number, left: boolean
   }
 }
 
-const wave = (x: number, z: number): number =>
-  Math.sin(x * 1.31 + z * 0.57) * 0.5 + Math.sin(z * 1.73 - x * 0.41) * 0.5;
-
 /** Earth from the lawn's edge down into the water, as steep as its height needs, never quite straight. */
 function bank(s: Shore, i: number, j: number, g: TerrainGrid, m: Mesh): void {
   const k = Math.max(1, Math.ceil(s.len[i]! / BANK_STEP_M));
@@ -92,13 +88,13 @@ function bank(s: Shore, i: number, j: number, g: TerrainGrid, m: Mesh): void {
     const top = Math.max(heightAt(g, x, z), y + 0.06);
     const out = RIM_M + 0.2 * w;
     const rim = Math.max(heightAt(g, x - nx * out, z - nz * out), y + 0.06);
-    const run = Math.min(2.4, Math.max(0.5, (top - y) * 1.1 + 0.45 + 0.25 * w));
+    const run = bankRun(top - y, w);
     // (a normal that leans over the water: the slope's own)
     const up = run / Math.hypot(run, top - y + FOOT_M);
     const side = Math.sqrt(1 - up * up);
     const v = m.v;
     m.vert(x - nx * out, rim + 0.012, z - nz * out, 0, 1, 0, RIM);
-    m.vert(x, top + 0.02, z, nx * side * 0.6, up, nz * side * 0.6, EARTH);
+    m.vert(x, top + 0.02, z, nx * side * 0.6, up, nz * side * 0.6, EDGE);
     m.vert(x + nx * run * 0.6, y + 0.03, z + nz * run * 0.6, nx * side, up, nz * side, MUD);
     m.vert(x + nx * run, y - FOOT_M, z + nz * run, nx * side, up, nz * side, MUD);
     if (last >= 0) for (let q = 0; q < 3; q++) quad(m, last + q + 1, v + q + 1, v + q, last + q, s.left);

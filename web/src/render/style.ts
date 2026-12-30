@@ -75,7 +75,7 @@ export const GROUND_NATURAL: Record<number, string> = {
   29: '#a39d8a',
   31: '#6c7470', // under a drawn water piece: see-through on the terrain (WATER_MESH_CLASS)
   32: '#92a15d', // vineyard (OSM), the orchard colour; rows are added when the ground is baked
-  33: '#9aa35f', // meadow: grass left to grow (OSM)
+  33: '#86904f', // meadow: grass left to grow (OSM)
   34: '#4c4a30', // under closed crowns: leaves, earth and undergrowth
   35: '#aaa396', // paved ground inside a plot (DTM), a garden's paths and terraces
   255: '#8b917d',

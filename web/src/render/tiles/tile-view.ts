@@ -19,8 +19,8 @@ import { chunkGeometries, chunksOf } from './chunks';
 import { groundMaterial } from './ground-look';
 import { waterMaterial } from './water-look';
 import { KitView } from './kit-view';
-import { NearTrees } from './near-trees';
-import { treeDepthMaterial, treeMaterial, TREE_FINE, TREE_SWAP } from '../trees/tree-look';
+import { bySquare, NearTreeSquares } from './near-trees';
+import { treeDepthMaterial, treeMaterial, TREE_FINE, TREE_SWAP, SHADOW_FAR } from '../trees/tree-look';
 import { farTree, fineTree, midTree } from '../trees/tree-models';
 import { addFade, type FadeUniform } from '../fade';
 import { raisedAt } from '../worker/raised';
@@ -82,9 +82,9 @@ export class TileView {
   private readonly chunkGeoms: THREE.BufferGeometry[] = [];
   readonly trees: THREE.InstancedMesh | null = null;
   /** The full tree model, drawn only while some of the tile's trees are inside TREE_SWAP. */
-  readonly treesNear: NearTrees | null = null;
+  readonly treesNear: NearTreeSquares | null = null;
   /** The finest one, for the trees right before the camera (TREE_FINE). */
-  readonly treesFine: NearTrees | null = null;
+  readonly treesFine: NearTreeSquares | null = null;
   /** Cross-fade state (render/fade.ts): 1 = steady. */
   readonly uFade: FadeUniform = { value: 1 };
   private fading = false;
@@ -92,7 +92,7 @@ export class TileView {
   private readonly fadeable: [THREE.Mesh, THREE.Material, () => THREE.Material][] = [];
   private readonly fadeMats = new Map<THREE.Mesh, THREE.Material>();
   readonly kits: KitView | null = null;
-  private readonly casters: THREE.Mesh[] = [];
+  private readonly casters: { castShadow: boolean }[] = [];
   private readonly receivers: THREE.Mesh[] = [];
   private readonly classes: Uint8Array;
   private readonly ground: THREE.DataTexture;
@@ -192,6 +192,7 @@ export class TileView {
       const near = treeMaterial('mid', this.uFade);
       const fine = treeMaterial('fine', this.uFade);
       this.materials.push(far, near, fine);
+      const starts = bySquare(matrices, colors, count);
       const t = new THREE.InstancedMesh(farTree(), far, count);
       t.instanceMatrix = new THREE.InstancedBufferAttribute(matrices, 16);
       t.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
@@ -199,12 +200,29 @@ export class TileView {
       t.computeBoundingSphere();
       t.name = 'trees';
       this.trees = t;
-      const ball = t.boundingSphere!;
-      this.treesNear = new NearTrees(midTree(), matrices, colors, count, near, ball, TREE_SWAP[1], 'near');
-      this.treesFine = new NearTrees(fineTree(), matrices, colors, count, fine, ball, TREE_FINE[1], 'fine');
-      this.group.add(t, this.treesNear.mesh, this.treesFine.mesh);
+      this.treesNear = new NearTreeSquares(
+        midTree(),
+        matrices,
+        colors,
+        starts,
+        near,
+        TREE_SWAP[1],
+        SHADOW_FAR,
+        'near',
+      );
+      this.treesFine = new NearTreeSquares(
+        fineTree(),
+        matrices,
+        colors,
+        starts,
+        fine,
+        TREE_FINE[1],
+        0,
+        'fine',
+      );
+      this.group.add(t, this.treesNear.root, this.treesFine.root);
       // the shadows near by are those of the middle model, further off those of the cheap one (tree-look.ts)
-      this.casters.push(this.trees, this.treesNear.mesh);
+      this.casters.push(this.trees, this.treesNear);
     }
 
     const n = p.info.count;
@@ -280,8 +298,8 @@ export class TileView {
    */
   setTreeDetail(minDist: number, maxDist: number, radius: number): void {
     if (!this.trees || !this.treesNear) return;
-    this.treesNear.mesh.visible = minDist < TREE_SWAP[1];
-    this.treesFine!.mesh.visible = minDist < TREE_FINE[1];
+    this.treesNear.root.visible = minDist < TREE_SWAP[1];
+    this.treesFine!.root.visible = minDist < TREE_FINE[1];
     this.trees.visible = maxDist > TREE_SWAP[0] && minDist < radius;
   }
 
@@ -421,8 +439,10 @@ export class TileView {
   }
 
   dispose(): void {
+    this.treesNear?.dispose();
+    this.treesFine?.dispose();
     this.group.traverse((o) => {
-      if (o === this.trees || o === this.treesNear?.mesh || o === this.treesFine?.mesh) {
+      if (o === this.trees) {
         (o as THREE.InstancedMesh).dispose(); // keeps the shared geometry
       } else if (o instanceof THREE.Mesh) {
         const g = o.geometry as THREE.BufferGeometry;

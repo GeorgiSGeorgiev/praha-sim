@@ -74,7 +74,7 @@ function stone(): THREE.BufferGeometry {
     return [x * k * 1.15, 0.3 + y * k * 0.68, z * k * 0.9];
   };
   const shade = (v: V3): V3 => {
-    const g = 0.17 + 0.14 * Math.min(1, Math.max(0, v[1]));
+    const g = 0.21 + 0.17 * Math.min(1, Math.max(0, v[1]));
     return v[1] > 0.5 ? [g * 0.95, g * 1.02, g * 0.78] : [g * 1.04, g, g * 0.9]; // moss on the top
   };
   for (let i = 0; i < p.count; i += 3) {
@@ -84,8 +84,6 @@ function stone(): THREE.BufferGeometry {
   return b.take();
 }
 
-const STRAW: V3 = [0.42, 0.33, 0.17];
-
 function reed(): THREE.BufferGeometry {
   const r = new Rng(71);
   const b = new Build();
@@ -93,7 +91,7 @@ function reed(): THREE.BufferGeometry {
     const [x, z] = [(r.next() - 0.5) * 0.9, (r.next() - 0.5) * 0.9];
     const high = 1.5 + r.next() * 0.8;
     const turn = r.next() * 6.283;
-    b.blade(x, z, turn, high, 0.18, 0.016, [0.13, 0.17, 0.05], [0.24, 0.28, 0.1]);
+    b.blade(x, z, turn, high, 0.18, 0.016, [0.07, 0.13, 0.04], [0.13, 0.22, 0.07]);
     for (let k = 0; k < 2; k++) {
       const y = high * (0.35 + 0.3 * k);
       const a = turn + 2.1 * (k + 1);
@@ -102,9 +100,9 @@ function reed(): THREE.BufferGeometry {
         [x, y - 0.03, z],
         [x, y + 0.03, z],
         tip,
-        [0.15, 0.2, 0.06],
-        [0.15, 0.2, 0.06],
-        [0.24, 0.28, 0.1],
+        [0.08, 0.15, 0.045],
+        [0.08, 0.15, 0.045],
+        [0.13, 0.22, 0.07],
         1,
       );
     }
@@ -113,11 +111,11 @@ function reed(): THREE.BufferGeometry {
         x + Math.cos(turn) * 0.18,
         z + Math.sin(turn) * 0.18,
         turn,
-        high * 1.1,
+        high * 1.08,
         0.05,
-        0.03,
-        STRAW,
-        [0.3, 0.2, 0.14],
+        0.022,
+        [0.1, 0.16, 0.05],
+        [0.2, 0.13, 0.1],
       );
   }
   return b.take();
@@ -136,8 +134,8 @@ function cattail(): THREE.BufferGeometry {
       1.3 + r.next() * 0.7,
       0.35,
       0.02,
-      [0.1, 0.16, 0.06],
-      [0.22, 0.29, 0.11],
+      [0.06, 0.13, 0.045],
+      [0.12, 0.22, 0.08],
     );
   }
   for (let i = 0; i < 3; i++) {

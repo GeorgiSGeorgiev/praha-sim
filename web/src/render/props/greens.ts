@@ -251,6 +251,14 @@ export class Greens {
         }
         if (Number.isNaN(y)) return false;
         q.setFromAxisAngle(e, (x * 7.3 + z * 3.1) % 6.28);
+        // a jet out of a pond has no basin
+        const pond = this.tiles.pondAt(x, z);
+        const sunk = !Number.isNaN(pond);
+        if (sunk && geo === this.fountain) {
+          m.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0).setPosition(x, pond, z));
+          continue;
+        }
+        if (sunk) y = pond - 0.4;
         const up = geo === this.figure ? 1 : Math.min(1.6, 0.6 + r * 0.2);
         m.setMatrixAt(
           i,

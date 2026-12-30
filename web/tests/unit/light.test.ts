@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { installToneMapping } from '../../src/render/air';
 import { vivid } from '../../src/render/light';
-import { NearTrees } from '../../src/render/tiles/near-trees';
+import { bySquare, NearTrees, NearTreeSquares } from '../../src/render/tiles/near-trees';
 import { TREE_SWAP } from '../../src/render/trees/tree-look';
 import { midTree } from '../../src/render/trees/tree-models';
 
@@ -58,5 +58,46 @@ describe('building colours', () => {
     expect(soft[0] - soft[2]).toBeCloseTo(0.2 * 1.38, 2);
     const strong = vivid([0.46, 0.08, 0.02], 1.38);
     expect(strong[0]).toBeLessThan(0.47);
+  });
+});
+
+describe('trees in squares', () => {
+  it('keep every tree with its colour, and only the squares near by are made', () => {
+    const n = 400;
+    const [m, c] = [new Float32Array(n * 16), new Float32Array(n * 3)];
+    for (let i = 0; i < n; i++) {
+      m[i * 16] = m[i * 16 + 5] = m[i * 16 + 10] = 10;
+      m[i * 16 + 12] = (i * 137) % 1000;
+      m[i * 16 + 14] = (i * 311) % 1000;
+      c[i * 3] = i;
+    }
+    const was = new Map([...Array(n).keys()].map((i) => [i, [m[i * 16 + 12], m[i * 16 + 14]]]));
+    const starts = bySquare(m, c, n);
+    expect(starts).toHaveLength(17);
+    for (let i = 0; i < n; i++) expect([m[i * 16 + 12], m[i * 16 + 14]]).toEqual(was.get(c[i * 3]!));
+    const all = new NearTreeSquares(
+      new THREE.BufferGeometry(),
+      m,
+      c,
+      starts,
+      new THREE.Material(),
+      100,
+      50,
+      'near',
+    );
+    const tile = new THREE.Group().add(all.root);
+    tile.position.x = 3000;
+    tile.updateMatrixWorld(true);
+    tile.updateMatrixWorld = () => {};
+    all.root.visible = all.castShadow = true;
+    all.update(125, 2, 125);
+    const made = all.root.children as THREE.InstancedMesh[];
+    expect(made.length).toBeGreaterThan(0);
+    expect(made[0]!.matrixWorld.elements[12]).toBe(3000);
+    expect(made.length).toBeLessThan(9);
+    const near = (i: number): boolean => Math.hypot(m[i * 16 + 12]! - 125, 2, m[i * 16 + 14]! - 125) < 100;
+    const drawn = made.reduce((s, q) => s + q.count, 0);
+    expect(drawn).toBeGreaterThanOrEqual([...Array(n).keys()].filter(near).length);
+    expect(made.some((q) => q.castShadow)).toBe(true);
   });
 });

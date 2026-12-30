@@ -131,9 +131,20 @@ function off(px: number, pz: number, ax: number, az: number, bx: number, bz: num
   return Math.hypot(px - ax - t * dx, pz - az - t * dz);
 }
 
+/** Distance from a point to a closed line [x, z, …]. */
+function edge(ring: readonly number[], x: number, z: number): number {
+  let d = Infinity;
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2)
+    d = Math.min(d, off(x, z, ring[j]!, ring[j + 1]!, ring[i]!, ring[i + 1]!));
+  return d;
+}
+
 /** Half the room a body takes, turning on the spot and walking (m). */
 const round = (a: Animal): number => 0.42 * a.row.L * a.scale;
 const slim = (a: Animal): number => Math.min(0.2 * a.row.L, 0.3 * a.row.H + 0.1) * a.scale;
+
+/** From its middle to its nose, as a share of the body's length (a hippo's head is a quarter of it). */
+export const NOSE = 0.55;
 
 /** Room a keeper takes. */
 const GUEST_R = 0.6;
@@ -145,6 +156,8 @@ export class Herd {
   private readonly rng: Rng;
   private readonly near: number[][][];
   private readonly doors: number[];
+  /** Per kind and place: whether the whole body has room there whichever way it turns. */
+  private readonly roomy: boolean[][];
 
   constructor(
     readonly e: Enclosure,
@@ -164,6 +177,7 @@ export class Herd {
       return out;
     });
     this.doors = e.animals.map((g) => this.of(g, PLACE.door)[0] ?? -1);
+    this.roomy = e.animals.map((g) => this.roomOf(g, species[g.s]));
     for (const [k, g] of e.animals.entries()) {
       const row = species[g.s];
       if (!row || !g.p.length) continue;
@@ -180,6 +194,33 @@ export class Herd {
           }); // prettier-ignore
         }
     }
+  }
+
+  /**
+   * Open places on land were laid out with room to turn. A trough can stand close to the fence, and a place in a pool
+   * right at the bank: a long body that stops there sticks through the one or in the other. Such places are only
+   * passed. In a yard or a pool too small for the body the best places it has will do.
+   */
+  private roomOf(g: AnimalGroup, row: SpeciesRow | undefined): boolean[] {
+    const kinds = Array.from({ length: g.p.length / 4 }, (_, i) => g.p[4 * i + 2]!);
+    const to = kinds.map((kind, i) => {
+      const [x, z] = [g.p[4 * i]!, g.p[4 * i + 1]!];
+      let d = edge(this.e.ring, x, z);
+      // (those that wade stand in the shallows, but not over the fence)
+      if (kind === PLACE.water && row && !WADES.has(row.form))
+        for (const q of this.pools)
+          if (inRing(q.rings[0]!, x, z)) for (const ring of q.rings) d = Math.min(d, edge(ring, x, z));
+      return d;
+    });
+    const best = (kind: number): number => Math.max(0, ...to.filter((_, i) => kinds[i] === kind));
+    const most = [best(PLACE.land), best(PLACE.water)];
+    const nose = NOSE * (row?.L ?? 0) + 0.1;
+    return to.map((d, i) => {
+      const kind = kinds[i]!;
+      if (kind === PLACE.water) return d >= Math.min(nose, 0.85 * most[1]!);
+      if (kind === PLACE.feed || kind === PLACE.rest) return d >= Math.min(nose, 0.85 * most[0]!);
+      return true;
+    });
   }
 
   private of(g: AnimalGroup, kind: number): number[] {
@@ -216,7 +257,8 @@ export class Herd {
       for (let q = 0; q < 2 * n && a.inside; q++) {
         const k = (first + q) % n;
         const kind = g.p[4 * k + 2]!;
-        if (kind === PLACE.door || (up && q < n && kind !== PLACE.perch)) continue;
+        if (kind === PLACE.door || !this.roomy[a.group]![k] || (up && q < n && kind !== PLACE.perch))
+          continue;
         if (!this.free(a, k, k)) continue;
         a.at = k;
         a.inside = false;
@@ -262,8 +304,13 @@ export class Herd {
     return true;
   }
 
-  /** The way to a place through the net, without its first; empty when there is none. */
+  /** The way to a place through the net, without its first; empty when there is none. By roomy places if it can. */
   private path(a: Animal, to: number, not = -1): number[] {
+    const way = this.through(a, to, not, true);
+    return way.length || a.at === to ? way : this.through(a, to, not, false);
+  }
+  private through(a: Animal, to: number, not: number, roomy: boolean): number[] {
+    const room = this.roomy[a.group]!;
     const near = this.near[a.group]!;
     const from = new Int16Array(near.length).fill(-1);
     from[a.at] = a.at;
@@ -272,7 +319,11 @@ export class Herd {
       const n = list[i]!;
       if (n === to) break;
       for (const m of near[n]!)
-        if (from[m]! < 0 && m !== not && (this.kind(a, m) !== PLACE.door || m === to)) {
+        if (
+          from[m]! < 0 &&
+          m !== not &&
+          (m === to || (this.kind(a, m) !== PLACE.door && (!roomy || room[m])))
+        ) {
           from[m] = n;
           list.push(m);
         }
@@ -308,21 +359,26 @@ export class Herd {
     const pick = (list: number[]): number => (list.length ? list[Math.floor(r.next() * list.length)]! : -1);
     const wants = r.next();
     const rests = wants < restShare(form, day);
-    if (t.fed) goal = pick(this.of(g, PLACE.feed));
+    const room = this.roomy[a.group]!;
+    const some = (kind: number): number[] => this.of(g, kind).filter((k) => room[k]);
+    if (!room[a.at]) goal = pick(some(wet ? PLACE.water : PLACE.land));
+    else if (t.fed) goal = pick(some(PLACE.feed));
     else if (!rests && a.aim === Next.Stay && r.next() < (a.young ? 0.85 : 0.6)) {
       const share = WET[form];
       if (FLIES.has(form)) goal = pick(this.of(g, r.next() < 0.8 ? PLACE.perch : PLACE.land));
-      else if (share !== undefined && r.next() < share) goal = pick(this.of(g, PLACE.water));
+      else if (share !== undefined && r.next() < share) goal = pick(some(PLACE.water));
       else {
         const u = r.next();
-        goal = pick(this.of(g, u < 0.12 ? PLACE.feed : u < 0.35 ? PLACE.perch : PLACE.land));
+        goal = pick(some(u < 0.12 ? PLACE.feed : u < 0.35 ? PLACE.perch : PLACE.land));
         if (HERD.has(form)) goal = this.together(a, goal);
       }
     } else if (rests && a.doing !== 'rests' && r.next() < 0.5)
-      goal = pick(this.of(g, r.next() < 0.5 ? PLACE.rest : PLACE.land));
+      goal = pick(some(r.next() < 0.5 ? PLACE.rest : PLACE.land));
     if (goal >= 0 && goal !== a.at) {
       a.route = this.path(a, goal);
-      if (a.route.length > 7) a.route.length = 7;
+      let far = Math.min(7, a.route.length);
+      while (far < a.route.length && !room[a.route[far - 1]!]) far++;
+      a.route.length = far;
       if (a.route.length) {
         a.aim = Next.Go;
         return;
@@ -428,7 +484,11 @@ export class Herd {
     const g = this.g(a);
     const d = this.doors[a.group]!;
     const first = d >= 0 ? this.near[a.group]![d]![0] : Math.floor((this.rng.next() * g.p.length) / 4);
-    if (first === undefined || (d < 0 && !this.free(a, first, first)) || (d >= 0 && !this.free(a, d, first)))
+    if (
+      first === undefined ||
+      (d < 0 && !(this.roomy[a.group]![first] && this.free(a, first, first))) ||
+      (d >= 0 && !this.free(a, d, first))
+    )
       return;
     a.at = d >= 0 ? d : first;
     [a.x, a.z] = [g.p[4 * a.at]!, g.p[4 * a.at + 1]!];
@@ -508,8 +568,11 @@ export class Herd {
     const next = a.route[0];
     let on = false;
     if (next !== undefined && this.kind(a, a.to) !== PLACE.door) {
-      const bend = Math.abs(
-        wrap(Math.atan2(p[4 * next + 1]! - bz, p[4 * next]! - bx) - Math.atan2(bz - az, bx - ax)),
+      // (as far as the body has really turned: over short stretches a big one lags behind)
+      const then = Math.atan2(p[4 * next + 1]! - bz, p[4 * next]! - bx);
+      const bend = Math.max(
+        Math.abs(wrap(then - Math.atan2(bz - az, bx - ax))),
+        Math.abs(wrap(then - a.heading)),
       );
       on = bend < EASY && a.doing !== 'flies';
     }

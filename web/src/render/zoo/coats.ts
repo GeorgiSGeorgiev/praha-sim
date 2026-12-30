@@ -34,8 +34,8 @@ export const QUADS: Record<string, Quad> = {
   leopard: { ...cat, bl: 0.7, hl: 0.265, hh: 0.24, hw: 0.23, tail: [1.15, 0.05, 0.045, 0.9] },
   cheetah: { ...cat, bl: 0.68, bh: 0.56, w: 0.13, nl: 0.26, na: 0.5, nb: 0.14, nt: 0.11, hl: 0.2, hh: 0.2, hw: 0.18, lt: 0.085, lb: 0.036, ft: 0.034, tail: [0.95, 0.034, 0.034, 0.9], tuck: 0.35 }, // prettier-ignore
   smallcat: { ...cat, bh: 0.42, w: 0.22, hl: 0.35, hh: 0.36, hw: 0.36, ear: [0.12, 0.08, 0.7], tail: [0.95, 0.075, 0.07, 0.6] }, // prettier-ignore
-  bear: { bl: 0.72, bh: 0.44, w: 0.22, rump: 1.02, nl: 0.32, na: 0.2, nb: 0.23, nt: 0.16, hl: 0.4, hh: 0.24, hw: 0.21, muz: 0.55, ha: 0.25, ear: [0.06, 0.05, 0.5], lt: 0.13, lb: 0.085, ft: 0.08, paw: 0.13, tail: [0.08, 0.04, 0.03, 1.1], tuck: 0.02 }, // prettier-ignore
-  dog: { ...cat, bl: 0.68, bh: 0.54, w: 0.15, nl: 0.26, na: 0.5, nb: 0.18, nt: 0.14, hl: 0.36, hh: 0.21, hw: 0.18, muz: 0.62, ha: 0.25, ear: [0.13, 0.05, 0.25], lt: 0.095, lb: 0.036, ft: 0.034, tail: [0.55, 0.06, 0.05, 1.05], tuck: 0.3 }, // prettier-ignore
+  bear: { bl: 0.72, bh: 0.44, w: 0.22, rump: 1.02, nl: 0.3, na: 0.2, nb: 0.28, nt: 0.21, hl: 0.34, hh: 0.26, hw: 0.24, muz: 0.28, ha: 0.25, ear: [0.06, 0.05, 0.5], lt: 0.13, lb: 0.085, ft: 0.08, paw: 0.13, tail: [0.08, 0.04, 0.03, 1.1], tuck: 0.02 }, // prettier-ignore
+  dog: { ...cat, bl: 0.68, bh: 0.54, w: 0.15, nl: 0.26, na: 0.5, nb: 0.21, nt: 0.17, hl: 0.33, hh: 0.225, hw: 0.21, muz: 0.4, ha: 0.25, ear: [0.13, 0.05, 0.25], lt: 0.095, lb: 0.036, ft: 0.034, tail: [0.55, 0.06, 0.05, 1.05], tuck: 0.3 }, // prettier-ignore
   hyena: { ...cat, bl: 0.68, bh: 0.54, w: 0.17, rump: 0.84, nl: 0.32, na: 0.45, nb: 0.2, nt: 0.16, hl: 0.36, hh: 0.24, hw: 0.21, muz: 0.45, ha: 0.3, ear: [0.17, 0.06, 0.3], lt: 0.1, lb: 0.042, ft: 0.04, tail: [0.38, 0.06, 0.05, 1.2], mane: 'long' }, // prettier-ignore
   coati: { ...low, bh: 0.36, w: 0.22, hl: 0.5, hh: 0.26, hw: 0.22, muz: 0.8, tail: [1.6, 0.07, 0.05, -0.9] },
   wombat: { ...low, bl: 0.74, w: 0.36, nl: 0.1, nb: 0.36, nt: 0.32, hl: 0.52, hh: 0.46, hw: 0.44, muz: 0.25, ear: [0.12, 0.06, 0.4], tail: [0.03, 0.03, 0.02, 1] }, // prettier-ignore

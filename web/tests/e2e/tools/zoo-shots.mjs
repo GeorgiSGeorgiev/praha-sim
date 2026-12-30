@@ -1,6 +1,7 @@
 // Dev helper: the exhibits of the zoo as visitors see them. For each enclosure id: from a place on the path where one
 // looks in (`eye`), from above (`top`) and near one of its animals (`near`), with one contact sheet.
 // Usage (in web/, a preview on BASE): node tests/e2e/tools/zoo-shots.mjs <outdir> "gobi,lachtani" ["?query"] ["eye,top,near"]
+// `card`: the panel that a click on one of its animals opens.
 // `all` for every enclosure with animals; WARM=20 lets the zoo live for so many seconds before each picture.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -16,7 +17,9 @@ page.on('pageerror', (e) => console.error('pageerror', e.message));
 page.on('console', (m) => m.type() === 'error' && console.error('console', m.text().slice(0, 300)));
 await page.goto(new URL(query, base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 60_000 });
-await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });
+const hidden = await page.addStyleTag({
+  content: '.panel, footer, .toast-slot { display: none !important; }',
+});
 const zoo = await (await fetch(new URL('data/zoo.json', base))).json();
 const ids =
   list === 'all' ? zoo.enclosures.filter((e) => e.animals.length).map((e) => e.id) : list.split(',');
@@ -67,6 +70,26 @@ for (const id of ids) {
         [a.x + d * Math.cos(side), a.z + d * Math.sin(side), 0.5 * a.size + 0.35, deg(side) + 180, -8, a.y],
       );
       await take(`${id}-near`);
+    }
+  }
+  if (kinds.includes('card')) {
+    const a = await page.evaluate((q) => window.__praha.zooAnimal(q), id);
+    if (!a) console.error('nobody out in', id);
+    else {
+      await page.evaluate((q) => window.__praha.look(...q), [a.x, a.z, 14, 0, 40]);
+      await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 60_000 });
+      await page.waitForTimeout(1500);
+      await hidden.evaluate((s) => (s.sheet.disabled = true));
+      const name = page.getByTestId('zoo-name');
+      for (const dy of [-20, 0, -45, 20]) {
+        await page.mouse.click(400, 260 + dy);
+        await page.waitForTimeout(800);
+        if (await name.isVisible()) break;
+      }
+      if (!(await name.isVisible())) console.error('no card for', id);
+      await take(`${id}-card`);
+      await page.keyboard.press('Escape');
+      await hidden.evaluate((s) => (s.sheet.disabled = false));
     }
   }
 }

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { inRing, PLACE, type ZooFile } from '../../src/render/zoo/data';
 import { grow, lookOf } from '../../src/render/zoo/grow';
-import { apart, Herd, type Animal, type Shape } from '../../src/render/zoo/herd';
+import { apart, Herd, NOSE, type Animal, type Shape } from '../../src/render/zoo/herd';
 import { FLIES } from '../../src/render/zoo/ways-of';
 
 const FILE = 'public/data/zoo.json';
@@ -71,16 +71,27 @@ function live(i: number, cold: boolean, hour: number): { faults: string[]; out: 
         a.shown < 1 || [a.at, a.to].some((q) => q >= 0 && e.animals[a.group]!.p[4 * q + 2] === PLACE.door);
       if (!door && !inRing(e.ring, a.x, a.z))
         faults.add(`${a.species} is outside at ${a.x.toFixed(1)},${a.z.toFixed(1)}`);
+      // nor does a head hang over the fence while it stands or lies in the water
+      const nose = [0.9 * NOSE * a.row.L * a.scale * Math.cos(a.heading), 0.9 * NOSE * a.row.L * a.scale * Math.sin(a.heading)] as const; // prettier-ignore
+      if (
+        !door &&
+        a.to < 0 &&
+        !a.route.length &&
+        a.doing !== 'sits high' &&
+        !inRing(e.ring, a.x + nose[0], a.z + nose[1])
+      )
+        // prettier-ignore
+        faults.add(`${a.species} has its head through the barrier, ${a.doing} at place ${a.at}`);
       const step = Math.hypot(a.x - was.x, a.z - was.z);
       const fly = a.doing === 'flies' ? 3 : 1;
       if (was.shown > 0 && step > (0.1 * Math.max(a.v, 0.1) + 0.05) * fly)
         faults.add(`${a.species} jumps ${step.toFixed(2)}`);
-      if (step > 0.03 && a.doing !== 'flies') {
+      if (was.shown > 0 && step > 0.03 && a.doing !== 'flies') {
         // it goes where it looks
         const side = Math.abs(Math.sin(Math.atan2(a.z - was.z, a.x - was.x) - a.heading));
-        if (side > 0.62) faults.add(`${a.species} slides`);
+        if (side > 0.62) faults.add(`${a.species} slides between places ${a.at} and ${a.to}`);
         if (Math.cos(Math.atan2(a.z - was.z, a.x - was.x) - a.heading) < 0)
-          faults.add(`${a.species} goes backwards`);
+          faults.add(`${a.species} goes backwards between places ${a.at} and ${a.to}`);
       }
       const over = a.y - ground(a.x, a.z);
       const high = Math.max(

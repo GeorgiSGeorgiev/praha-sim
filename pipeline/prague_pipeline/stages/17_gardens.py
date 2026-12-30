@@ -280,6 +280,9 @@ def run(ctx: Context) -> StageReport:
         for x, z, h, own_no in shrubs.belt(mine, p.ground[k], solid_ground, high):
             out.thing(x, z, th.SHRUB, 0.0, th.shrub_var(h, own_no), False)
             standing["belt"] = standing.get("belt", 0) + 1
+    for k, (x, z) in enumerate(p.tables):
+        for what in (th.TABLE, th.PARASOL):
+            out.thing(x, z, what, k * 0.7, k * 137, False)
     for x, z, a, k in cars:
         out.thing(x, z, th.CAR, a, int(fences.rnd(np.array([int(p.ident[k])]), 73)[0] * 1000), False)
     for x, z, what, a, own_no in drives.at_gates(runs, p):

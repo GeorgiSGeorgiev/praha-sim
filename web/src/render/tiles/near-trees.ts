@@ -9,6 +9,8 @@ import { treeDepthMaterial } from '../trees/tree-look';
 /** As shares of the band's far edge. */
 const STEP = 0.09;
 const MARGIN = 0.14;
+/** … and with the camera's sight, for what it moves between the pick and the picture (m). */
+const SIGHT_MARGIN_M = 3;
 
 const CORNERS = [-1, -1, 1, -1, 1, 1, -1, 1] as const;
 
@@ -64,7 +66,6 @@ export class NearTrees {
   private readonly far: Float32Array;
   private drawn = 0;
   private saw = 0;
-  private casting = 0;
 
   constructor(
     geometry: THREE.BufferGeometry,
@@ -76,10 +77,10 @@ export class NearTrees {
     /** The far edge of the band this model is drawn in (m). */
     private readonly edge: number,
     name: string,
-    /** Trees further off than this cast no shadow of this model (m). */
-    private readonly shadowM = Infinity,
     /** Nearer trees than this are drawn by the finer models alone (m). */
     private readonly nearest = 0,
+    /** Drawn in the shadow passes only: the picture has a mesh of its own, with the trees it shows. */
+    private readonly shade = false,
   ) {
     this.order = Uint32Array.from({ length: total }, (_, i) => i);
     this.far = new Float32Array(total);
@@ -94,15 +95,17 @@ export class NearTrees {
     m.boundingSphere = sphere.clone(); // of all the tile's trees
     m.name = `trees ${name}`;
     m.visible = false;
-    // the shadow passes take the first ones only: those near enough to cast one
-    m.onBeforeShadow = () => void (m.count = this.casting);
-    m.onAfterShadow = () => void (m.count = this.drawn);
+    if (shade) {
+      m.castShadow = true;
+      m.onBeforeShadow = () => void (m.count = this.drawn);
+      m.onAfterShadow = () => void (m.count = 0);
+    }
     this.mesh = m;
   }
 
   /**
    * Pick the trees around the camera (tile coordinates). Cheap while the camera stays about. With `sight` only
-   * those in the picture, for models that cast no shadow into it: a wood stands all round the camera.
+   * those in the picture: a wood stands all round the camera, and the graphics chip pays for every corner of it.
    */
   update(x: number, y: number, z: number, sight?: TreeSight): void {
     if (!this.mesh.visible) return;
@@ -120,11 +123,12 @@ export class NearTrees {
     const col = this.srcColors;
     const dst = this.matrices.array;
     const dcol = this.colors.array;
-    const reach = (this.edge * (1 + MARGIN)) ** 2;
-    const cast = Math.min(reach, (this.shadowM + STEP * this.edge) ** 2);
-    const inner = Math.max(0, this.nearest - MARGIN * this.edge) ** 2;
+    // (those in the picture are picked anew with every step of the camera)
+    const margin = sight ? SIGHT_MARGIN_M : MARGIN * this.edge;
+    const reach = (this.edge + margin) ** 2;
+    const inner = Math.max(0, this.nearest - margin) ** 2;
     const { order, far } = this;
-    // nearest first: what stands behind a crown then costs nothing, and the first ones are those that cast
+    // nearest first: what stands behind a crown then costs nothing
     for (let k = 0; k < this.total; k++) {
       const i = order[k]!;
       const o = i * 16;
@@ -135,7 +139,6 @@ export class NearTrees {
       order[at] = i;
     }
     let n = 0;
-    this.casting = 0;
     for (let k = 0; k < this.total; k++) {
       const i = order[k]!;
       const q = far[i]!;
@@ -151,9 +154,9 @@ export class NearTrees {
       for (let e = 0; e < 16; e++) dst[n * 16 + e] = src[i * 16 + e]!;
       for (let e = 0; e < 3; e++) dcol[n * 3 + e] = col[i * 3 + e]!;
       n++;
-      if (q <= cast) this.casting = n;
     }
-    this.mesh.count = this.drawn = n;
+    this.drawn = n;
+    this.mesh.count = this.shade ? 0 : n;
     if (!n) return;
     this.matrices.clearUpdateRanges();
     this.matrices.addUpdateRange(0, n * 16);
@@ -286,6 +289,8 @@ interface TreeSquare {
   to: number;
   ball: THREE.Sphere;
   near: NearTrees | null;
+  /** Those that cast a shadow, in the picture or not. */
+  shade: NearTrees | null;
 }
 
 /**
@@ -318,7 +323,7 @@ export class NearTreeSquares {
     this.root.add(this.sample);
     for (let k = 0; k + 1 < starts.length; k++) {
       const [from, to] = [starts[k]!, starts[k + 1]!];
-      this.squares.push({ from, to, ball: ballOf(matrices, from, to), near: null });
+      this.squares.push({ from, to, ball: ballOf(matrices, from, to), near: null, shade: null });
     }
   }
 
@@ -328,7 +333,7 @@ export class NearTreeSquares {
 
   set castShadow(on: boolean) {
     this.shadows = on;
-    if (!on) for (const s of this.squares) if (s.near) s.near.mesh.castShadow = false;
+    if (!on) for (const s of this.squares) if (s.shade) s.shade.mesh.visible = false;
   }
 
   update(x: number, y: number, z: number, sight?: TreeSight): void {
@@ -336,34 +341,43 @@ export class NearTreeSquares {
     for (const s of this.squares) {
       const c = s.ball.center;
       const d = Math.sqrt((c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2) - s.ball.radius;
-      const on = d < this.edge;
-      if (!s.near) {
-        if (!on) continue;
-        s.near = new NearTrees(
-          this.geometry,
-          this.matrices.subarray(s.from * 16, s.to * 16),
-          this.colors.subarray(s.from * 3, s.to * 3),
-          s.to - s.from,
-          this.material,
-          s.ball,
-          this.edge,
-          this.name,
-          this.shadowM,
-          this.nearest,
-        );
-        this.root.add(s.near.mesh);
-        s.near.mesh.updateWorldMatrix(true, false); // (a tile's group is frozen once it stands: tile-view.ts)
-      }
-      s.near.mesh.visible = on;
-      s.near.mesh.castShadow = this.shadows && d < this.shadowM;
-      s.near.update(x, y, z, this.shadowM > 0 ? undefined : sight);
+      s.near = this.pick(s, s.near, d < this.edge, false);
+      s.near?.update(x, y, z, sight);
+      if (!this.shadows) continue;
+      s.shade = this.pick(s, s.shade, d < this.shadowM, true);
+      s.shade?.update(x, y, z);
     }
+  }
+
+  /** A square's mesh for the picture or for the shadows, made when it is first needed. */
+  private pick(s: TreeSquare, had: NearTrees | null, on: boolean, shade: boolean): NearTrees | null {
+    if (had) had.mesh.visible = on;
+    if (had || !on) return had;
+    const made = new NearTrees(
+      this.geometry,
+      this.matrices.subarray(s.from * 16, s.to * 16),
+      this.colors.subarray(s.from * 3, s.to * 3),
+      s.to - s.from,
+      this.material,
+      s.ball,
+      shade ? Math.min(this.shadowM, this.edge) : this.edge,
+      shade ? `${this.name} shade` : this.name,
+      shade ? 0 : this.nearest,
+      shade,
+    );
+    made.mesh.visible = true;
+    this.root.add(made.mesh);
+    made.mesh.updateWorldMatrix(true, false); // (a tile's group is frozen once it stands: tile-view.ts)
+    return made;
   }
 
   /** The buffers of the squares; geometry and material belong to others. */
   dispose(): void {
     this.sample.dispose();
-    for (const s of this.squares) s.near?.mesh.dispose();
+    for (const s of this.squares) {
+      s.near?.mesh.dispose();
+      s.shade?.mesh.dispose();
+    }
     this.root.clear();
   }
 }

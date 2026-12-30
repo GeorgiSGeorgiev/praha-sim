@@ -217,6 +217,7 @@ export class TileView {
         TREE_LOW[1],
         SHADOW_FAR,
         'near',
+        TREE_FINE[0],
       );
       this.treesFine = new NearTreeSquares(
         fineTree(),
@@ -317,7 +318,7 @@ export class TileView {
     const [lx, ly, lz] = [x - this.tx * TILE, y - this.base, z - this.tz * TILE];
     this.trees?.update(lx, ly, lz, uTreeRadius.value);
     this.treesLow?.update(lx, ly, lz, sight);
-    this.treesNear?.update(lx, ly, lz);
+    this.treesNear?.update(lx, ly, lz, sight);
     this.treesFine?.update(lx, ly, lz, sight);
   }
 

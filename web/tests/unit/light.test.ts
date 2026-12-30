@@ -146,6 +146,34 @@ describe('trees in squares', () => {
     expect(meshes.every((q) => !q.visible)).toBe(true);
   });
 
+  it('a tree behind the camera is not drawn, but its shadow is', () => {
+    const { n, m, c, starts } = wood();
+    const mid = new NearTreeSquares(new THREE.BufferGeometry(), m, c, starts.near, new THREE.Material(), 170, 150, 'near'); // prettier-ignore
+    mid.root.visible = mid.castShadow = true;
+    const cam = new THREE.PerspectiveCamera(45, 16 / 9, 1, 5000);
+    cam.position.set(500, 20, 500);
+    cam.lookAt(900, 0, 500);
+    const sight = new TreeSight();
+    sight.look(cam);
+    mid.update(500, 20, 500, sight);
+    const all = (mid.root.children.slice(1) as THREE.InstancedMesh[]).filter((q) => q.visible);
+    const shades = all.filter((q) => q.castShadow);
+    const drawn = placesOf(all);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.every((p) => Number(p.split(',')[0]) > 470)).toBe(true);
+    const shadow = (q: THREE.InstancedMesh, when: 'onBeforeShadow' | 'onAfterShadow'): void =>
+      (q[when] as unknown as () => void)();
+    for (const q of shades) shadow(q, 'onBeforeShadow');
+    const casting = new Set(placesOf(shades));
+    for (const q of shades) shadow(q, 'onAfterShadow');
+    expect(placesOf(shades)).toHaveLength(0);
+    for (let i = 0; i < n; i++)
+      if (Math.hypot(m[i * 16 + 12]! - 500, 20, m[i * 16 + 14]! - 500) < 150)
+        expect(casting.has([...m.slice(i * 16 + 12, i * 16 + 15)].join())).toBe(true);
+    mid.castShadow = false;
+    expect(shades.every((q) => !q.visible)).toBe(true);
+  });
+
   it('the light model leaves out only trees that the finer ones draw', () => {
     const { n, m, c, starts } = wood();
     const low = new NearTreeSquares(new THREE.BufferGeometry(), m, c, starts.near, new THREE.Material(), 290, 0, 'low', 120); // prettier-ignore

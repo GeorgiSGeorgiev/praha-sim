@@ -199,3 +199,6 @@ Whole map; "before" is the build of ring 1.
 - **Divoká Šárka** lies outside the built area; its trees and sights are researched (`data/curated/parks/divoka-sarka.yaml`) for the ring that reaches it.
 - **Not made:** people who read or feed the birds, roots above the ground, the small bumps of a meadow finer than the 5 m height data.
 - **People at play** are drawn near the camera only and do not walk home; where a group stands is an estimate.
+- **Frame time** (medium, UHD 630, winter, 25 views): mean 43 ms against 38 before the parks. Close to the houses, with the eye among bare crowns, 9 to 17 ms more (parizska-near 62 against 45): the layers of twig pictures, which the shader pays for whether it draws them or not. Fewer would show.
+- **First visit:** 9.9 MB until the city can be used, limit 10 (`visit.mjs`). The next addition has to come after the first picture (`core/usable.ts`).
+- **Footbridge at the zoo's sea lions** (-732, -3160): mapped as a wooden bridge, but what it crosses is not in the data, so it lies over a paved path.

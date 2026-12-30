@@ -73,7 +73,8 @@ await page.waitForTimeout(after * 1000);
 await browser.close();
 server.close();
 
-const kind = (p) => p.replace(/^\//, '').replace(/^data\/(tiles|squares|attrs|near|gardens)\/.*/, 'data/$1/…');
+const kind = (p) =>
+  p.replace(/^\//, '').replace(/^data\/(tiles|squares|attrs|near|gardens)\/.*/, 'data/$1/…');
 const by = new Map(); // kind → bytes, files, bytes until it was ready
 for (const [p, n, t] of got) {
   const k = kind(p);

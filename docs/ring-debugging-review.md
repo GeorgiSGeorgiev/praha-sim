@@ -94,3 +94,13 @@ one folder and one build of about an hour and a half, with nothing in the tools 
 | 9 | Test area built in CI once a week | up to 1 hour | 1 hour |
 
 The savings are estimates from the table above, not measurements.
+
+## Added on 2026-12-30: the frame rate at the end of the parks
+
+| Case | What happened | What would have caught it |
+|---|---|---|
+| Frame time 38 → 67 ms, seen only in the last full run | Trees were judged by pictures for a day, frame rates were left for a quiet PC | One fixed view (30 s) after every change to a shader or a model |
+| "Old Town Square 301 ms is a disturbed run" | It came back: shaders of the gardens were made at first use. Alone the view was fine | Never call a number a disturbance before the same sequence was run again |
+| Slow only in winter | The perf run takes today's date, the profile was set to summer | The profiler takes the views and the date of the perf run |
+| First visit 12.5 MB, limit 10 | Gardens loaded before the city was ready; the visit check ran last | `visit.mjs` after each new kind of data |
+| Test copy served old data for 10 minutes | The build copies the data once | Check the date of `index.json` before judging a picture |

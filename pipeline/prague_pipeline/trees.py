@@ -4,7 +4,7 @@ Where a tree stands comes from, in this order:
 1. IPR Praha "Sdílená data o zeleni – vegetační prvky – body", elements coded as a single tree (kod_vp = 71):
    real positions in parks and streets, kept by the districts, TSK and the city (data base © IPR Praha, CC
    BY 4.0), with conifer, broadleaf or fruit tree but no species.
-2. OSM `natural=tree` nodes that are not an IPR tree already (MERGE_M, PAIR_M), with their species where tagged,
+2. OSM `natural=tree` nodes that are no IPR tree already (MERGE_M, PAIR_M), with their species where tagged,
    and `natural=tree_row` lines sampled every ROW_SPACING m (ODbL).
 3. The surface model of ČÚZK (canopy.py): every other crown of the city, in woods, parks and private
 gardens.

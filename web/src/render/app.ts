@@ -1,5 +1,6 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
+import { AutoRes } from './auto-res';
 import { AIR, AIR_ROW, installToneMapping } from './air';
 import type { Catalog } from '../data/catalog';
 import { agentRate, GameClock, pragueParts } from '../core/clock';
@@ -121,7 +122,13 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     powerPreference: 'high-performance',
   });
   firstCornerRules(renderer.getContext());
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
+  const autoRes = new AutoRes();
+  // (tests and measurements compare builds at the full resolution, unless they ask: ?res=auto)
+  const asked = new URLSearchParams(window.location.search).get('res') === 'auto';
+  autoRes.set((asked || !navigator.webdriver) && localStorage.getItem('autoResolution') !== '0');
+  const sharpness = (): void =>
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio) * autoRes.share);
+  sharpness();
   renderer.toneMapping = installToneMapping() ? THREE.CustomToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.info.autoReset = false;
@@ -591,6 +598,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     const dt = Math.min(wall, 0.25);
     frameMs[frameCount++ % FRAME_SAMPLES] = now - last;
     frameSmooth += (Math.min(now - last, 1000) - frameSmooth) * 0.1;
+    if (ready && autoRes.frame(now - last)) sharpness();
     last = now;
     clock.tick(dt * 1000);
     flyover.update(dt);
@@ -820,6 +828,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     contacts: () => street.contacts(),
     eye: (x, z, eyeH, h, p, base) =>
       rig.eye(x, z, eyeH, h, p, base ?? standHeight(scene, x, z, tiles.heightAt(x, z))),
+    setAutoResolution: (on) => {
+      autoRes.set(on);
+      sharpness();
+    },
+    resolution: () => autoRes.share,
     setReducedMotion: (on) => {
       rig.setReducedMotion(on);
       follow.reducedMotion = on;

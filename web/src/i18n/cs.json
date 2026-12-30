@@ -260,6 +260,7 @@
   "minimap.label": "Přehledová mapa. Pohled posunete kliknutím nebo šipkami.",
   "settings.title": "Nastavení",
   "settings.reducedMotion": "Omezit pohyb",
+  "settings.autoResolution": "Trochu hrubší obraz, když běží pomalu",
   "settings.uiSize": "Velikost textu",
   "size.s": "Malá",
   "size.m": "Střední",

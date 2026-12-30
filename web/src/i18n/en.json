@@ -260,6 +260,7 @@
   "minimap.label": "Minimap. Click, or use the arrow keys, to move the view.",
   "settings.title": "Settings",
   "settings.reducedMotion": "Reduce motion",
+  "settings.autoResolution": "Slightly coarser picture while it runs slowly",
   "settings.uiSize": "Text size",
   "size.s": "Small",
   "size.m": "Medium",

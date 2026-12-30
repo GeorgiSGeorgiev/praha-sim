@@ -124,6 +124,10 @@ export interface AppHandle {
    */
   eye(x: number, z: number, eyeH: number, heading: number, pitch: number, base?: number): void;
   setReducedMotion(on: boolean): void;
+  /** May the picture become a little coarser while the frame rate is low? */
+  setAutoResolution(on: boolean): void;
+  /** Share of the full resolution now (1: all of it). */
+  resolution(): number;
   stats(): FrameStats;
   isReady(): boolean;
   onFrame(cb: () => void): void;

@@ -21,6 +21,7 @@ export function Settings({ app, tier, lang }: { app: AppHandle | null; tier: Tie
     return s === 's' || s === 'l' ? s : 'm';
   });
 
+  const [auto, setAuto] = useState(() => localStorage.getItem('autoResolution') !== '0');
   const [gpu] = useState(gpuName);
 
   useEffect(() => {
@@ -51,6 +52,19 @@ export function Settings({ app, tier, lang }: { app: AppHandle | null; tier: Tie
           }}
         />{' '}
         {t('settings.reducedMotion')}
+      </label>
+      <label class="small">
+        <input
+          type="checkbox"
+          checked={auto}
+          onChange={(e) => {
+            const v = (e.currentTarget as HTMLInputElement).checked;
+            setAuto(v);
+            localStorage.setItem('autoResolution', v ? '1' : '0');
+            app?.setAutoResolution(v);
+          }}
+        />{' '}
+        {t('settings.autoResolution')}
       </label>
       <div class="small" role="group" aria-label={t('settings.uiSize')}>
         <span class="label">{t('settings.uiSize')}</span>

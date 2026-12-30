@@ -4,12 +4,12 @@ import earcut from 'earcut';
 import { QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { Grow } from './grow';
 import type { Mesh, RGB } from './ribbon-mesh';
-import { bankRun, FOOT_M, RISE_M, RIVER, STREAM, shores, wave, type Shore } from './shore';
+import { bankRun, FOOT_M, ledge, RISE_M, RIVER, STREAM, shores, wave, type Shore } from './shore';
 import { heightAt, type MeshBuffers, type TerrainGrid } from './terrain-mesh';
 
 const QUAY: RGB = [128, 124, 114]; // embankment stone
-const RIM: RGB = [112, 119, 86]; // trodden grass and earth at the top of a bank
-const EDGE: RGB = [103, 108, 80]; // grass that hangs over it
+const RIM: RGB = [130, 150, 104]; // trodden grass and earth at the top of a bank
+const EDGE: RGB = [114, 128, 92]; // grass that hangs over it
 const MUD: RGB = [84, 78, 66];
 const QUAY_FOOT_M = 0.6; // walls reach this far below the water surface
 const QUAY_STEP_M = 4; // wall columns along a shore edge (the terrain top follows the grid)
@@ -89,14 +89,16 @@ function bank(s: Shore, i: number, j: number, g: TerrainGrid, m: Mesh): void {
     const out = RIM_M + 0.2 * w;
     const rim = Math.max(heightAt(g, x - nx * out, z - nz * out), y + 0.06);
     const run = bankRun(top - y, w);
+    const out0 = ledge(s.kind);
+    const foot = out0 + run;
     // (a normal that leans over the water: the slope's own)
     const up = run / Math.hypot(run, top - y + FOOT_M);
     const side = Math.sqrt(1 - up * up);
     const v = m.v;
     m.vert(x - nx * out, rim + 0.012, z - nz * out, 0, 1, 0, RIM);
-    m.vert(x, top + 0.02, z, nx * side * 0.6, up, nz * side * 0.6, EDGE);
-    m.vert(x + nx * run * 0.6, y + 0.03, z + nz * run * 0.6, nx * side, up, nz * side, MUD);
-    m.vert(x + nx * run, y - FOOT_M, z + nz * run, nx * side, up, nz * side, MUD);
+    m.vert(x + nx * out0, top + 0.02, z + nz * out0, nx * side * 0.6, up, nz * side * 0.6, EDGE);
+    m.vert(x + nx * (out0 + run * 0.6), y + 0.03, z + nz * (out0 + run * 0.6), nx * side, up, nz * side, MUD);
+    m.vert(x + nx * foot, y - FOOT_M, z + nz * foot, nx * side, up, nz * side, MUD);
     if (last >= 0) for (let q = 0; q < 3; q++) quad(m, last + q + 1, v + q + 1, v + q, last + q, s.left);
     last = v;
   }

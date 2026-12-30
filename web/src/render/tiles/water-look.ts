@@ -33,6 +33,12 @@ varying vec3 vWaterWp;
 uniform sampler2D uShoreTrees;
 uniform vec3 uShoreAt; // corner x, z of the picture, one over its size
 ${softNoise('aNoise')}
+/** Streaks that drift along the angle k · 22.5°. */
+float aStreak(vec2 p, float k, float t) {
+  vec2 d = vec2(cos(k * 0.392699), sin(k * 0.392699));
+  vec2 along = vec2(dot(p, d) - t * 0.55, dot(p, vec2(-d.y, d.x)));
+  return aNoise(along * vec2(0.9, 5.0)) * aNoise(along * vec2(2.1, 9.0) + 3.0);
+}
 /** How much of the mirrored ray from p ends in the trees of the shore. */
 float shoreTrees(vec2 p, vec3 r, float far, float t) {
   if (far > ${MIRROR_M.toFixed(1)}) return 0.0;
@@ -78,10 +84,11 @@ const COLOUR = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, ice, grown * (k > 0.35 ? 0.45 : 0.95));
   }
   if (!river && k > 0.35 && far < 160.0) {
-    run /= k;
-    float t = uAir[0].w;
-    vec2 along = vec2(dot(wq, run) - t * 0.55, dot(wq, vec2(-run.y, run.x)));
-    float streak = aNoise(along * vec2(0.9, 5.0)) * aNoise(along * vec2(2.1, 9.0) + 3.0);
+    // between two fixed directions: with the stream's own, that turns from place to place, the pattern of a point
+    // 2 km from the origin would turn about that origin and lie across the water
+    float turn = atan(run.y, run.x) / 0.392699;
+    float turn0 = floor(turn);
+    float streak = mix(aStreak(wq, turn0, uAir[0].w), aStreak(wq, turn0 + 1.0, uAir[0].w), smoothstep(0.3, 0.7, turn - turn0));
     diffuseColor.rgb += vec3(0.32, 0.34, 0.32) * smoothstep(0.42, 0.7, streak) * (1.0 - smoothstep(60.0, 160.0, far));
   }
 }`;
@@ -123,6 +130,6 @@ export function waterMaterial(): THREE.MeshPhongMaterial {
       .replace('#include <map_fragment>', COLOUR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MIRROR}`);
   };
-  m.customProgramCacheKey = () => 'praha-water-v8';
+  m.customProgramCacheKey = () => 'praha-water-v9';
   return m;
 }

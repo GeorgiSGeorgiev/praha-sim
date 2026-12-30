@@ -22,6 +22,9 @@ uniform float uLeafDay;
 uniform vec2 uTreeWind;
 uniform sampler2D uCls;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+bool soil(int k) { return (k & 127) == WOOD_FLOOR || (k & 127) == 16; }
+bool grown(int k) { return soil(k) || (k & 127) == MEADOW || (k & 127) == 15 || (k & 127) == 17 || (k & 127) == 18 || (k & 127) == 20 || (k & 127) == 25; }
+float gRim = 0.0; // 1 at the border between two kinds of ground, 0 from half a metre off
 ${softNoise('gNoise')}
 `;
 
@@ -37,7 +40,7 @@ const SURFACES = /* glsl */ `
     float some = gNoise(q * 0.9 + 5.0);
     // under single trees the lawn thins out
     bool shaded = gKind >= 128 && gKind < 255 && gClass != WOOD_FLOOR;
-    if (gClass == WOOD_FLOOR || gClass == 16) {
+    if (gWoody > 0.0) {
       vec3 litter = mix(vec3(0.125, 0.085, 0.048), vec3(0.2, 0.135, 0.07), some);
       vec3 green_ = mix(vec3(0.045, 0.075, 0.025), vec3(0.085, 0.13, 0.04), gNoise(q * 1.7));
       vec3 floor_ = mix(litter, green_, 0.75 * smoothstep(0.42, 0.68, big * 0.6 + some * 0.4));
@@ -50,7 +53,9 @@ const SURFACES = /* glsl */ `
         vec3 dry = mix(vec3(0.3, 0.19, 0.08), vec3(0.16, 0.09, 0.05), gHash(cell + 1.7));
         floor_ = mix(floor_, dry, leaf * close * step(0.35, gHash(cell + 5.3)) * 0.8);
       }
-      diffuseColor.rgb = mix(diffuseColor.rgb, floor_, mid * 0.85);
+      diffuseColor.rgb = mix(diffuseColor.rgb, floor_, mid * 0.85 * gWoody);
+    }
+    if (gClass == WOOD_FLOOR || gClass == 16) {
     } else if (gClass == MEADOW || gClass == 25) {
       float tall = gNoise(q * vec2(1.1, 0.8)) * 0.5 + gNoise(q * 3.1) * 0.5;
       diffuseColor.rgb *= 1.0 + (tall - 0.5) * 0.5 * mid;
@@ -104,7 +109,7 @@ const SURFACES = /* glsl */ `
 
 const GRASS_MAIN = /* glsl */ `
 int gKind = 255;
-float gRim = 0.0; // 1 at the border between two kinds of ground, 0 from half a metre off
+float gWoody = 0.0; // how much of the ground is a wood's floor: it goes over into the lawn
 {
   // near by, the raster's square pixels are taken for what they stand for: areas with smooth outlines. A soft
   // average round the point says on which side of the outline between two colours it lies (jagged paths and
@@ -147,9 +152,17 @@ float gRim = 0.0; // 1 at the border between two kinds of ground, 0 from half a 
     float t = best > 1e-5 ? clamp(dot(soft - a, ab) / dot(ab, ab), 0.0, 1.0) : 0.0;
     float grain = (gNoise(vGroundWp.xz * 2.3) - 0.5) * 0.2 + (gNoise(vGroundWp.xz * 9.0) - 0.5) * 0.12;
     float w = clamp(0.8 * px, 0.05, 0.5);
+    int ka = int(texelFetch(uCls, na, 0).r * 255.0 + 0.5);
+    int kb = int(texelFetch(uCls, nb, 0).r * 255.0 + 0.5);
+    // grass, meadow and the wood's floor go over into each other; only what people laid has an edge
+    if (grown(ka) && grown(kb)) {
+      w = 0.5;
+      grain *= 3.0;
+    }
     float side = smoothstep(0.5 - w, 0.5 + w, t + grain * step(1e-5, t));
     wide = mix(wide, mix(a, b, side), sharp);
-    gKind = int(texelFetch(uCls, side > 0.5 ? nb : na, 0).r * 255.0 + 0.5);
+    gKind = side > 0.5 ? kb : ka;
+    gWoody = (soil(ka) ? 1.0 - side : 0.0) + (soil(kb) ? side : 0.0);
     gRim = (1.0 - smoothstep(0.0, 0.5, abs(t - 0.5))) * step(1e-5, t) * sharp;
   }
   diffuseColor *= wide;
@@ -278,6 +291,6 @@ export function groundMaterial(
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${DAPPLES}\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v17-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v18-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

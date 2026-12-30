@@ -93,13 +93,17 @@ export const FOOT_M = 0.4;
 export const wave = (x: number, z: number): number =>
   Math.sin(x * 1.31 + z * 0.57) * 0.5 + Math.sin(z * 1.73 - x * 0.41) * 0.5;
 
+/** So far out from the shore's line a bank stays level: the ground's own edge, cut out of a raster, ends under it. */
+export const ledge = (kind: number): number => (kind === STREAM ? 0.2 : 0.45);
+
 /** How far a bank reaches out from the lawn's edge until it is FOOT_M under water (m), by its height. */
 export function bankRun(high: number, w: number): number {
   return Math.min(3.2, Math.max(0.6, high * 1.6 + 0.5 + 0.25 * w));
 }
 
 /** Height of the bank over the water `off` metres out from the lawn's edge. */
-function bankAt(off: number, high: number, run: number): number {
+function bankAt(from: number, high: number, run: number, level: number): number {
+  const off = from - level;
   if (off <= 0) return high;
   const foot = 0.6 * run;
   if (off < foot) return high + ((0.03 - high) * off) / foot;
@@ -141,6 +145,7 @@ export function shoreThings(list: Shore[], ground: (x: number, z: number) => num
         if (ground(x - nx, z - nz) - y > 1.6) continue; // a wall, no bank
         const high = Math.max(ground(x, z) - y, 0.06);
         const run = bankRun(high, wave(x, z));
+        const level = ledge(s.kind);
         const a = hash(x, z, 5);
         const b = hash(x, z, 6);
         const turn = hash(x, z, 7) * Math.PI * 2;
@@ -152,19 +157,19 @@ export function shoreThings(list: Shore[], ground: (x: number, z: number) => num
         if (patch > 0.6) {
           if (a < 0.62)
             row(
-              0.6 * run + 1.2 * b,
+              level + 0.6 * run + 1.2 * b,
               -0.25,
               0.75 + 0.5 * hash(x, z, 8),
               which > 0.52 ? SHORE_THING.reed : SHORE_THING.cattail,
             );
-          else if (a < 0.72) row((0.45 + 0.3 * b) * run, -0.12, 0.8 + 0.4 * b, SHORE_THING.iris);
-        } else if (patch < 0.5 && a < (stream ? 0.75 : 0.6)) {
+          else if (a < 0.72) row(level + (0.45 + 0.3 * b) * run, -0.12, 0.8 + 0.4 * b, SHORE_THING.iris);
+        } else if (patch < (stream ? 0.5 : 0.56) && a < (stream ? 0.75 : 0.92)) {
           // a pond's edge is laid with boulders, stretch by stretch (photo of Rudolfův rybník)
-          const laid = stream ? 0 : 0.34 * Math.max(0, 1 - patch / 0.5);
-          const size = (stream ? 0.16 : 0.3) + laid + 0.42 * b * b * b + 0.12 * a;
+          const laid = stream ? 0 : 0.5 * Math.min(1, Math.max(0, 1.6 - patch / 0.35));
+          const size = (stream ? 0.16 : 0.3) + laid * (0.5 + 0.5 * b) + 0.42 * b * b * b + 0.12 * a;
           // on the slope of the bank, most of them where the water begins
-          const off = run * (0.12 + 0.62 * Math.sqrt(hash(x, z, 9)));
-          row(off, bankAt(off, high, run) - 0.28 * size, size, SHORE_THING.stone);
+          const off = level + run * (0.12 + 0.62 * Math.sqrt(hash(x, z, 9)));
+          row(off, bankAt(off, high, run, level) - 0.28 * size, size, SHORE_THING.stone);
         }
         if (!stream && which > 0.62 && patch < 0.56 && a > 0.55)
           row(2.4 + 3.6 * b, 0.015, 0.7 + 0.6 * hash(x, z, 8), SHORE_THING.lily);

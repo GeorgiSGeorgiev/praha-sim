@@ -60,7 +60,7 @@ export function barrier(S: Solid, T: Sheets, l: BarrierLine, ground: GroundAt, b
     }
   };
   const poles = (r: number, high: number, sides = 6): void => {
-    for (let i = 0; i < posts; i++) S.pole(up(p[i]!, -0.4), up(p[i]!, high), r, r, sides);
+    for (let i = 0; i < posts; i++) S.pole(up(p[i]!, -0.4), up(p[i]!, high), r, r, sides, 'top');
   };
   switch (type) {
     case 'rail':
@@ -90,7 +90,7 @@ export function barrier(S: Solid, T: Sheets, l: BarrierLine, ground: GroundAt, b
     case 'logfence':
       for (let i = 0; i < posts; i++) {
         S.paint(LOG, MAT.wood, 0.85 + 0.2 * hash(i, 5));
-        S.pole(up(p[i]!, -0.4), up(p[i]!, h + 0.12), 0.12, 0.105, 7);
+        S.pole(up(p[i]!, -0.4), up(p[i]!, h + 0.12), 0.12, 0.105, 7, 'top');
       }
       each((a, b, _, i) => {
         const rows = Math.max(3, Math.round(h / 0.38));
@@ -107,7 +107,7 @@ export function barrier(S: Solid, T: Sheets, l: BarrierLine, ground: GroundAt, b
         S.paint(LOG, MAT.wood, 0.85 + 0.25 * hash(i, 8));
         const q = p[i]!;
         const high = h + 0.15 + 0.25 * hash(i, 1);
-        S.pole(up(q, -0.4), [q[0] + 0.1 * (hash(i, 2) - 0.5), q[1] + high, q[2] + 0.1 * (hash(i, 3) - 0.5)], 0.1, 0.08, 7); // prettier-ignore
+        S.pole(up(q, -0.4), [q[0] + 0.1 * (hash(i, 2) - 0.5), q[1] + high, q[2] + 0.1 * (hash(i, 3) - 0.5)], 0.1, 0.08, 7, 'top'); // prettier-ignore
       }
       S.paint(0x8f7750, MAT.plain);
       each((a, b, u) => {
@@ -154,7 +154,7 @@ export function barrier(S: Solid, T: Sheets, l: BarrierLine, ground: GroundAt, b
       });
       for (let i = 0; i < posts; i++) {
         S.paint(SANDSTONE, MAT.stone); // the corners are filled
-        S.pole(up(p[i]!, -0.6), up(p[i]!, h - 0.02), 0.2, 0.2, 7);
+        S.pole(up(p[i]!, -0.6), up(p[i]!, h - 0.02), 0.2, 0.2, 7, 'top');
       }
       break;
     case 'glass':
@@ -209,7 +209,7 @@ function columns(S: Solid, p: readonly V3[], h: number): void {
         const high = h * (0.55 + 0.5 * hash(seed, a[0])) * (row ? 0.75 : 1);
         const [x, z] = [a[0] + ux * s - uz * (row * 0.36 - 0.18), a[2] + uz * s + ux * (row * 0.36 - 0.18)];
         S.paint(0x55534f, MAT.basalt, 0.75 + 0.5 * hash(seed, 3));
-        S.pole([x, a[1] - 0.5, z], [x, a[1] + high, z], 0.25, 0.24, 6);
+        S.pole([x, a[1] - 0.5, z], [x, a[1] + high, z], 0.25, 0.24, 6, 'top');
       }
   }
 }

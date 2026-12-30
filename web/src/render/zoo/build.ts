@@ -48,12 +48,26 @@ function rgb(hex: number): readonly [number, number, number] {
   return c;
 }
 
+/** The way a, b, c faces; null when they lie in a line. */
+function facing(a: V3, b: V3, c: V3): V3 | null {
+  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const l = Math.hypot(x, y, z);
+  return l < 1e-9 ? null : [x / l, y / l, z / l];
+}
+
+/** Faces of a boulder this far under its foot (as a share of its size) are left out. */
+const BURIED = 0.45;
+
 /** Triangles with flat or given normals. */
 export class Solid {
   private readonly pos = new Grow(3 * 4096);
   private readonly nor = new Grow(3 * 4096);
   private readonly col = new Grow(3 * 4096);
   private readonly mat: number[] = [];
+  /** Corners that faces share are stored once: the graphics chip works each out once, too. */
+  private readonly idx: number[] = [];
   private c: readonly [number, number, number] = [1, 1, 1];
   private m = 0;
   /** Shade of the next faces. */
@@ -68,35 +82,34 @@ export class Solid {
     return this;
   }
 
-  private corner(p: V3, n: V3): void {
+  private corner(p: V3, n: V3): number {
     this.pos.push(p[0] - this.origin[0], p[1] - this.origin[1], p[2] - this.origin[2]);
     this.nor.push(n[0], n[1], n[2]);
     this.col.push(this.c[0] * this.k, this.c[1] * this.k, this.c[2] * this.k);
     this.mat.push(this.m);
+    return this.mat.length - 1;
   }
 
   /** a, b, c counter-clockwise seen from outside. */
   tri(a: V3, b: V3, c: V3, na?: V3, nb?: V3, nc?: V3): void {
-    if (!na) {
-      const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-      const l = Math.hypot(n[0]!, n[1]!, n[2]!);
-      if (l < 1e-9) return;
-      na = [n[0]! / l, n[1]! / l, n[2]! / l];
-    }
-    this.corner(a, na);
-    this.corner(b, nb ?? na);
-    this.corner(c, nc ?? na);
+    na ??= facing(a, b, c) ?? undefined;
+    if (!na) return;
+    this.idx.push(this.corner(a, na), this.corner(b, nb ?? na), this.corner(c, nc ?? na));
   }
 
   quad(a: V3, b: V3, c: V3, d: V3): void {
-    this.tri(a, b, c);
-    this.tri(a, c, d);
+    const [n, m] = [facing(a, b, c), facing(a, c, d)];
+    if (n && m && n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0.99999) {
+      const [i, j, k, l] = [this.corner(a, n), this.corner(b, n), this.corner(c, n), this.corner(d, n)];
+      this.idx.push(i, j, k, i, k, l);
+      return;
+    }
+    if (n) this.tri(a, b, c, n);
+    if (m) this.tri(a, c, d, m);
   }
 
-  /** A round log or pole from p to q, thinner at q when `r1` says so. */
-  pole(p: V3, q: V3, r0: number, r1 = r0, sides = 6, ends = true): void {
+  /** A round log or pole from p to q, thinner at q when `r1` says so. `ends`: closed at both, none or only q. */
+  pole(p: V3, q: V3, r0: number, r1 = r0, sides = 6, ends: boolean | 'top' = true): void {
     const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]] as const;
     const l = Math.hypot(...d);
     if (l < 1e-4) return;
@@ -114,18 +127,30 @@ export class Solid {
       const n: V3 = [c * u[0] + e * v[0], c * u[1] + e * v[1], c * u[2] + e * v[2]];
       return [[o[0] + r * n[0], o[1] + r * n[1], o[2] + r * n[2]], n];
     };
+    const first = this.mat.length;
+    const low: V3[] = [];
+    const high: V3[] = [];
     for (let i = 0; i < sides; i++) {
-      const [a, na] = at(p, r0, i);
-      const [b, nb] = at(p, r0, i + 1);
-      const [c, nc] = at(q, r1, i + 1);
-      const [e, ne] = at(q, r1, i);
-      this.tri(a, b, c, na, nb, nc);
-      this.tri(a, c, e, na, nc, ne);
-      if (ends) {
-        this.tri(q, e, c);
-        this.tri(p, b, a);
-      }
+      const [a, n] = at(p, r0, i);
+      const [b] = at(q, r1, i);
+      this.corner(a, n);
+      this.corner(b, n);
+      low.push(a);
+      high.push(b);
     }
+    for (let i = 0; i < sides; i++) {
+      const [a, b] = [first + 2 * i, first + 2 * ((i + 1) % sides)];
+      this.idx.push(a, b, b + 1, a, b + 1, a + 1);
+    }
+    if (ends) this.fan(high, [dx, dy, dz], false);
+    if (ends === true) this.fan(low, [-dx, -dy, -dz], true);
+  }
+
+  /** A flat round end. */
+  private fan(ring: readonly V3[], n: V3, back: boolean): void {
+    const k = ring.map((p) => this.corner(p, n));
+    for (let i = 1; i + 1 < k.length; i++)
+      this.idx.push(k[0]!, back ? k[i + 1]! : k[i]!, back ? k[i]! : k[i + 1]!);
   }
 
   /** A straight board or wall from p to q: `t` thick, from `lo` to `hi` over both ends. */
@@ -159,7 +184,10 @@ export class Solid {
       const [vx, vy, vz] = [T[i]! * r * wide, T[i + 1]! * r * high, T[i + 2]! * r];
       p.push([x + c * vx - s * vz, y + vy + 0.35 * r * high, z + s * vx + c * vz]);
     }
-    for (let i = 0; i < p.length; i += 3) this.tri(p[i]!, p[i + 1]!, p[i + 2]!);
+    // (it lies sunk: what is far below its foot nobody sees)
+    const foot = y - BURIED * r * high;
+    for (let i = 0; i < p.length; i += 3)
+      if (Math.max(p[i]![1], p[i + 1]![1], p[i + 2]![1]) > foot) this.tri(p[i]!, p[i + 1]!, p[i + 2]!);
   }
 
   /** A block of rock with a cracked edge: `a` is the way it runs, sunk into the slope behind it. */
@@ -196,7 +224,7 @@ export class Solid {
   }
 
   get triangles(): number {
-    return this.pos.n / 9;
+    return this.idx.length / 3;
   }
 
   geometry(): THREE.BufferGeometry | null {
@@ -216,6 +244,9 @@ export class Solid {
     g.setAttribute('position', new THREE.BufferAttribute(this.pos.a.slice(0, n), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
     g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
+    g.setIndex(
+      new THREE.BufferAttribute(n / 3 > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), 1),
+    );
     g.computeBoundingSphere();
     return g;
   }

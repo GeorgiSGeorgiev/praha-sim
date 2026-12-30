@@ -95,13 +95,17 @@ async function browserGroups() {
     .map((s) => s.trim());
   const groups = flag('groups') ?? inCI;
   if (await serving()) throw new Error(`port ${PORT} already answers: a server of an earlier run?`);
+  // (vite refuses a second preview of a project: another session's server must not stop this one)
+  const log = openSync(join(LOGS, 'server.log'), 'w');
   const server = spawn(
     process.execPath,
-    [vite, 'preview', '--outDir', DIST, '--port', String(PORT), '--strictPort'],
-    { cwd: WEB, stdio: 'ignore' },
+    [vite, 'preview', '--outDir', DIST, '--port', String(PORT), '--strictPort', '--bypass-lock'],
+    { cwd: WEB, stdio: ['ignore', log, log] },
   );
   try {
     for (let i = 0; i < 60 && !(await serving()); i++) await new Promise((ok) => setTimeout(ok, 500));
+    if (!(await serving()))
+      throw new Error(`no server on port ${PORT}: ${readFileSync(join(LOGS, 'server.log'), 'utf8')}`);
     for (const group of groups) {
       const json = join(LOGS, `e2e-${group}.json`);
       // (no retries: a test that passes only the second time is what CI's log hides)

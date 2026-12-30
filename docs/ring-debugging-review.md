@@ -106,3 +106,8 @@ The savings are estimates from the table above, not measurements.
 | Test copy served old data for 10 minutes | The build copies the data once | Check the date of `index.json` before judging a picture |
 | Cars vanish in view (1 or 2 in 25 s of a fast drive) | The way finder's tables were made with the first tick; a city opened paused grew before that, and cars were sent onto streets that do not join theirs. My first guess (the view of a moment ago) and "that code has not changed" were both wrong | The growth test also from a paused start (now there); log what happens before guessing |
 | A clean run that proved nothing | The port was taken by another session's older build; my server had failed to start | Tools print the build they talk to |
+| CI failed after 100 minutes, nothing went live | The city loaded 15 % slower without a graphics chip, and three e2e groups had been near their limits already | `buildings` and `films` against the live build in software (3 minutes each) before a push |
+| Garden streets twice as slow, not in the 25 views | The views lie in the old area; the new districts had none | Two views per new district in `viewpoints.json` |
+| Savings that did not show | Frames wait for the screen: means stick to steps of 13 ms | `--novsync` for comparing (now there) |
+| Two sessions measured at once, three times | Turns were given by message | One lock for all (`slot.sh` in the notes folder) |
+| "Target crashed" twice at the same step | My own time limit ended the browser | Print the time a run was cut at |

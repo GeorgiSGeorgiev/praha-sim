@@ -2,7 +2,13 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { installToneMapping } from '../../src/render/air';
 import { vivid } from '../../src/render/light';
-import { bySquare, FarTreeSquares, NearTrees, NearTreeSquares } from '../../src/render/tiles/near-trees';
+import {
+  bySquare,
+  FarTreeSquares,
+  NearTrees,
+  NearTreeSquares,
+  TreeSight,
+} from '../../src/render/tiles/near-trees';
 import { TREE_SWAP } from '../../src/render/trees/tree-look';
 import { midTree } from '../../src/render/trees/tree-models';
 
@@ -151,5 +157,36 @@ describe('trees in squares', () => {
       const d = Math.hypot(m[i * 16 + 12]! - 300, 2, m[i * 16 + 14]! - 300);
       if (d >= 120 && d < 290) expect(drawn.has([...m.slice(i * 16 + 12, i * 16 + 15)].join())).toBe(true);
     }
+  });
+
+  it('models that cast no shadow are picked for the picture alone, and none that shows is missing', () => {
+    const { n, m, c, starts } = wood();
+    const cam = new THREE.PerspectiveCamera(45, 16 / 9, 1, 5000);
+    const sight = new TreeSight();
+    const low = new NearTreeSquares(new THREE.BufferGeometry(), m, c, starts.near, new THREE.Material(), 290, 0, 'low'); // prettier-ignore
+    low.root.visible = true;
+    const frustum = new THREE.Frustum();
+    const at = new THREE.Vector3();
+    let most = 0;
+    for (let turn = 0; turn < 24; turn++) {
+      cam.position.set(480 + turn, 20 + turn * 3, 510);
+      cam.lookAt(480 + 100 * Math.cos(turn), 0, 510 + 100 * Math.sin(turn));
+      sight.look(cam);
+      low.update(cam.position.x, cam.position.y, cam.position.z, sight);
+      const shown = (low.root.children.slice(1) as THREE.InstancedMesh[]).filter((q) => q.visible);
+      const drawn = new Set(placesOf(shown));
+      most = Math.max(most, drawn.size);
+      frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); // prettier-ignore
+      for (let i = 0; i < n; i++) {
+        at.fromArray(m, i * 16 + 12);
+        if (at.distanceTo(cam.position) > 290) continue;
+        if (!frustum.intersectsSphere(new THREE.Sphere(at.clone().setY(at.y + 5), 5))) continue;
+        expect(drawn.has([...m.slice(i * 16 + 12, i * 16 + 15)].join()), `turn ${turn} tree ${i}`).toBe(true);
+      }
+    }
+    const round = [...Array(n).keys()].filter(
+      (i) => Math.hypot(m[i * 16 + 12]! - 480, m[i * 16 + 14]! - 510) < 290,
+    );
+    expect(most).toBeLessThan(round.length * 0.75);
   });
 });

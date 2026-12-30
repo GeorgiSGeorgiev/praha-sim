@@ -19,7 +19,7 @@ import { chunkGeometries, chunksOf } from './chunks';
 import { groundMaterial } from './ground-look';
 import { waterMaterial } from './water-look';
 import { KitView } from './kit-view';
-import { bySquare, FarTreeSquares, NearTreeSquares } from './near-trees';
+import { bySquare, FarTreeSquares, NearTreeSquares, type TreeSight } from './near-trees';
 import { treeMaterial, TREE_FINE, TREE_LOW, TREE_SWAP, SHADOW_FAR, uTreeRadius } from '../trees/tree-look';
 import { farTree, fineTree, lowTree, midTree } from '../trees/tree-models';
 import { addFade, type FadeUniform } from '../fade';
@@ -313,12 +313,12 @@ export class TileView {
   }
 
   /** Every frame: the trees near enough for the full model (camera in scene coordinates). */
-  updateNearTrees(x: number, y: number, z: number): void {
+  updateNearTrees(x: number, y: number, z: number, sight?: TreeSight): void {
     const [lx, ly, lz] = [x - this.tx * TILE, y - this.base, z - this.tz * TILE];
     this.trees?.update(lx, ly, lz, uTreeRadius.value);
-    this.treesLow?.update(lx, ly, lz);
+    this.treesLow?.update(lx, ly, lz, sight);
     this.treesNear?.update(lx, ly, lz);
-    this.treesFine?.update(lx, ly, lz);
+    this.treesFine?.update(lx, ly, lz, sight);
   }
 
   /**

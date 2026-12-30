@@ -372,7 +372,7 @@ if (!treeHere(tPic, tLod, tOut)) discard;`
         far ? CARD_NORMAL : 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;',
       );
   };
-  m.customProgramCacheKey = () => `praha-tree-v26-${kind}`;
+  m.customProgramCacheKey = () => `praha-tree-v29-${kind}`;
   return m;
 }
 

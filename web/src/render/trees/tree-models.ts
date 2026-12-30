@@ -76,7 +76,7 @@ vec4 treeKind(int kind, int k) { return texelFetch(uTreeKinds, ivec2(k, kind), 0
 export const treeRow = (kind: 'fine' | 'mid' | 'low'): number => ROW[kind];
 
 /** The share of the full model's sprays whose twigs a bare tree shows; the lighter models have no twig to spare. */
-const BARE_SPRAYS = 0.55;
+const BARE_SPRAYS = 0.42;
 
 /** Card number, light and picture coordinate out of the two texels of a corner. */
 export const TREE_CARD_GLSL = /* glsl */ `

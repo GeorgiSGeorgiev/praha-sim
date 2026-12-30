@@ -11,6 +11,7 @@ import type { MeshPool } from './mesh-pool';
 import { isWater } from '../style';
 import { ROAD_LIFT } from '../surface';
 import { poolLevel } from './pools';
+import { TreeSight } from './near-trees';
 import { TileView, type GroundPalette } from './tile-view';
 
 /** Until the city can be used, tiles come in LOD 1 only this near (m); the rest is refined after. */
@@ -120,10 +121,13 @@ export class TileManager {
     this.limits = [this.limits[0], this.lod1Distance];
   }
 
-  private nearTrees(p: THREE.Vector3): void {
+  private readonly sight = new TreeSight();
+  private nearTrees(camera: THREE.PerspectiveCamera): void {
+    const p = camera.position;
+    this.sight.look(camera);
     for (const s of this.slots.values()) {
-      s.view?.updateNearTrees(p.x, p.y, p.z);
-      s.prev?.updateNearTrees(p.x, p.y, p.z);
+      s.view?.updateNearTrees(p.x, p.y, p.z, this.sight);
+      s.prev?.updateNearTrees(p.x, p.y, p.z, this.sight);
     }
   }
 
@@ -131,7 +135,7 @@ export class TileManager {
   update(camera: THREE.PerspectiveCamera, target: THREE.Vector3, now: number): void {
     this.hCache.tx.fill(NaN);
     const p = camera.position;
-    this.nearTrees(p);
+    this.nearTrees(camera);
     camera.updateMatrixWorld(); // (the camera may have moved since the last draw)
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);
@@ -173,7 +177,7 @@ export class TileManager {
       if (s.later) continue;
       queue.push({ slot: s, score: (s.view ? 1e7 : 0) + (visible ? 0 : 1e6) + s.dist });
     }
-    this.nearTrees(p); // tiles whose full models were just switched on
+    this.nearTrees(camera); // tiles whose full models were just switched on
     queue.sort((a, b) => a.score - b.score);
     let free = this.pool.size * 2 - this.pool.inFlight;
     for (const { slot } of queue) {

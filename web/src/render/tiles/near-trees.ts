@@ -10,6 +10,48 @@ import { treeDepthMaterial } from '../trees/tree-look';
 const STEP = 0.09;
 const MARGIN = 0.14;
 
+const CORNERS = [-1, -1, 1, -1, 1, 1, -1, 1] as const;
+
+/** What the camera sees, for picking trees: four sides of the picture, seen from the camera (scene directions). */
+export class TreeSight {
+  /** Normals into the picture: x, y, z each. */
+  readonly sides = new Float32Array(12);
+  /** Goes up whenever the camera turned or its opening changed. */
+  version = 0;
+  private readonly inv = new THREE.Matrix4();
+  private readonly was = new THREE.Matrix4();
+  private readonly a = new THREE.Vector3();
+  private readonly b = new THREE.Vector3();
+
+  look(camera: THREE.PerspectiveCamera): void {
+    camera.updateMatrixWorld();
+    this.inv.copy(camera.matrixWorld).setPosition(0, 0, 0).multiply(camera.projectionMatrixInverse);
+    if (this.version && this.inv.equals(this.was)) return;
+    this.was.copy(this.inv);
+    this.version++;
+    const { a, b, sides, inv } = this;
+    for (let i = 0; i < 4; i++) {
+      const j = ((i + 1) % 4) * 2;
+      a.set(CORNERS[i * 2]!, CORNERS[i * 2 + 1]!, 0.5).applyMatrix4(inv);
+      b.set(CORNERS[j]!, CORNERS[j + 1]!, 0.5).applyMatrix4(inv);
+      a.cross(b).normalize();
+      a.toArray(sides, i * 3);
+    }
+    // turned so that the middle of the picture lies on the good side of each
+    b.set(0, 0, 0.5).applyMatrix4(inv);
+    for (let i = 0; i < 12; i += 3)
+      if (sides[i]! * b.x + sides[i + 1]! * b.y + sides[i + 2]! * b.z < 0)
+        for (let k = 0; k < 3; k++) sides[i + k] = -sides[i + k]!;
+  }
+
+  /** Is anything of a ball in the picture? Its place from the camera, its radius (m). */
+  sees(x: number, y: number, z: number, r: number): boolean {
+    const s = this.sides;
+    for (let i = 0; i < 12; i += 3) if (s[i]! * x + s[i + 1]! * y + s[i + 2]! * z < -r) return false;
+    return true;
+  }
+}
+
 export class NearTrees {
   readonly mesh: THREE.InstancedMesh;
   private readonly matrices: THREE.InstancedBufferAttribute;
@@ -21,6 +63,7 @@ export class NearTrees {
   private readonly order: Uint32Array;
   private readonly far: Float32Array;
   private drawn = 0;
+  private saw = 0;
   private casting = 0;
 
   constructor(
@@ -57,13 +100,19 @@ export class NearTrees {
     this.mesh = m;
   }
 
-  /** Pick the trees around the camera (tile coordinates). Cheap while the camera stays about. */
-  update(x: number, y: number, z: number): void {
+  /**
+   * Pick the trees around the camera (tile coordinates). Cheap while the camera stays about. With `sight` only
+   * those in the picture, for models that cast no shadow into it: a wood stands all round the camera.
+   */
+  update(x: number, y: number, z: number, sight?: TreeSight): void {
     if (!this.mesh.visible) return;
     const mx = x - this.atX;
     const my = y - this.atY;
     const mz = z - this.atZ;
-    if (mx * mx + my * my + mz * mz < (STEP * this.edge) ** 2) return; // (never true for the first NaN)
+    // (never true for the first NaN)
+    const moved = !(mx * mx + my * my + mz * mz < (sight ? 0.01 : (STEP * this.edge) ** 2));
+    if (!moved && (!sight || sight.version === this.saw)) return;
+    this.saw = sight?.version ?? 0;
     this.atX = x;
     this.atY = y;
     this.atZ = z;
@@ -92,6 +141,13 @@ export class NearTrees {
       const q = far[i]!;
       if (q > reach) break;
       if (q < inner) continue;
+      if (sight) {
+        const o = i * 16;
+        const high = src[o + 5]!;
+        // (a little more than the tree: it leans in the wind, and the camera may still move before the picture)
+        const r = 0.8 * Math.max(Math.hypot(src[o]!, src[o + 2]!), high) + 1 + 0.03 * Math.sqrt(q);
+        if (!sight.sees(src[o + 12]! - x, src[o + 13]! + 0.5 * high - y, src[o + 14]! - z, r)) continue;
+      }
       for (let e = 0; e < 16; e++) dst[n * 16 + e] = src[i * 16 + e]!;
       for (let e = 0; e < 3; e++) dcol[n * 3 + e] = col[i * 3 + e]!;
       n++;
@@ -275,7 +331,7 @@ export class NearTreeSquares {
     if (!on) for (const s of this.squares) if (s.near) s.near.mesh.castShadow = false;
   }
 
-  update(x: number, y: number, z: number): void {
+  update(x: number, y: number, z: number, sight?: TreeSight): void {
     if (!this.root.visible) return;
     for (const s of this.squares) {
       const c = s.ball.center;
@@ -300,7 +356,7 @@ export class NearTreeSquares {
       }
       s.near.mesh.visible = on;
       s.near.mesh.castShadow = this.shadows && d < this.shadowM;
-      s.near.update(x, y, z);
+      s.near.update(x, y, z, this.shadowM > 0 ? undefined : sight);
     }
   }
 
